@@ -44,3 +44,13 @@
 ## Tech
 
 Vanilla HTML/CSS/JavaScript, inline SVG charts, কোনো CDN বা dependency নেই। Data schema versioned (`version: 2`)।
+
+## Design system (v3 redesign)
+
+Research-based: Mercury's warm-paper fintech canvas + Linear's density/hairlines + Stripe's layered depth.
+- **Tokens:** CSS variables for color/spacing/radius (8/12/16/20)/shadow; 4px spacing grid; warm paper `#F6F5F1`, deep pine brand `#0B6E4F`, brass accent `#B9822E`, near-black green sidebar.
+- **Typography:** system sans stack (Inter → Hind Siliguri/Noto Sans Bengali fallback), 14.5px base, tight heading tracking, tabular numerals on all money.
+- **Icons:** custom inline SVG set on Lucide spec — 24px grid, round caps/joins, `currentColor`, no emoji anywhere.
+- **Components:** hero meal-rate card with sparkline, icon-chip stat cards, sticky-header tables with avatar initials + colored chips, dot-status pills, quiet row actions, glass mobile bottom nav, blurred modal, toast with icon, dashed empty states with SVG art, gradient bar chart + rounded donut with aligned legend.
+- **Motion:** 150–320ms ease transitions, hover lift on cards, section rise-in; `prefers-reduced-motion` respected.
+- Dark mode is a full token swap, not an inversion.

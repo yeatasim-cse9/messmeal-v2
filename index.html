@@ -6,141 +6,255 @@
 <meta name="description" content="Messmeal — মেসের মিল, বাজার, বিল, জমা ও মাসিক হিসাবের সম্পূর্ণ ব্যবস্থাপনা">
 <title>Messmeal — মেস মিল ম্যানেজমেন্ট</title>
 <style>
-:root{--bg:#f3f6f4;--surface:#fff;--surface2:#eef4f0;--ink:#14261f;--muted:#52665b;--brand:#0b7a5c;--brand2:#085c45;--brand-soft:#e2f2ec;--accent:#f59e0b;--red:#b42318;--red-soft:#fdecea;--amber-soft:#fff4d6;--line:#d9e4dd;--shadow:0 8px 28px rgba(10,50,38,.08);--radius:16px;--sidebar:248px}
-html[data-theme="dark"]{--bg:#0d1512;--surface:#16211c;--surface2:#1d2b24;--ink:#e8f2ec;--muted:#a7bdb1;--brand:#2fbf94;--brand2:#25a37e;--brand-soft:#17362b;--red:#ff8a7a;--red-soft:#3a1d19;--amber-soft:#3a2f14;--line:#2a3b33;--shadow:0 8px 28px rgba(0,0,0,.35)}
+/* ===== Messmeal Design System v3 — Mercury warmth × Linear density × Stripe depth ===== */
+:root{
+  --bg:#F6F5F1; --bg-grad:radial-gradient(1100px 520px at 85% -10%,#E7EFE6 0%,transparent 60%),radial-gradient(900px 480px at -10% 0%,#F3EAD8 0%,transparent 55%);
+  --surface:#FFFFFF; --surface-2:#FAF9F6; --surface-3:#F1EFE9;
+  --ink:#131A17; --ink-2:#3D4A44; --muted:#6B7A72; --faint:#9AA8A0;
+  --line:#E6E3DA; --line-2:#D8D4C8;
+  --brand:#0B6E4F; --brand-2:#08573E; --brand-soft:#E4F1EA; --brand-ink:#07402D;
+  --brass:#B9822E; --brass-soft:#F7EDD8;
+  --indigo:#4F46E5; --rose:#C2433B; --rose-soft:#FBEAE8; --amber:#9A6A12; --amber-soft:#FBF1D9;
+  --sidebar-bg:linear-gradient(178deg,#0C1F19 0%,#08150F 100%); --sidebar-ink:#D9E8DE; --sidebar-muted:#8FA89A;
+  --shadow-sm:0 1px 2px rgba(19,26,23,.05),0 1px 3px rgba(19,26,23,.04);
+  --shadow:0 1px 2px rgba(19,26,23,.05),0 8px 24px -12px rgba(19,26,23,.14);
+  --shadow-lg:0 24px 60px -18px rgba(8,21,15,.35);
+  --r-sm:8px; --r:12px; --r-lg:16px; --r-xl:20px;
+  --sidebar:252px;
+  --ease:cubic-bezier(.22,.8,.32,1);
+}
+html[data-theme="dark"]{
+  --bg:#0A0F0D; --bg-grad:radial-gradient(1100px 520px at 85% -10%,#12241C 0%,transparent 60%),radial-gradient(900px 480px at -10% 0%,#1D180E 0%,transparent 55%);
+  --surface:#121916; --surface-2:#161F1B; --surface-3:#1C2721;
+  --ink:#EDF3EF; --ink-2:#C3D2C8; --muted:#93A69B; --faint:#64766C;
+  --line:#223029; --line-2:#2C3E35;
+  --brand:#2FBF8F; --brand-2:#25A67A; --brand-soft:#123227; --brand-ink:#8FE3C4;
+  --brass:#D9A84E; --brass-soft:#2E2410;
+  --rose:#FF9A8F; --rose-soft:#381B17; --amber:#E4B95C; --amber-soft:#33270F;
+  --sidebar-bg:linear-gradient(178deg,#0A1712 0%,#050C09 100%);
+  --shadow-sm:0 1px 2px rgba(0,0,0,.4); --shadow:0 1px 2px rgba(0,0,0,.4),0 10px 28px -14px rgba(0,0,0,.6);
+  --shadow-lg:0 28px 64px -18px rgba(0,0,0,.75);
+}
 *{box-sizing:border-box}
-body{margin:0;font-family:"Hind Siliguri","Noto Sans Bengali",system-ui,-apple-system,"Segoe UI",sans-serif;background:var(--bg);color:var(--ink);font-size:16px;line-height:1.5}
+html{scroll-behavior:smooth}
+body{margin:0;font-family:"Inter","Hind Siliguri","Noto Sans Bengali",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);background-image:var(--bg-grad);background-attachment:fixed;color:var(--ink);font-size:14.5px;line-height:1.55;letter-spacing:-.006em;-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
 button,input,select{font:inherit;color:inherit}
-:focus-visible{outline:3px solid var(--accent);outline-offset:2px;border-radius:6px}
+::selection{background:var(--brand);color:#fff}
+:focus-visible{outline:2px solid var(--brand);outline-offset:2px;border-radius:6px}
+svg.ic{width:18px;height:18px;flex:none;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.num,.stat .v,td.num,th.num{font-variant-numeric:tabular-nums lining-nums}
 .app{display:grid;grid-template-columns:var(--sidebar) 1fr;min-height:100vh}
-.sidebar{background:linear-gradient(180deg,#06392b,#0b5c45);color:#eafff5;padding:22px 16px;position:sticky;top:0;height:100vh;display:flex;flex-direction:column;gap:6px;z-index:30;overflow-y:auto}
-html[data-theme="dark"] .sidebar{background:linear-gradient(180deg,#041f17,#07392b)}
-.logo{display:flex;align-items:center;gap:12px;padding:4px 8px 18px}
-.logo-mark{width:46px;height:46px;border-radius:14px;background:var(--accent);display:grid;place-items:center;font-size:24px;flex:none}
-.logo h1{margin:0;font-size:23px;line-height:1.1}
-.logo p{margin:2px 0 0;font-size:12.5px;opacity:.85}
-.nav-btn{display:flex;align-items:center;gap:11px;width:100%;text-align:left;background:transparent;border:0;color:#dff5ea;padding:11px 12px;border-radius:11px;cursor:pointer;font-weight:600}
-.nav-btn:hover{background:rgba(255,255,255,.12)}
-.nav-btn.active{background:#fff;color:#06392b}
-.nav-btn .ic{font-size:18px;width:24px;text-align:center;flex:none}
-.side-foot{margin-top:auto;font-size:12.5px;opacity:.85;padding:10px 8px 0;border-top:1px solid rgba(255,255,255,.25)}
-.main{min-width:0;padding:0 26px 90px}
-.topbar{position:sticky;top:0;z-index:20;background:var(--bg);display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;padding:16px 0 12px}
-.topbar h2{margin:0;font-size:24px}
-.top-actions{display:flex;flex-wrap:wrap;gap:9px;align-items:center}
-.badge{display:inline-block;background:var(--accent);color:#3a2400;font-weight:800;border-radius:999px;padding:2px 12px;font-size:12.5px;vertical-align:middle}
+/* ---------- Sidebar ---------- */
+.sidebar{background:var(--sidebar-bg);color:var(--sidebar-ink);padding:20px 14px 16px;position:sticky;top:0;height:100vh;display:flex;flex-direction:column;z-index:30;overflow-y:auto;border-right:1px solid rgba(255,255,255,.06)}
+.logo{display:flex;align-items:center;gap:11px;padding:2px 8px 16px;border-bottom:1px solid rgba(255,255,255,.08);margin-bottom:14px}
+.logo-mark{width:40px;height:40px;border-radius:11px;flex:none;display:grid;place-items:center;background:linear-gradient(140deg,#12805C,#0A4A36);box-shadow:inset 0 1px 0 rgba(255,255,255,.25),0 6px 16px -6px rgba(0,0,0,.6)}
+.logo-mark svg{width:23px;height:23px}
+.logo h1{margin:0;font-size:18px;font-weight:700;letter-spacing:-.02em;color:#F2F8F4;line-height:1.15}
+.logo p{margin:1px 0 0;font-size:11.5px;color:var(--sidebar-muted);font-weight:500}
+.nav-label{font-size:10.5px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--sidebar-muted);padding:10px 10px 6px}
+.nav-btn{display:flex;align-items:center;gap:10px;width:100%;text-align:left;background:transparent;border:0;color:var(--sidebar-ink);padding:9px 10px;border-radius:9px;cursor:pointer;font-weight:550;font-size:14px;position:relative;transition:background .16s var(--ease),color .16s}
+.nav-btn svg.ic{width:17px;height:17px;opacity:.75;transition:opacity .16s,transform .16s var(--ease)}
+.nav-btn:hover{background:rgba(255,255,255,.07);color:#fff}
+.nav-btn:hover svg.ic{opacity:1;transform:translateX(1px)}
+.nav-btn.active{background:linear-gradient(90deg,rgba(47,191,143,.20),rgba(47,191,143,.07));color:#fff;font-weight:650}
+.nav-btn.active::before{content:"";position:absolute;left:-14px;top:20%;height:60%;width:3px;border-radius:0 3px 3px 0;background:var(--brass)}
+.nav-btn.active svg.ic{opacity:1;color:#5ED6AC}
+.side-card{margin-top:auto;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.09);border-radius:var(--r);padding:13px 14px;font-size:12.5px;color:var(--sidebar-muted);line-height:1.55}
+.side-card b{color:#EAF4EE;display:flex;align-items:center;gap:7px;font-size:13px;margin-bottom:3px}
+.side-card b svg.ic{width:15px;height:15px;color:#5ED6AC}
+/* ---------- Main / topbar ---------- */
+.main{min-width:0;padding:0 30px 96px;max-width:1320px;width:100%;margin:0 auto}
+.topbar{position:sticky;top:0;z-index:20;display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;padding:18px 0 14px;background:linear-gradient(180deg,var(--bg) 72%,transparent)}
+.eyebrow{font-size:11px;font-weight:700;letter-spacing:.11em;text-transform:uppercase;color:var(--brass);margin:0 0 2px}
+.topbar h2{margin:0;font-size:25px;font-weight:700;letter-spacing:-.025em;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.top-actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.month-pill{display:flex;align-items:center;gap:8px;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:4px 6px 4px 12px;box-shadow:var(--shadow-sm)}
+.month-pill svg.ic{width:16px;height:16px;color:var(--muted)}
+.month-pill label{font-weight:650;font-size:13px;color:var(--ink-2)}
+.month-pill input{border:0;background:transparent;padding:5px 4px;min-height:0;font-weight:600;box-shadow:none!important}
+.badge{display:inline-flex;align-items:center;gap:5px;background:var(--brass-soft);color:var(--amber);border:1px solid color-mix(in srgb,var(--brass) 35%,transparent);font-weight:700;border-radius:999px;padding:2px 10px;font-size:11.5px;letter-spacing:.02em}
+.badge::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--brass)}
 .badge[hidden]{display:none}
-input,select{background:var(--surface);border:1.5px solid var(--line);border-radius:11px;padding:10px 12px;min-height:44px;max-width:100%}
-.btn{background:var(--brand);color:#fff;border:1.5px solid var(--brand);border-radius:11px;padding:10px 18px;cursor:pointer;font-weight:700;min-height:44px;display:inline-flex;align-items:center;gap:7px;justify-content:center;text-decoration:none}
-.btn:hover{background:var(--brand2)}
-.btn.ghost{background:var(--surface);color:var(--brand);border-color:var(--line)}
-.btn.ghost:hover{border-color:var(--brand)}
-.btn.danger{background:var(--surface);color:var(--red);border-color:var(--line)}
-.btn.small{padding:6px 12px;min-height:36px;font-size:14px;border-radius:9px}
+/* ---------- Controls ---------- */
+input,select{background:var(--surface);border:1px solid var(--line-2);border-radius:10px;padding:9px 12px;min-height:40px;max-width:100%;transition:border-color .15s,box-shadow .15s}
+input::placeholder{color:var(--faint)}
+input:hover,select:hover{border-color:var(--faint)}
+input:focus,select:focus{outline:none;border-color:var(--brand);box-shadow:0 0 0 3px var(--brand-soft)}
+.btn{background:linear-gradient(180deg,color-mix(in srgb,var(--brand) 92%,#fff),var(--brand));color:#fff;border:1px solid var(--brand-2);border-radius:10px;padding:9px 16px;cursor:pointer;font-weight:650;font-size:14px;min-height:40px;display:inline-flex;align-items:center;gap:7px;justify-content:center;text-decoration:none;box-shadow:inset 0 1px 0 rgba(255,255,255,.22),0 1px 2px rgba(8,60,44,.25);transition:transform .14s var(--ease),box-shadow .14s,filter .14s}
+.btn svg.ic{width:16px;height:16px}
+.btn:hover{filter:brightness(1.06);transform:translateY(-1px)}
+.btn:active{transform:translateY(0)}
+.btn.ghost{background:var(--surface);color:var(--ink-2);border-color:var(--line-2);box-shadow:var(--shadow-sm)}
+.btn.ghost:hover{color:var(--brand-ink);border-color:var(--brand)}
+.btn.danger{background:var(--surface);color:var(--rose);border-color:var(--line-2);box-shadow:var(--shadow-sm)}
+.btn.danger:hover{background:var(--rose-soft);border-color:var(--rose)}
+.btn.small{padding:5px 11px;min-height:32px;font-size:13px;border-radius:8px}
+.btn.icon-only{padding:8px;min-height:40px;width:40px}
 .field{display:flex;flex-direction:column;gap:5px;min-width:0}
-.field label{font-weight:700;font-size:14px}
-.field .err{color:var(--red);font-size:13px;display:none}
-.field.invalid input,.field.invalid select{border-color:var(--red)}
+.field label{font-weight:600;font-size:13px;color:var(--ink-2)}
+.field .err{color:var(--rose);font-size:12.5px;display:none;font-weight:550}
+.field.invalid input,.field.invalid select{border-color:var(--rose);box-shadow:0 0 0 3px var(--rose-soft)}
 .field.invalid .err{display:block}
-.form-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(158px,1fr));gap:12px;align-items:end}
-.form-actions{display:flex;gap:9px;flex-wrap:wrap}
-.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:20px;box-shadow:var(--shadow);margin-top:16px}
-.card>h3{margin:0 0 4px;font-size:19px}
-.card .sub{color:var(--muted);font-size:14px;margin:0 0 14px}
-.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(158px,1fr));gap:13px;margin-top:6px}
-.stat{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:17px;box-shadow:var(--shadow)}
-.stat .k{color:var(--muted);font-size:13.5px;font-weight:600}
-.stat .v{font-size:27px;font-weight:800;margin-top:5px;letter-spacing:-.02em}
-.stat .v small{font-size:14px;color:var(--muted);font-weight:600}
-.stat.hero{background:linear-gradient(135deg,#0b7a5c,#085c45);color:#fff;border-color:transparent}
-.stat.hero .k,.stat.hero .v small{color:#c9ecdd}
-.cols{display:grid;grid-template-columns:1fr 1fr;gap:16px}
-@media(max-width:960px){.cols{grid-template-columns:1fr}}
-.table-wrap{overflow-x:auto}
-table{width:100%;border-collapse:collapse;font-size:15px;min-width:520px}
-th,td{padding:10px 8px;border-bottom:1px solid var(--line);text-align:left;vertical-align:middle}
-th{color:var(--muted);font-size:12.5px;text-transform:uppercase;letter-spacing:.04em;white-space:nowrap}
-td.num,th.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
-.pos{color:var(--brand);font-weight:800}.neg{color:var(--red);font-weight:800}
-.pill{display:inline-block;padding:2px 10px;border-radius:999px;font-size:12.5px;font-weight:700;background:var(--brand-soft);color:var(--brand2);white-space:nowrap}
-html[data-theme="dark"] .pill{color:var(--brand)}
-.pill.amber{background:var(--amber-soft);color:#8a5a00}
-html[data-theme="dark"] .pill.amber{color:var(--accent)}
-.pill.red{background:var(--red-soft);color:var(--red)}
-.row-actions{display:flex;gap:6px;justify-content:flex-end}
-.empty{text-align:center;color:var(--muted);padding:34px 14px}
-.empty .big{font-size:38px;display:block;margin-bottom:8px}
-.toolbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-bottom:12px}
-.toolbar .search{flex:1;min-width:170px;max-width:340px}
+.form-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(165px,1fr));gap:13px;align-items:end}
+.form-actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+/* ---------- Cards ---------- */
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-lg);padding:22px;box-shadow:var(--shadow);margin-top:16px}
+.card>h3,.toolbar h3{margin:0;font-size:16.5px;font-weight:700;letter-spacing:-.015em;display:flex;align-items:center;gap:9px}
+.card>h3 svg.ic,.toolbar h3 svg.ic{width:18px;height:18px;color:var(--brand)}
+.card .sub{color:var(--muted);font-size:13.5px;margin:4px 0 16px}
 .section{display:none}
-.section.active{display:block;animation:fade .18s ease}
-@keyframes fade{from{opacity:0;transform:translateY(4px)}to{opacity:1}}
-.chart-box{display:flex;flex-wrap:wrap;gap:18px;align-items:center}
-.legend{display:flex;flex-direction:column;gap:7px;font-size:14.5px}
-.legend span{display:flex;gap:9px;align-items:center}
-.dot{width:13px;height:13px;border-radius:4px;flex:none}
-svg text{fill:var(--muted);font-size:11.5px;font-family:inherit}
-#toasts{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);z-index:100;display:flex;flex-direction:column;gap:9px;align-items:center;width:min(92vw,460px)}
-.toast{background:#12352a;color:#eafff5;padding:13px 19px;border-radius:13px;box-shadow:0 12px 34px rgba(0,0,0,.28);font-weight:600;text-align:center;animation:fade .2s ease}
-.toast.error{background:#7a1d14}
-.modal-back{position:fixed;inset:0;background:rgba(4,25,18,.55);display:none;place-items:center;z-index:90;padding:18px}
+.section.active{display:block;animation:rise .32s var(--ease)}
+@keyframes rise{from{opacity:0;transform:translateY(7px)}to{opacity:1;transform:none}}
+/* ---------- Stat cards ---------- */
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-top:4px}
+.stat{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-lg);padding:18px;box-shadow:var(--shadow);position:relative;overflow:hidden;transition:transform .18s var(--ease),box-shadow .18s}
+.stat:hover{transform:translateY(-2px);box-shadow:var(--shadow),0 14px 30px -18px rgba(19,26,23,.25)}
+.stat .k{color:var(--muted);font-size:12.5px;font-weight:650;display:flex;align-items:center;gap:7px;letter-spacing:.01em}
+.stat .k .chip{width:27px;height:27px;border-radius:8px;display:grid;place-items:center;background:var(--brand-soft);color:var(--brand-ink);flex:none}
+.stat .k .chip svg.ic{width:15px;height:15px}
+.stat .k .chip.brass{background:var(--brass-soft);color:var(--amber)}
+.stat .k .chip.indigo{background:#ECEBFC;color:var(--indigo)}
+html[data-theme="dark"] .stat .k .chip.indigo{background:#232046;color:#A5A0F5}
+.stat .k .chip.rose{background:var(--rose-soft);color:var(--rose)}
+.stat .v{font-size:27px;font-weight:700;margin-top:9px;letter-spacing:-.03em;line-height:1.1}
+.stat .v small{font-size:13px;color:var(--muted);font-weight:600;letter-spacing:0}
+.stat .d{font-size:12.5px;color:var(--muted);margin-top:5px;font-weight:550}
+.stat.hero{grid-column:span 2;background:linear-gradient(135deg,#0D5C43 0%,#083B2B 58%,#062A1F 100%);color:#fff;border-color:transparent}
+.stat.hero::after{content:"";position:absolute;right:-46px;top:-46px;width:170px;height:170px;border-radius:50%;background:radial-gradient(circle,rgba(217,168,78,.4),transparent 68%)}
+.stat.hero .k{color:#BFE3D2}.stat.hero .k .chip{background:rgba(255,255,255,.14);color:#FFD98F}
+.stat.hero .v{font-size:38px}
+.stat.hero .v small,.stat.hero .d{color:#A9CDBB}
+.stat .spark{position:absolute;right:14px;bottom:12px;opacity:.9}
+.cols{display:grid;grid-template-columns:1.05fr .95fr;gap:16px}
+@media(max-width:1020px){.cols{grid-template-columns:1fr}.stats{grid-template-columns:repeat(2,1fr)}}
+/* ---------- Tables ---------- */
+.table-wrap{overflow-x:auto;border:1px solid var(--line);border-radius:var(--r);background:var(--surface)}
+table{width:100%;border-collapse:collapse;font-size:14px;min-width:540px}
+thead th{position:sticky;top:0;background:var(--surface-2);z-index:1}
+th,td{padding:11px 14px;border-bottom:1px solid var(--line);text-align:left;vertical-align:middle}
+tbody tr{transition:background .13s}
+tbody tr:hover{background:var(--surface-2)}
+tbody tr:last-child td{border-bottom:0}
+tfoot th{background:var(--surface-2);border-top:2px solid var(--line-2);border-bottom:0;color:var(--ink)}
+th{color:var(--muted);font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;white-space:nowrap}
+td.num,th.num{text-align:right;white-space:nowrap;font-weight:600}
+td .note{font-size:12.5px}
+.pos{color:var(--brand);font-weight:700}.neg{color:var(--rose);font-weight:700}
+.person{display:flex;align-items:center;gap:10px;font-weight:650}
+.avatar{width:31px;height:31px;border-radius:50%;flex:none;display:grid;place-items:center;font-size:13px;font-weight:750;color:#fff;box-shadow:inset 0 1px 0 rgba(255,255,255,.35)}
+.pill{display:inline-flex;align-items:center;gap:5px;padding:2.5px 10px;border-radius:999px;font-size:12px;font-weight:700;background:var(--brand-soft);color:var(--brand-ink);white-space:nowrap}
+.pill::before{content:"";width:5.5px;height:5.5px;border-radius:50%;background:currentColor}
+.pill.amber{background:var(--amber-soft);color:var(--amber)}
+.pill.red{background:var(--rose-soft);color:var(--rose)}
+.pill.neutral{background:var(--surface-3);color:var(--ink-2)}
+.row-actions{display:flex;gap:5px;justify-content:flex-end;opacity:.55;transition:opacity .15s}
+tr:hover .row-actions,.row-actions:focus-within{opacity:1}
+.icon-btn{width:31px;height:31px;border-radius:8px;border:1px solid transparent;background:transparent;color:var(--muted);cursor:pointer;display:grid;place-items:center;transition:all .14s}
+.icon-btn svg.ic{width:15.5px;height:15.5px}
+.icon-btn:hover{background:var(--surface-3);color:var(--ink);border-color:var(--line)}
+.icon-btn.danger:hover{background:var(--rose-soft);color:var(--rose);border-color:transparent}
+/* ---------- States / misc ---------- */
+.empty{text-align:center;color:var(--muted);padding:40px 18px;font-size:14px}
+.empty .art{width:74px;height:74px;margin:0 auto 13px;border-radius:22px;background:var(--surface-2);border:1px dashed var(--line-2);display:grid;place-items:center;color:var(--faint)}
+.empty .art svg{width:33px;height:33px;stroke:currentColor;fill:none;stroke-width:1.4;stroke-linecap:round;stroke-linejoin:round}
+.toolbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-bottom:14px}
+.search-wrap{position:relative;flex:1;min-width:180px;max-width:340px}
+.search-wrap svg.ic{position:absolute;left:11px;top:50%;transform:translateY(-50%);width:16px;height:16px;color:var(--faint);pointer-events:none}
+.search-wrap .search{width:100%;padding-left:35px}
+.alert{display:flex;gap:11px;align-items:flex-start;background:var(--amber-soft);border:1px solid color-mix(in srgb,var(--brass) 40%,transparent);color:var(--ink-2);border-radius:var(--r);padding:13px 16px;margin-top:16px;font-size:14px}
+.alert svg.ic{color:var(--amber);margin-top:1px}
+.chart-box{display:flex;flex-wrap:wrap;gap:22px;align-items:center}
+.legend{display:flex;flex-direction:column;gap:9px;font-size:13.5px;flex:1;min-width:190px}
+.legend .li{display:flex;gap:9px;align-items:center;color:var(--ink-2)}
+.legend .li b{margin-left:auto;font-variant-numeric:tabular-nums;color:var(--ink)}
+.legend .li .pct{color:var(--faint);font-size:12px;font-weight:650;min-width:34px;text-align:right}
+.dot{width:11px;height:11px;border-radius:3.5px;flex:none}
+svg text{fill:var(--muted);font-size:11px;font-family:inherit;font-weight:600}
+.bar-rect{transition:opacity .15s}.bar-rect:hover{opacity:.78}
+#toasts{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);z-index:100;display:flex;flex-direction:column;gap:9px;align-items:center;width:min(92vw,470px)}
+.toast{display:flex;align-items:center;gap:9px;background:#0C1F19;color:#EAF6EF;padding:12px 17px;border-radius:12px;border:1px solid rgba(255,255,255,.12);box-shadow:var(--shadow-lg);font-weight:600;font-size:14px;animation:rise .25s var(--ease)}
+.toast svg.ic{width:16px;height:16px;color:#5ED6AC}
+.toast.error{background:#3A140F}.toast.error svg.ic{color:#FF9A8F}
+.modal-back{position:fixed;inset:0;background:rgba(6,16,12,.55);backdrop-filter:blur(5px);display:none;place-items:center;z-index:90;padding:18px}
 .modal-back.open{display:grid}
-.modal{background:var(--surface);border-radius:18px;padding:24px;max-width:430px;width:100%;box-shadow:var(--shadow)}
-.modal h3{margin:0 0 8px}.modal p{color:var(--muted)}
-.modal .form-actions{justify-content:flex-end;margin-top:18px}
-footer{color:var(--muted);text-align:center;padding:30px 16px 8px;font-size:13.5px}
-.note{color:var(--muted);font-size:14px}
-.alert{background:var(--amber-soft);border:1px solid var(--accent);border-radius:13px;padding:13px 16px;margin-top:16px;font-size:14.5px}
-.settle-list{display:flex;flex-direction:column;gap:9px}
-.settle-item{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;background:var(--surface2);border:1px solid var(--line);border-radius:12px;padding:12px 15px}
-.audit-item{display:flex;gap:12px;padding:10px 2px;border-bottom:1px solid var(--line);font-size:14.5px}
-.audit-item time{color:var(--muted);white-space:nowrap;font-size:13px;padding-top:2px}
+.modal{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-xl);padding:26px;max-width:440px;width:100%;box-shadow:var(--shadow-lg);animation:rise .25s var(--ease)}
+.modal .m-icon{width:44px;height:44px;border-radius:13px;background:var(--rose-soft);color:var(--rose);display:grid;place-items:center;margin-bottom:14px}
+.modal h3{margin:0 0 6px;font-size:17.5px;letter-spacing:-.015em}
+.modal p{color:var(--muted);margin:0;font-size:14px}
+.modal .form-actions{justify-content:flex-end;margin-top:20px}
+footer{color:var(--muted);text-align:center;padding:34px 16px 8px;font-size:13px}
+footer .f-logo{display:flex;align-items:center;justify-content:center;gap:8px;font-weight:700;color:var(--ink-2);margin-bottom:5px}
+footer .f-logo svg{width:18px;height:18px}
+.note{color:var(--muted);font-size:13.5px}
+.settle-list{display:flex;flex-direction:column;gap:10px}
+.settle-item{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;background:var(--surface-2);border:1px solid var(--line);border-radius:var(--r);padding:13px 16px;transition:border-color .15s,transform .15s var(--ease)}
+.settle-item:hover{border-color:var(--line-2);transform:translateX(2px)}
+.settle-flow{display:flex;align-items:center;gap:10px;font-weight:650;flex-wrap:wrap}
+.settle-flow .arrow{width:27px;height:27px;border-radius:50%;background:var(--brand-soft);color:var(--brand-ink);display:grid;place-items:center}
+.settle-flow .arrow svg.ic{width:14px;height:14px}
+.settle-amt{font-size:17px;font-weight:750;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.audit-item{display:flex;gap:13px;padding:12px 2px;border-bottom:1px solid var(--line);font-size:14px;align-items:flex-start}
+.audit-item:last-child{border-bottom:0}
+.audit-item .a-ic{width:31px;height:31px;border-radius:9px;background:var(--surface-3);color:var(--muted);display:grid;place-items:center;flex:none}
+.audit-item .a-ic svg.ic{width:15px;height:15px}
+.audit-item time{color:var(--faint);white-space:nowrap;font-size:12.5px;font-weight:600;margin-left:auto;padding-top:3px;font-variant-numeric:tabular-nums}
+.formula{display:grid;gap:0}
+.formula div{display:flex;gap:12px;padding:11px 2px;border-bottom:1px solid var(--line);font-size:14px;color:var(--ink-2)}
+.formula div:last-child{border-bottom:0}
+.formula b{color:var(--ink);min-width:190px;flex:none}
 .bottom-nav{display:none}
 @media(max-width:860px){
   .app{grid-template-columns:1fr}
   .sidebar{display:none}
-  .main{padding:0 14px 100px}
-  .topbar h2{font-size:20px}
-  .bottom-nav{display:flex;position:fixed;bottom:0;left:0;right:0;z-index:40;background:var(--surface);border-top:1px solid var(--line);padding:7px 4px calc(7px + env(safe-area-inset-bottom));overflow-x:auto;gap:2px}
-  .bottom-nav button{flex:1 0 auto;background:none;border:0;padding:7px 9px;border-radius:10px;cursor:pointer;font-size:11.5px;font-weight:700;color:var(--muted);display:flex;flex-direction:column;align-items:center;gap:2px;min-width:64px}
-  .bottom-nav button .ic{font-size:19px}
-  .bottom-nav button.active{background:var(--brand-soft);color:var(--brand2)}
-  html[data-theme="dark"] .bottom-nav button.active{color:var(--brand)}
-  .stat .v{font-size:23px}
-  table{min-width:470px}
-  .card{padding:16px}
+  .main{padding:0 15px 108px}
+  .topbar{padding-top:14px}
+  .top-actions{width:100%}.month-pill{flex:1}.month-pill input{flex:1;min-width:0}
+  .topbar h2{font-size:21px}
+  .stats{grid-template-columns:repeat(2,1fr);gap:11px}
+  .stat{padding:15px}.stat .v{font-size:21px}
+  .stat.hero{grid-column:span 2}.stat.hero .v{font-size:31px}
+  .stat .spark{display:none}
+  .card{padding:17px;border-radius:var(--r-lg)}
+  table{min-width:500px}
+  .row-actions{opacity:1}
+  .formula div{flex-direction:column;gap:2px}.formula b{min-width:0}
+  .bottom-nav{display:flex;position:fixed;bottom:0;left:0;right:0;z-index:40;background:color-mix(in srgb,var(--surface) 88%,transparent);backdrop-filter:blur(14px);border-top:1px solid var(--line);padding:7px 5px calc(7px + env(safe-area-inset-bottom));overflow-x:auto;gap:2px;scrollbar-width:none}
+  .bottom-nav::-webkit-scrollbar{display:none}
+  .bottom-nav button{flex:1 0 auto;background:none;border:0;padding:7px 9px;border-radius:10px;cursor:pointer;font-size:10.5px;font-weight:700;color:var(--muted);display:flex;flex-direction:column;align-items:center;gap:3px;min-width:60px;transition:all .15s}
+  .bottom-nav button svg.ic{width:19px;height:19px}
+  .bottom-nav button.active{background:var(--brand-soft);color:var(--brand-ink)}
 }
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
 @media print{
-  .sidebar,.bottom-nav,.top-actions,.toolbar,form,.btn,#toasts,.noprint{display:none!important}
-  .app{display:block}.main{padding:0}
+  .sidebar,.bottom-nav,.top-actions,.toolbar,form,.btn,#toasts,.noprint,.row-actions{display:none!important}
+  .app{display:block}.main{padding:0;max-width:none}
   body{background:#fff;color:#000}
-  .card,.stat{box-shadow:none;border-color:#bbb;break-inside:avoid}
+  .card,.stat{box-shadow:none;border-color:#ccc;break-inside:avoid}
   .section{display:none!important}
   #sec-summary{display:block!important}
-  .topbar{position:static}
+  .topbar{position:static;background:#fff}
 }
 </style>
 </head>
 <body>
 <div class="app">
 <aside class="sidebar" aria-label="প্রধান মেনু">
-  <div class="logo"><div class="logo-mark" aria-hidden="true">🍽️</div><div><h1>Messmeal</h1><p>মেস মিল ম্যানেজমেন্ট</p></div></div>
+  <div class="logo"><div class="logo-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 11.5h16a8 8 0 0 1-16 0Z" fill="#fff"/><path d="M8.5 8.2c0-1.4 1.2-1.6 1.2-3M13 8.2c0-1.4 1.2-1.6 1.2-3" stroke="#FFD98F" stroke-width="1.8" stroke-linecap="round"/><path d="M6 20.5h12" stroke="#FFD98F" stroke-width="1.8" stroke-linecap="round"/></svg></div><div><h1>Messmeal</h1><p>মেস মিল ম্যানেজমেন্ট</p></div></div>
   <nav id="sideNav"></nav>
-  <div class="side-foot">Data এই browser-এই থাকে।<br>নিয়মিত backup (Export) রাখুন।</div>
+  <div class="side-card"><b><span data-ic="shield"></span>আপনার data, আপনার কাছে</b>সব হিসাব এই browser-এই থাকে। নিয়মিত backup (Export) রাখুন।</div>
 </aside>
 <div class="main">
   <div class="topbar">
-    <h2><span id="pageTitle">ড্যাশবোর্ড</span> <span class="badge" id="demoBadge">Demo Data</span></h2>
+    <div><p class="eyebrow">Messmeal · মেস হিসাব</p><h2><span id="pageTitle">ড্যাশবোর্ড</span> <span class="badge" id="demoBadge">Demo Data</span></h2></div>
     <div class="top-actions">
-      <label for="monthInput" style="font-weight:700">মাস</label>
-      <input type="month" id="monthInput" aria-label="মাস নির্বাচন">
-      <button class="btn ghost" id="themeBtn" aria-label="Dark / light mode বদলান">🌙</button>
-      <button class="btn ghost" onclick="window.print()">🖨️ Print / PDF</button>
+      <div class="month-pill"><span data-ic="calendar"></span><label for="monthInput">মাস</label><input type="month" id="monthInput" aria-label="মাস নির্বাচন"></div>
+      <button class="btn ghost icon-only" id="themeBtn" aria-label="Dark / light mode বদলান"></button>
+      <button class="btn ghost" onclick="window.print()"><span data-ic="printer"></span>Print / PDF</button>
     </div>
   </div>
   <main id="sections"></main>
   <footer>
-    <p>Messmeal — মেসের হিসাব সহজে, নির্ভুলভাবে।</p>
+    <p class="f-logo"><span style="display:inline-grid;place-items:center;width:26px;height:26px;border-radius:7px;background:linear-gradient(140deg,#12805C,#0A4A36)"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 11.5h16a8 8 0 0 1-16 0Z" fill="#fff"/><path d="M8.5 8.2c0-1.4 1.2-1.6 1.2-3M13 8.2c0-1.4 1.2-1.6 1.2-3" stroke="#FFD98F" stroke-width="1.8" stroke-linecap="round"/><path d="M6 20.5h12" stroke="#FFD98F" stroke-width="1.8" stroke-linecap="round"/></svg></span>Messmeal — মেসের হিসাব সহজে, নির্ভুলভাবে।</p>
     <p class="noprint">এটি front-end app: সব data আপনার browser-এর localStorage-এ থাকে, কোনো server-এ যায় না। একাধিক device-এ sync বা login-এর জন্য backend (Firebase/Supabase) সংস্করণ লাগবে।</p>
   </footer>
 </div>
@@ -148,7 +262,7 @@ footer{color:var(--muted);text-align:center;padding:30px 16px 8px;font-size:13.5
 <nav class="bottom-nav" id="bottomNav" aria-label="মোবাইল মেনু"></nav>
 <div id="toasts" aria-live="polite"></div>
 <div class="modal-back" id="modalBack" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
-  <div class="modal"><h3 id="modalTitle">নিশ্চিত করুন</h3><p id="modalText"></p>
+  <div class="modal"><div class="m-icon"><span data-ic="alert"></span></div><h3 id="modalTitle">নিশ্চিত করুন</h3><p id="modalText"></p>
   <div class="form-actions"><button class="btn ghost" id="modalCancel">বাতিল</button><button class="btn" id="modalOk">হ্যাঁ, করুন</button></div></div>
 </div>
 <script>
@@ -166,16 +280,59 @@ const monthLabel=m=>{const p=m.split("-");return MONTHS_BN[+p[1]-1]+" "+p[0];};
 const CATEGORIES={bazaar:"বাজার (খাবার)",other:"অন্যান্য খরচ"};
 const SOURCES={shared:"Shared Fund",personal:"Personal",baki:"বাকি"};
 const NAV=[
- {id:"dashboard",icon:"📊",label:"ড্যাশবোর্ড"},
- {id:"members",icon:"👥",label:"সদস্য"},
- {id:"meals",icon:"🍚",label:"মিল"},
- {id:"expenses",icon:"🛒",label:"বাজার/খরচ"},
- {id:"bills",icon:"💡",label:"বিল"},
- {id:"deposits",icon:"💳",label:"জমা"},
- {id:"summary",icon:"📈",label:"সারাংশ ও Settlement"},
- {id:"audit",icon:"🧾",label:"Audit Log"},
- {id:"settings",icon:"⚙️",label:"Data ও Settings"}
+ {id:"dashboard",icon:"dashboard",label:"ড্যাশবোর্ড"},
+ {id:"members",icon:"users",label:"সদস্য"},
+ {id:"meals",icon:"utensils",label:"মিল"},
+ {id:"expenses",icon:"cart",label:"বাজার/খরচ"},
+ {id:"bills",icon:"zap",label:"বিল"},
+ {id:"deposits",icon:"wallet",label:"জমা"},
+ {id:"summary",icon:"chart",label:"সারাংশ ও Settlement"},
+ {id:"audit",icon:"receipt",label:"Audit Log"},
+ {id:"settings",icon:"settings",label:"Data ও Settings"}
 ];
+
+
+/* ---------- Icon system: Lucide-spec (24 grid, round caps/joins, currentColor) ---------- */
+const ICONS={
+ dashboard:'<rect x="3" y="3" width="7.5" height="9" rx="1.8"/><rect x="13.5" y="3" width="7.5" height="5.5" rx="1.8"/><rect x="13.5" y="11.5" width="7.5" height="9.5" rx="1.8"/><rect x="3" y="15" width="7.5" height="6" rx="1.8"/>',
+ users:'<circle cx="9" cy="8" r="3.4"/><path d="M3.2 19.4c.7-3 2.9-4.6 5.8-4.6s5.1 1.6 5.8 4.6"/><path d="M15.6 5.1a3.4 3.4 0 0 1 0 6M17.9 15c1.6.7 2.6 2.1 3 4.4"/>',
+ utensils:'<path d="M7 3v7M4.6 3v3.6a2.4 2.4 0 0 0 4.8 0V3M7 10v11"/><path d="M17.2 3c-1.5 1.7-2.2 4-2.2 6.4 0 2 .8 3.1 2.2 3.1V21M17.2 3v9.5"/>',
+ cart:'<circle cx="9.4" cy="20" r="1.5"/><circle cx="17" cy="20" r="1.5"/><path d="M3 3.6h2l2.5 11.2a1.8 1.8 0 0 0 1.8 1.4h7.9a1.8 1.8 0 0 0 1.8-1.4L20.6 7H6"/>',
+ zap:'<path d="M13 2.8 4.9 13.4h5.6L9.6 21.2l8.1-10.6h-5.6Z"/>',
+ wallet:'<rect x="3" y="6" width="18" height="13" rx="2.4"/><path d="M3 10h18M16.4 14.6h.01"/>',
+ chart:'<path d="M3.5 20.5h17"/><path d="M7 20.5v-6M12 20.5V9M17 20.5v-9.5"/>',
+ receipt:'<path d="M5.5 3h13v18l-2.2-1.5-2.1 1.5-2.2-1.5-2.1 1.5-2.2-1.5L5.5 21Z"/><path d="M9 8h6M9 12h6"/>',
+ settings:'<circle cx="12" cy="12" r="3.2"/><path d="M12 2.8v3M12 18.2v3M2.8 12h3M18.2 12h3M5.5 5.5l2.1 2.1M16.4 16.4l2.1 2.1M18.5 5.5l-2.1 2.1M7.6 16.4l-2.1 2.1"/>',
+ calendar:'<rect x="3.5" y="5" width="17" height="16" rx="2.4"/><path d="M3.5 10h17M8 2.8V6M16 2.8V6"/>',
+ moon:'<path d="M20 14.8A8.6 8.6 0 1 1 9.2 4a7 7 0 0 0 10.8 10.8Z"/>',
+ sun:'<circle cx="12" cy="12" r="4"/><path d="M12 2.8v2.4M12 18.8v2.4M2.8 12h2.4M18.8 12h2.4M5.2 5.2l1.7 1.7M17.1 17.1l1.7 1.7M18.8 5.2l-1.7 1.7M6.9 17.1l-1.7 1.7"/>',
+ printer:'<path d="M7 8V3.5h10V8"/><rect x="3.5" y="8" width="17" height="8" rx="2"/><path d="M7 13.5h10v7H7Z"/><path d="M17.2 11h.01"/>',
+ search:'<circle cx="11" cy="11" r="6.5"/><path d="m20.5 20.5-4.6-4.6"/>',
+ plus:'<path d="M12 5v14M5 12h14"/>',
+ pencil:'<path d="M16.9 4.1a2.3 2.3 0 0 1 3.2 3.2L8.4 19l-4.2 1.1 1.1-4.2Z"/><path d="m14.8 6.2 3 3"/>',
+ trash:'<path d="M4 6.5h16M9.5 6V4a1.5 1.5 0 0 1 1.5-1.5h2A1.5 1.5 0 0 1 14.5 4v2M6.5 6.5l.9 13a2 2 0 0 0 2 1.8h5.2a2 2 0 0 0 2-1.8l.9-13M10 10.5v6M14 10.5v6"/>',
+ check:'<path d="m4.5 12.5 5 5L19.5 7"/>',
+ x:'<path d="M6 6l12 12M18 6L6 18"/>',
+ alert:'<path d="M12 3.6 2.8 20h18.4Z"/><path d="M12 10v4.2M12 17.2h.01"/>',
+ shield:'<path d="M12 3 5 5.6v5.6c0 4.4 2.9 7.6 7 9.3 4.1-1.7 7-4.9 7-9.3V5.6Z"/><path d="m9 11.6 2.2 2.2L15.4 9.4"/>',
+ download:'<path d="M12 3.5v11M7.5 10.5 12 15l4.5-4.5M4 19.5h16"/>',
+ upload:'<path d="M12 14.5v-11M7.5 8 12 3.5 16.5 8M4 19.5h16"/>',
+ file:'<path d="M6 3h8l4 4v14H6Z"/><path d="M14 3v4h4M9 12.5h6M9 16.5h6"/>',
+ refresh:'<path d="M20 12a8 8 0 1 1-2.3-5.6M20 3.8v4.4h-4.4"/>',
+ arrow:'<path d="M4.5 12h14M13.5 6l6 6-6 6"/>',
+ scale:'<path d="M12 4v16M6 20h12M12 6H5.5M12 6h6.5M5.5 6 3 12a3.4 3.4 0 0 0 5 0ZM18.5 6 16 12a3.4 3.4 0 0 0 5 0Z"/>',
+ coins:'<circle cx="9" cy="9" r="5.5"/><path d="M14.6 5.2A5.5 5.5 0 1 1 9.4 19.6M9 6.8v4.4M7.4 8.2h3.2M7.4 9.9h3.2"/>',
+ store:'<path d="M4.5 10.5 5.8 4h12.4l1.3 6.5a3.2 3.2 0 0 1-6.4 0 3.2 3.2 0 0 1-6.4 0 3.2 3.2 0 0 1-2.2-.9Z"/><path d="M5.5 14v6.5h13V14M9.5 20.5v-4h5v4"/>',
+ history:'<path d="M3.8 12a8.2 8.2 0 1 1 2.4 5.8M3.8 12H8M3.8 7.6V12"/><path d="M12 8v4.4l3 1.8"/>',
+ inbox:'<path d="M3.5 13.5 6 4.5h12l2.5 9v5a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2Z"/><path d="M3.5 13.5H9l1.4 2.2h3.2L15 13.5h5.5"/>',
+ trend:'<path d="m3.5 17 5.5-5.5 3.5 3.5 7-7.5"/><path d="M14.5 7.5h5v5"/>',
+ phone:'<path d="M5.5 3.5h3l1.5 4.5-2 1.8a12.5 12.5 0 0 0 6.2 6.2l1.8-2 4.5 1.5v3a2 2 0 0 1-2.2 2A17.5 17.5 0 0 1 3.5 5.7a2 2 0 0 1 2-2.2Z"/>'
+};
+const icon=(n,cls)=>`<svg class="ic ${cls||""}" viewBox="0 0 24 24" aria-hidden="true">${ICONS[n]||""}</svg>`;
+const AV_COLORS=["#0B6E4F","#B9822E","#4F46E5","#C2433B","#0E7C86","#8A5BA6","#B85C2E","#3E7CB1"];
+function avatar(name){const t=(name||"?").trim();let h=0;for(const ch of t)h=(h*31+ch.codePointAt(0))%997;
+  return `<span class="avatar" style="background:linear-gradient(140deg,${AV_COLORS[h%8]},${AV_COLORS[(h+3)%8]})" aria-hidden="true">${esc(t.charAt(0))}</span>`;}
+const personCell=name=>`<span class="person">${avatar(name)}${esc(name)}</span>`;
 
 /* ---------- State ---------- */
 function emptyMonth(){return{meals:[],expenses:[],bills:[],deposits:[]};}
@@ -277,7 +434,7 @@ function settlement(c){
 
 /* ---------- UI helpers ---------- */
 function toast(msg,type){
-  const t=document.createElement("div");t.className="toast"+(type==="error"?" error":"");t.textContent=msg;
+  const t=document.createElement("div");t.className="toast"+(type==="error"?" error":"");t.innerHTML=icon(type==="error"?"alert":"check")+"<span>"+esc(msg)+"</span>";
   $("#toasts").appendChild(t);setTimeout(()=>t.remove(),3400);
 }
 let modalResolve=null;
@@ -295,36 +452,46 @@ function memberOptions(selected,allowEmpty){
   h+=state.members.map(m=>`<option value="${m.id}"${m.id===selected?" selected":""}>${esc(m.name)}</option>`).join("");
   return h;
 }
-function emptyState(icon,text){return `<div class="empty"><span class="big">${icon}</span>${text}</div>`;}
+function emptyState(ic,text){return `<div class="empty"><div class="art">${icon(ic)}</div>${text}</div>`;}
 function actions(kind,id){
-  return `<div class="row-actions"><button class="btn ghost small" onclick="startEdit('${kind}','${id}')" aria-label="সম্পাদনা">✏️ Edit</button><button class="btn danger small" onclick="deleteItem('${kind}','${id}')" aria-label="মুছুন">🗑️</button></div>`;
+  return `<div class="row-actions"><button class="icon-btn" onclick="startEdit('${kind}','${id}')" aria-label="সম্পাদনা" title="সম্পাদনা">${icon("pencil")}</button><button class="icon-btn danger" onclick="deleteItem('${kind}','${id}')" aria-label="মুছুন" title="মুছুন">${icon("trash")}</button></div>`;
 }
 function sourcePill(s){return `<span class="pill${s==="baki"?" amber":s==="personal"?" red":""}">${SOURCES[s]||esc(s)}</span>`;}
 
+function sparkline(data){
+  const byDate={};data.meals.forEach(x=>{byDate[x.date]=(byDate[x.date]||0)+(+x.count||0);});
+  const vals=Object.keys(byDate).sort().slice(-14).map(d=>byDate[d]);
+  if(vals.length<2)return "";
+  const W=150,H=42,max=Math.max(...vals,1),min=Math.min(...vals,0);
+  const pts=vals.map((v,i)=>[4+i*(W-8)/(vals.length-1),H-5-((v-min)/Math.max(max-min,1))*(H-12)]);
+  const line=pts.map(p=>p.map(n=>n.toFixed(1)).join(",")).join(" ");
+  return `<svg class="spark" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" aria-hidden="true"><polygon points="4,${H} ${line} ${W-4},${H}" fill="rgba(255,217,143,.18)"/><polyline points="${line}" fill="none" stroke="#FFD98F" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="${pts[pts.length-1][0]}" cy="${pts[pts.length-1][1]}" r="3.2" fill="#FFD98F"/></svg>`;
+}
 /* ---------- Charts (inline SVG) ---------- */
 function donutChart(parts){
   const total=parts.reduce((a,p)=>a+p.value,0);
-  if(total<=0)return emptyState("📊","এই মাসে এখনো খরচ নেই — খরচ যোগ করলে chart দেখা যাবে।");
-  const colors=["#0b7a5c","#f59e0b","#2563eb","#9333ea"];
+  if(total<=0)return emptyState("chart","এই মাসে এখনো খরচ নেই — খরচ যোগ করলে chart দেখা যাবে।");
+  const colors=["#0B7A5C","#D9A84E","#5B54D6","#C2433B"];
   let acc=0;const R=70,C=2*Math.PI*R;
   const segs=parts.map((p,i)=>{
     const frac=p.value/total,len=frac*C,off=-acc*C;acc+=frac;
-    return `<circle cx="90" cy="90" r="${R}" fill="none" stroke="${colors[i%4]}" stroke-width="30" stroke-dasharray="${Math.max(len-2,0)} ${C-len+2}" stroke-dashoffset="${off}" transform="rotate(-90 90 90)"><title>${esc(p.label)}: ${fmt(p.value)}</title></circle>`;
+    return `<circle cx="90" cy="90" r="${R}" fill="none" stroke="${colors[i%4]}" stroke-width="26" stroke-linecap="round" stroke-dasharray="${Math.max(len-2,0)} ${C-len+2}" stroke-dashoffset="${off}" transform="rotate(-90 90 90)"><title>${esc(p.label)}: ${fmt(p.value)}</title></circle>`;
   }).join("");
-  const legend=parts.map((p,i)=>`<span><span class="dot" style="background:${colors[i%4]}"></span>${esc(p.label)} — <b>${fmt(p.value)}</b> (${Math.round(p.value/total*100)}%)</span>`).join("");
+  const legend=parts.map((p,i)=>`<span class="li"><span class="dot" style="background:${colors[i%4]}"></span>${esc(p.label)}<b>${fmt(p.value)}</b><span class="pct">${Math.round(p.value/total*100)}%</span></span>`).join("");
   return `<div class="chart-box"><svg width="180" height="180" viewBox="0 0 180 180" role="img" aria-label="খরচের ভাগ chart">${segs}<text x="90" y="86" text-anchor="middle" style="font-size:13px">মোট খরচ</text><text x="90" y="106" text-anchor="middle" style="font-size:16px;font-weight:800;fill:var(--ink)">${fmt(total)}</text></svg><div class="legend">${legend}</div></div>`;
 }
 function mealsBarChart(data){
   const byDate={};
   data.meals.forEach(x=>{byDate[x.date]=(byDate[x.date]||0)+(+x.count||0);});
   const dates=Object.keys(byDate).sort().slice(-14);
-  if(!dates.length)return emptyState("🍚","এই মাসে এখনো মিল entry নেই।");
+  if(!dates.length)return emptyState("utensils","এই মাসে এখনো মিল entry নেই।");
   const max=Math.max(...dates.map(d=>byDate[d]),1),W=560,H=190,base=155,bw=Math.min(34,(W-30)/dates.length-8);
   const bars=dates.map((d,i)=>{
     const h=Math.round(byDate[d]/max*120),x=18+i*((W-30)/dates.length);
-    return `<rect x="${x}" y="${base-h}" width="${bw}" height="${h}" rx="5" fill="#0b7a5c"><title>${d}: ${byDate[d]} মিল</title></rect><text x="${x+bw/2}" y="${base-h-6}" text-anchor="middle">${byDate[d]}</text><text x="${x+bw/2}" y="${base+17}" text-anchor="middle">${d.slice(8)}</text>`;
+    return `<rect class="bar-rect" x="${x}" y="${base-h}" width="${bw}" height="${h}" rx="6" fill="url(#barGrad)"><title>${d}: ${byDate[d]} মিল</title></rect><text x="${x+bw/2}" y="${base-h-6}" text-anchor="middle">${byDate[d]}</text><text x="${x+bw/2}" y="${base+17}" text-anchor="middle">${d.slice(8)}</text>`;
   }).join("");
-  return `<div class="table-wrap"><svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="প্রতিদিনের মিল chart" style="max-width:100%">${bars}<line x1="10" y1="${base}" x2="${W-6}" y2="${base}" stroke="var(--line)"/></svg></div><p class="note">শেষ ${dates.length} দিনের মোট মিল (তারিখ অনুযায়ী)</p>`;
+  const grid=[0.33,0.66,1].map(f=>`<line x1="10" y1="${base-120*f}" x2="${W-6}" y2="${base-120*f}" stroke="var(--line)" stroke-dasharray="3 5"/>`).join("");
+  return `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="প্রতিদিনের মিল chart" style="max-width:100%;height:auto;display:block"><defs><linearGradient id="barGrad" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#159A73"/><stop offset="1" stop-color="#0B6E4F"/></linearGradient></defs>${grid}${bars}<line x1="10" y1="${base}" x2="${W-6}" y2="${base}" stroke="var(--line-2)"/></svg><p class="note">শেষ ${dates.length} দিনের মোট মিল (তারিখ অনুযায়ী)</p>`;
 }
 
 /* ---------- Section renders ---------- */
@@ -332,27 +499,28 @@ function renderDashboard(c){
   const top=Object.values(c.per).sort((a,b)=>b.meals-a.meals).slice(0,5);
   return `
   <div class="stats">
-    <div class="stat hero"><div class="k">🍚 Meal Rate</div><div class="v">${fmt2(c.mealRate)}<small> /মিল</small></div></div>
-    <div class="stat"><div class="k">মোট মিল</div><div class="v">${c.totalMeals}</div></div>
-    <div class="stat"><div class="k">বাজার খরচ</div><div class="v">${fmt(c.foodCost)}</div></div>
-    <div class="stat"><div class="k">Utility বিল</div><div class="v">${fmt(c.utilityTotal)}</div></div>
-    <div class="stat"><div class="k">মোট জমা</div><div class="v">${fmt(c.totalDeposits)}</div></div>
-    <div class="stat"><div class="k">হাতে নগদ (Fund)</div><div class="v">${fmt(c.cashInHand)}</div></div>
-    <div class="stat"><div class="k">দোকানে বাকি</div><div class="v">${fmt(c.bakiDue)}</div></div>
-    <div class="stat"><div class="k">সদস্য</div><div class="v">${state.members.length} <small>জন</small></div></div>
+    <div class="stat hero"><div class="k"><span class="chip">${icon("utensils")}</span>Meal Rate · ${monthLabel(currentMonth)}</div>
+      <div class="v">${fmt2(c.mealRate)}<small> / মিল</small></div>
+      <div class="d">বাজার ${fmt(c.foodCost)} ÷ ${c.totalMeals} মিল</div>${sparkline(c.data)}</div>
+    <div class="stat"><div class="k"><span class="chip">${icon("coins")}</span>হাতে নগদ (Fund)</div><div class="v">${fmt(c.cashInHand)}</div><div class="d">জমা − Fund থেকে খরচ ও বিল</div></div>
+    <div class="stat"><div class="k"><span class="chip brass">${icon("wallet")}</span>মোট জমা</div><div class="v">${fmt(c.totalDeposits)}</div><div class="d">${state.members.length} জন সদস্যের কাছ থেকে</div></div>
+    <div class="stat"><div class="k"><span class="chip">${icon("utensils")}</span>মোট মিল</div><div class="v">${c.totalMeals}</div><div class="d">এই মাসে সব সদস্যের</div></div>
+    <div class="stat"><div class="k"><span class="chip indigo">${icon("cart")}</span>বাজার খরচ</div><div class="v">${fmt(c.foodCost)}</div><div class="d">meal rate-এর ভিত্তি</div></div>
+    <div class="stat"><div class="k"><span class="chip brass">${icon("zap")}</span>Utility বিল</div><div class="v">${fmt(c.utilityTotal)}</div><div class="d">মাথাপিছু ${fmt2(c.utilityPerHead)}</div></div>
+    <div class="stat"><div class="k"><span class="chip rose">${icon("store")}</span>দোকানে বাকি</div><div class="v">${fmt(c.bakiDue)}</div><div class="d">পরিশোধ বাকি আছে</div></div>
   </div>
-  ${c.cashInHand<0?`<div class="alert">⚠️ Fund-এ নগদ ঋণাত্মক (${fmt(c.cashInHand)}) — জমা বাড়ানো বা খরচ কমানো দরকার।</div>`:""}
-  ${!state.members.length?`<div class="alert">শুরু করতে প্রথমে <b>সদস্য</b> যোগ করুন, তারপর মিল, বাজার ও জমা entry দিন।</div>`:""}
+  ${c.cashInHand<0?`<div class="alert">${icon("alert")}<span>Fund-এ নগদ ঋণাত্মক (${fmt(c.cashInHand)}) — জমা বাড়ানো বা খরচ কমানো দরকার।</span></div>`:""}
+  ${!state.members.length?`<div class="alert">${icon("users")}<span>শুরু করতে প্রথমে <b>সদস্য</b> যোগ করুন, তারপর মিল, বাজার ও জমা entry দিন।</span></div>`:""}
   <div class="cols">
-    <section class="card"><h3>খরচের ভাগ — ${monthLabel(currentMonth)}</h3><p class="sub">বাজার, অন্যান্য খরচ ও utility মিলিয়ে</p>
+    <section class="card"><h3>${icon("chart")}খরচের ভাগ — ${monthLabel(currentMonth)}</h3><p class="sub">বাজার, অন্যান্য খরচ ও utility মিলিয়ে</p>
       ${donutChart([{label:"বাজার (খাবার)",value:c.foodCost},{label:"Utility বিল",value:c.utilityTotal},{label:"অন্যান্য খরচ",value:c.otherCost}].filter(p=>p.value>0))}
     </section>
-    <section class="card"><h3>প্রতিদিনের মিল</h3><p class="sub">কোন দিন কত মিল হয়েছে</p>${mealsBarChart(c.data)}</section>
+    <section class="card"><h3>${icon("utensils")}প্রতিদিনের মিল</h3><p class="sub">কোন দিন কত মিল হয়েছে</p>${mealsBarChart(c.data)}</section>
   </div>
-  <section class="card"><h3>সদস্যদের অবস্থা এক নজরে</h3><p class="sub">Balance ধনাত্মক মানে ফেরত পাবেন, ঋণাত্মক মানে দিতে হবে</p>
+  <section class="card"><h3>${icon("scale")}সদস্যদের অবস্থা এক নজরে</h3><p class="sub">Balance ধনাত্মক মানে ফেরত পাবেন, ঋণাত্মক মানে দিতে হবে</p>
     ${top.length?`<div class="table-wrap"><table><thead><tr><th>সদস্য</th><th class="num">মিল</th><th class="num">জমা</th><th class="num">খরচের ভাগ</th><th class="num">Balance</th></tr></thead><tbody>
-    ${Object.values(c.per).map(p=>`<tr><td><b>${esc(p.member.name)}</b></td><td class="num">${p.meals}</td><td class="num">${fmt(p.deposit)}</td><td class="num">${fmt(p.foodCost+p.utilityShare+p.otherShare)}</td><td class="num ${p.balance>=0?"pos":"neg"}">${fmt(p.balance)}</td></tr>`).join("")}
-    </tbody></table></div>`:emptyState("👥","এখনো কোনো সদস্য নেই।")}
+    ${Object.values(c.per).map(p=>`<tr><td>${personCell(p.member.name)}</td><td class="num">${p.meals}</td><td class="num">${fmt(p.deposit)}</td><td class="num">${fmt(p.foodCost+p.utilityShare+p.otherShare)}</td><td class="num ${p.balance>=0?"pos":"neg"}">${fmt(p.balance)}</td></tr>`).join("")}
+    </tbody></table></div>`:emptyState("users","এখনো কোনো সদস্য নেই।")}
   </section>`;
 }
 function renderMembers(c){
@@ -363,13 +531,13 @@ function renderMembers(c){
   <form id="memberForm" novalidate><div class="form-grid">
     ${field("memberName","নাম *",`<input id="memberName" placeholder="যেমন: রাকিব হাসান" value="${ed?esc(ed.name):""}" autocomplete="name">`,"নাম দিন (কমপক্ষে ২ অক্ষর)")}
     ${field("memberPhone","মোবাইল (ঐচ্ছিক)",`<input id="memberPhone" placeholder="01XXXXXXXXX" value="${ed?esc(ed.phone||""):""}" inputmode="tel">`,"সঠিক মোবাইল নম্বর দিন")}
-    <div class="form-actions"><button class="btn" type="submit">${ed?"💾 Save করুন":"➕ সদস্য যোগ"}</button>${ed?`<button class="btn ghost" type="button" onclick="cancelEdit('members')">বাতিল</button>`:""}</div>
+    <div class="form-actions"><button class="btn" type="submit">${ed?icon("check")+"Save করুন":icon("plus")+"সদস্য যোগ"}</button>${ed?`<button class="btn ghost" type="button" onclick="cancelEdit('members')">বাতিল</button>`:""}</div>
   </div></form></section>
   <section class="card"><div class="toolbar"><h3 style="margin:0">সদস্য তালিকা (${state.members.length} জন)</h3>
-  <input class="search" placeholder="🔍 নাম বা নম্বর খুঁজুন" value="${esc(filters.members)}" oninput="setFilter('members',this.value)" aria-label="সদস্য খুঁজুন"></div>
+  <span class="search-wrap">${icon("search")}<input class="search" placeholder="নাম বা নম্বর খুঁজুন" value="${esc(filters.members)}" oninput="setFilter('members',this.value)" aria-label="সদস্য খুঁজুন"></span></div>
   ${rows.length?`<div class="table-wrap"><table><thead><tr><th>নাম</th><th>মোবাইল</th><th class="num">এই মাসে মিল</th><th class="num">জমা</th><th class="num">Balance</th><th></th></tr></thead><tbody>
-  ${rows.map(m=>{const p=c.per[m.id];return `<tr><td><b>${esc(m.name)}</b></td><td>${esc(m.phone||"—")}</td><td class="num">${p?p.meals:0}</td><td class="num">${fmt(p?p.deposit:0)}</td><td class="num ${p&&p.balance>=0?"pos":"neg"}">${fmt(p?p.balance:0)}</td><td>${actions("members",m.id)}</td></tr>`;}).join("")}
-  </tbody></table></div>`:emptyState("👥",q?"খোঁজার সাথে মিলে এমন সদস্য নেই।":"এখনো কোনো সদস্য নেই — উপরে প্রথম সদস্য যোগ করুন।")}
+  ${rows.map(m=>{const p=c.per[m.id];return `<tr><td>${personCell(m.name)}</td><td>${esc(m.phone||"—")}</td><td class="num">${p?p.meals:0}</td><td class="num">${fmt(p?p.deposit:0)}</td><td class="num ${p&&p.balance>=0?"pos":"neg"}">${fmt(p?p.balance:0)}</td><td>${actions("members",m.id)}</td></tr>`;}).join("")}
+  </tbody></table></div>`:emptyState("users",q?"খোঁজার সাথে মিলে এমন সদস্য নেই।":"এখনো কোনো সদস্য নেই — উপরে প্রথম সদস্য যোগ করুন।")}
   </section>`;
 }
 function renderMeals(c){
@@ -382,13 +550,13 @@ function renderMeals(c){
     ${field("mealDate","তারিখ *",`<input type="date" id="mealDate" value="${ed?ed.date:todayISO()}">`,"তারিখ দিন")}
     ${field("mealMember","সদস্য *",`<select id="mealMember">${memberOptions(ed?ed.memberId:"")}</select>`,"সদস্য বেছে নিন")}
     ${field("mealCount","মিল সংখ্যা *",`<input type="number" id="mealCount" min="0.5" max="10" step="0.5" value="${ed?ed.count:3}">`,"0.5 থেকে 10-এর মধ্যে দিন")}
-    <div class="form-actions"><button class="btn" type="submit">${ed?"💾 Save করুন":"➕ মিল যোগ"}</button>${ed?`<button class="btn ghost" type="button" onclick="cancelEdit('meals')">বাতিল</button>`:""}</div>
+    <div class="form-actions"><button class="btn" type="submit">${ed?icon("check")+"Save করুন":icon("plus")+"মিল যোগ"}</button>${ed?`<button class="btn ghost" type="button" onclick="cancelEdit('meals')">বাতিল</button>`:""}</div>
   </div></form></section>
   <section class="card"><div class="toolbar"><h3 style="margin:0">মিল entry — ${monthLabel(currentMonth)} (মোট ${c.totalMeals})</h3>
-  <input class="search" placeholder="🔍 সদস্য বা তারিখ খুঁজুন" value="${esc(filters.meals)}" oninput="setFilter('meals',this.value)" aria-label="মিল খুঁজুন"></div>
+  <span class="search-wrap">${icon("search")}<input class="search" placeholder="সদস্য বা তারিখ খুঁজুন" value="${esc(filters.meals)}" oninput="setFilter('meals',this.value)" aria-label="মিল খুঁজুন"></span></div>
   ${list.length?`<div class="table-wrap"><table><thead><tr><th>তারিখ</th><th>সদস্য</th><th class="num">মিল</th><th></th></tr></thead><tbody>
-  ${list.slice(0,200).map(x=>`<tr><td>${x.date}</td><td><b>${esc(memberName(x.memberId))}</b></td><td class="num">${x.count}</td><td>${actions("meals",x.id)}</td></tr>`).join("")}
-  </tbody></table></div>${list.length>200?`<p class="note">প্রথম ২০০টি entry দেখানো হচ্ছে — খুঁজে নির্দিষ্ট entry বের করুন।</p>`:""}`:emptyState("🍚",q?"খোঁজার সাথে মিলে এমন entry নেই।":"এই মাসে এখনো মিল entry নেই।")}
+  ${list.slice(0,200).map(x=>`<tr><td>${x.date}</td><td>${personCell(memberName(x.memberId))}</td><td class="num">${x.count}</td><td>${actions("meals",x.id)}</td></tr>`).join("")}
+  </tbody></table></div>${list.length>200?`<p class="note">প্রথম ২০০টি entry দেখানো হচ্ছে — খুঁজে নির্দিষ্ট entry বের করুন।</p>`:""}`:emptyState("utensils",q?"খোঁজার সাথে মিলে এমন entry নেই।":"এই মাসে এখনো মিল entry নেই।")}
   </section>`;
 }
 function renderExpenses(c){
@@ -405,13 +573,13 @@ function renderExpenses(c){
     ${field("expAmount","টাকা (৳) *",`<input type="number" id="expAmount" min="1" step="1" placeholder="500" value="${ed?ed.amount:""}">`,"সঠিক টাকার পরিমাণ দিন")}
     ${field("expSource","টাকার উৎস",`<select id="expSource" onchange="togglePaidBy()">${Object.entries(SOURCES).map(([k,v])=>`<option value="${k}"${ed&&ed.source===k?" selected":""}>${v}</option>`).join("")}</select>`)}
     ${field("expPaidBy","কে দিয়েছেন (Personal হলে)",`<select id="expPaidBy">${memberOptions(ed?ed.paidBy:"",true)}</select>`,"Personal খরচে কে দিয়েছেন বেছে নিন")}
-    <div class="form-actions"><button class="btn" type="submit">${ed?"💾 Save করুন":"➕ খরচ যোগ"}</button>${ed?`<button class="btn ghost" type="button" onclick="cancelEdit('expenses')">বাতিল</button>`:""}</div>
+    <div class="form-actions"><button class="btn" type="submit">${ed?icon("check")+"Save করুন":icon("plus")+"খরচ যোগ"}</button>${ed?`<button class="btn ghost" type="button" onclick="cancelEdit('expenses')">বাতিল</button>`:""}</div>
   </div></form></section>
   <section class="card"><div class="toolbar"><h3 style="margin:0">খরচের তালিকা — ${monthLabel(currentMonth)}</h3>
-  <input class="search" placeholder="🔍 বিবরণ খুঁজুন" value="${esc(filters.expenses)}" oninput="setFilter('expenses',this.value)" aria-label="খরচ খুঁজুন"></div>
+  <span class="search-wrap">${icon("search")}<input class="search" placeholder="বিবরণ খুঁজুন" value="${esc(filters.expenses)}" oninput="setFilter('expenses',this.value)" aria-label="খরচ খুঁজুন"></span></div>
   ${list.length?`<div class="table-wrap"><table><thead><tr><th>তারিখ</th><th>বিবরণ</th><th>ধরন</th><th>উৎস</th><th class="num">টাকা</th><th></th></tr></thead><tbody>
   ${list.map(e=>`<tr><td>${e.date}</td><td><b>${esc(e.desc)}</b>${e.source==="personal"?`<br><span class="note">${esc(memberName(e.paidBy))} দিয়েছেন</span>`:""}</td><td>${CATEGORIES[e.category]||esc(e.category)}</td><td>${sourcePill(e.source)}</td><td class="num">${fmt(e.amount)}</td><td>${actions("expenses",e.id)}</td></tr>`).join("")}
-  </tbody></table></div>`:emptyState("🛒",q?"খোঁজার সাথে মিলে এমন খরচ নেই।":"এই মাসে এখনো খরচ entry নেই।")}
+  </tbody></table></div>`:emptyState("cart",q?"খোঁজার সাথে মিলে এমন খরচ নেই।":"এই মাসে এখনো খরচ entry নেই।")}
   </section>`;
 }
 function renderBills(c){
@@ -424,13 +592,13 @@ function renderBills(c){
     ${field("billName","বিলের নাম *",`<input id="billName" placeholder="ইন্টারনেট / বিদ্যুৎ / পানি" value="${ed?esc(ed.name):""}">`,"বিলের নাম দিন")}
     ${field("billAmount","টাকা (৳) *",`<input type="number" id="billAmount" min="1" step="1" placeholder="800" value="${ed?ed.amount:""}">`,"সঠিক টাকার পরিমাণ দিন")}
     ${field("billPaidBy","কে পরিশোধ করেছেন",`<select id="billPaidBy">${memberOptions(ed?ed.paidBy:"",true)}</select>`)}
-    <div class="form-actions"><button class="btn" type="submit">${ed?"💾 Save করুন":"➕ বিল যোগ"}</button>${ed?`<button class="btn ghost" type="button" onclick="cancelEdit('bills')">বাতিল</button>`:""}</div>
+    <div class="form-actions"><button class="btn" type="submit">${ed?icon("check")+"Save করুন":icon("plus")+"বিল যোগ"}</button>${ed?`<button class="btn ghost" type="button" onclick="cancelEdit('bills')">বাতিল</button>`:""}</div>
   </div></form></section>
   <section class="card"><div class="toolbar"><h3 style="margin:0">বিলের তালিকা — ${monthLabel(currentMonth)} (মোট ${fmt(c.utilityTotal)})</h3>
-  <input class="search" placeholder="🔍 বিল খুঁজুন" value="${esc(filters.bills)}" oninput="setFilter('bills',this.value)" aria-label="বিল খুঁজুন"></div>
+  <span class="search-wrap">${icon("search")}<input class="search" placeholder="বিল খুঁজুন" value="${esc(filters.bills)}" oninput="setFilter('bills',this.value)" aria-label="বিল খুঁজুন"></span></div>
   ${list.length?`<div class="table-wrap"><table><thead><tr><th>বিল</th><th>পরিশোধ করেছেন</th><th class="num">টাকা</th><th class="num">মাথাপিছু</th><th></th></tr></thead><tbody>
   ${list.map(b=>`<tr><td><b>${esc(b.name)}</b></td><td>${b.paidBy?esc(memberName(b.paidBy)):"Mess Fund"}</td><td class="num">${fmt(b.amount)}</td><td class="num">${fmt2(state.members.length?b.amount/state.members.length:0)}</td><td>${actions("bills",b.id)}</td></tr>`).join("")}
-  </tbody></table></div>`:emptyState("💡",q?"খোঁজার সাথে মিলে এমন বিল নেই।":"এই মাসে এখনো বিল entry নেই।")}
+  </tbody></table></div>`:emptyState("zap",q?"খোঁজার সাথে মিলে এমন বিল নেই।":"এই মাসে এখনো বিল entry নেই।")}
   </section>`;
 }
 function renderDeposits(c){
@@ -444,63 +612,64 @@ function renderDeposits(c){
     ${field("depMember","সদস্য *",`<select id="depMember">${memberOptions(ed?ed.memberId:"")}</select>`,"সদস্য বেছে নিন")}
     ${field("depAmount","টাকা (৳) *",`<input type="number" id="depAmount" min="1" step="1" placeholder="3000" value="${ed?ed.amount:""}">`,"সঠিক টাকার পরিমাণ দিন")}
     ${field("depMethod","মাধ্যম",`<select id="depMethod">${["bKash","Nagad","Rocket","নগদ","ব্যাংক"].map(m=>`<option${ed&&ed.method===m?" selected":""}>${m}</option>`).join("")}</select>`)}
-    <div class="form-actions"><button class="btn" type="submit">${ed?"💾 Save করুন":"➕ জমা যোগ"}</button>${ed?`<button class="btn ghost" type="button" onclick="cancelEdit('deposits')">বাতিল</button>`:""}</div>
+    <div class="form-actions"><button class="btn" type="submit">${ed?icon("check")+"Save করুন":icon("plus")+"জমা যোগ"}</button>${ed?`<button class="btn ghost" type="button" onclick="cancelEdit('deposits')">বাতিল</button>`:""}</div>
   </div></form></section>
   <section class="card"><div class="toolbar"><h3 style="margin:0">জমার তালিকা — ${monthLabel(currentMonth)} (মোট ${fmt(c.totalDeposits)})</h3>
-  <input class="search" placeholder="🔍 সদস্য বা মাধ্যম খুঁজুন" value="${esc(filters.deposits)}" oninput="setFilter('deposits',this.value)" aria-label="জমা খুঁজুন"></div>
+  <span class="search-wrap">${icon("search")}<input class="search" placeholder="সদস্য বা মাধ্যম খুঁজুন" value="${esc(filters.deposits)}" oninput="setFilter('deposits',this.value)" aria-label="জমা খুঁজুন"></span></div>
   ${list.length?`<div class="table-wrap"><table><thead><tr><th>তারিখ</th><th>সদস্য</th><th>মাধ্যম</th><th class="num">টাকা</th><th></th></tr></thead><tbody>
-  ${list.map(d=>`<tr><td>${d.date}</td><td><b>${esc(memberName(d.memberId))}</b></td><td><span class="pill">${esc(d.method||"নগদ")}</span></td><td class="num">${fmt(d.amount)}</td><td>${actions("deposits",d.id)}</td></tr>`).join("")}
-  </tbody></table></div>`:emptyState("💳",q?"খোঁজার সাথে মিলে এমন জমা নেই।":"এই মাসে এখনো জমা entry নেই।")}
+  ${list.map(d=>`<tr><td>${d.date}</td><td>${personCell(memberName(d.memberId))}</td><td><span class="pill">${esc(d.method||"নগদ")}</span></td><td class="num">${fmt(d.amount)}</td><td>${actions("deposits",d.id)}</td></tr>`).join("")}
+  </tbody></table></div>`:emptyState("wallet",q?"খোঁজার সাথে মিলে এমন জমা নেই।":"এই মাসে এখনো জমা entry নেই।")}
   </section>`;
 }
 
 function renderSummary(c){
   const settle=settlement(c);
-  return `<section class="card"><h3>মাসিক সারাংশ — ${monthLabel(currentMonth)}</h3>
+  return `<section class="card"><h3>${icon("chart")}মাসিক সারাংশ — ${monthLabel(currentMonth)}</h3>
   <p class="sub">Meal rate = বাজার খরচ ÷ মোট মিল = ${fmt(c.foodCost)} ÷ ${c.totalMeals} = <b>${fmt2(c.mealRate)}/মিল</b> · Utility মাথাপিছু ${fmt2(c.utilityPerHead)} · অন্যান্য মাথাপিছু ${fmt2(c.otherPerHead)}</p>
   ${state.members.length?`<div class="table-wrap"><table><thead><tr><th>সদস্য</th><th class="num">মিল</th><th class="num">খাবার খরচ</th><th class="num">Utility</th><th class="num">অন্যান্য</th><th class="num">জমা + নিজের খরচ</th><th class="num">Balance</th></tr></thead><tbody>
-  ${Object.values(c.per).map(p=>`<tr><td><b>${esc(p.member.name)}</b></td><td class="num">${p.meals}</td><td class="num">${fmt(p.foodCost)}</td><td class="num">${fmt(p.utilityShare)}</td><td class="num">${fmt(p.otherShare)}</td><td class="num">${fmt(p.deposit+p.personalPaid+p.billPaid)}</td><td class="num ${p.balance>=0?"pos":"neg"}">${fmt(p.balance)}<br><small>${p.balance>=0?"ফেরত পাবেন":"দিতে হবে"}</small></td></tr>`).join("")}
+  ${Object.values(c.per).map(p=>`<tr><td>${personCell(p.member.name)}</td><td class="num">${p.meals}</td><td class="num">${fmt(p.foodCost)}</td><td class="num">${fmt(p.utilityShare)}</td><td class="num">${fmt(p.otherShare)}</td><td class="num">${fmt(p.deposit+p.personalPaid+p.billPaid)}</td><td class="num ${p.balance>=0?"pos":"neg"}">${fmt(p.balance)}<br><small>${p.balance>=0?"ফেরত পাবেন":"দিতে হবে"}</small></td></tr>`).join("")}
   </tbody><tfoot><tr><th>মোট</th><th class="num">${c.totalMeals}</th><th class="num">${fmt(c.foodCost)}</th><th class="num">${fmt(c.utilityTotal)}</th><th class="num">${fmt(c.otherCost)}</th><th class="num">${fmt(c.totalDeposits+Object.values(c.per).reduce((a,p)=>a+p.personalPaid+p.billPaid,0))}</th><th class="num">${fmt(Object.values(c.per).reduce((a,p)=>a+p.balance,0))}</th></tr></tfoot></table></div>`
-  :emptyState("📈","সদস্য যোগ করলে মাসিক সারাংশ এখানে আসবে।")}
+  :emptyState("trend","সদস্য যোগ করলে মাসিক সারাংশ এখানে আসবে।")}
   <p class="note" style="margin-top:12px">Fund-এ হাতে নগদ: <b>${fmt(c.cashInHand)}</b> · দোকানে বাকি: <b>${fmt(c.bakiDue)}</b> · যাচাই: সবার balance-এর যোগফল = হাতে নগদ − বাকি = ${fmt(c.cashInHand-c.bakiDue)}</p>
   </section>
-  <section class="card"><h3>Settlement — কে কাকে দেবে</h3><p class="sub">মাস শেষে এই অনুযায়ী টাকা মেলালেই হিসাব পরিষ্কার</p>
-  ${settle.length?`<div class="settle-list">${settle.map(s=>`<div class="settle-item"><span><b>${esc(s.from)}</b> → <b>${esc(s.to)}</b><br><span class="note">${esc(s.why)}</span></span><b>${fmt(s.amount)}</b></div>`).join("")}</div>`
-  :emptyState("✅","সবার হিসাব মিলে গেছে — কাউকে কিছু দিতে হবে না।")}
+  <section class="card"><h3>${icon("scale")}Settlement — কে কাকে দেবে</h3><p class="sub">মাস শেষে এই অনুযায়ী টাকা মেলালেই হিসাব পরিষ্কার</p>
+  ${settle.length?`<div class="settle-list">${settle.map(s=>`<div class="settle-item"><span><span class="settle-flow">${avatar(s.from)}${esc(s.from)}<span class="arrow">${icon("arrow")}</span>${avatar(s.to)}${esc(s.to)}</span><span class="note">${esc(s.why)}</span></span><span class="settle-amt">${fmt(s.amount)}</span></div>`).join("")}</div>`
+  :emptyState("check","সবার হিসাব মিলে গেছে — কাউকে কিছু দিতে হবে না।")}
   </section>`;
 }
 function renderAudit(){
   const q=filters.audit.toLowerCase();
   const list=state.audit.filter(a=>(a.action+" "+a.detail).toLowerCase().includes(q));
   return `<section class="card"><div class="toolbar"><h3 style="margin:0">Audit Log — সব পরিবর্তনের ইতিহাস</h3>
-  <input class="search" placeholder="🔍 খুঁজুন" value="${esc(filters.audit)}" oninput="setFilter('audit',this.value)" aria-label="Audit খুঁজুন"></div>
+  <span class="search-wrap">${icon("search")}<input class="search" placeholder="খুঁজুন" value="${esc(filters.audit)}" oninput="setFilter('audit',this.value)" aria-label="Audit খুঁজুন"></span></div>
   <p class="sub">কে কখন কী যোগ/সম্পাদনা/মুছেছেন — টাকা নিয়ে প্রশ্ন উঠলে এখানেই প্রমাণ। সর্বশেষ ৫০০টি রাখা হয়।</p>
-  ${list.length?list.slice(0,200).map(a=>`<div class="audit-item"><time>${new Date(a.ts).toLocaleString("en-GB",{day:"2-digit",month:"short",hour:"2-digit",minute:"2-digit"})}</time><div><b>${esc(a.action)}</b><br><span class="note">${esc(a.detail)}</span></div></div>`).join("")
-  :emptyState("🧾","এখনো কোনো পরিবর্তনের ইতিহাস নেই।")}
+  ${list.length?list.slice(0,200).map(a=>`<div class="audit-item"><span class="a-ic">${icon("history")}</span><div><b>${esc(a.action)}</b><br><span class="note">${esc(a.detail)}</span></div><time>${new Date(a.ts).toLocaleString("en-GB",{day:"2-digit",month:"short",hour:"2-digit",minute:"2-digit"})}</time></div>`).join("")
+  :emptyState("receipt","এখনো কোনো পরিবর্তনের ইতিহাস নেই।")}
   </section>`;
 }
 function renderSettings(){
-  return `<section class="card"><h3>Data backup ও restore</h3>
+  return `<section class="card"><h3>${icon("shield")}Data backup ও restore</h3>
   <p class="sub">Data শুধু এই browser-এ থাকে। ফোন বদলালে বা browser clear করলে data হারাতে পারে — নিয়মিত backup নিন।</p>
   <div class="form-actions">
-    <button class="btn" onclick="exportJSON()">⬇️ Backup ডাউনলোড (JSON)</button>
-    <label class="btn ghost" for="importFile" style="cursor:pointer">⬆️ Backup restore করুন</label>
+    <button class="btn" onclick="exportJSON()">${icon("download")}Backup ডাউনলোড (JSON)</button>
+    <label class="btn ghost" for="importFile" style="cursor:pointer">${icon("upload")}Backup restore করুন</label>
     <input type="file" id="importFile" accept=".json,application/json" hidden onchange="importJSON(this)">
-    <button class="btn ghost" onclick="exportCSV()">📄 এই মাসের CSV</button>
-    <button class="btn ghost" onclick="window.print()">🖨️ মাসিক report Print/PDF</button>
+    <button class="btn ghost" onclick="exportCSV()">${icon("file")}এই মাসের CSV</button>
+    <button class="btn ghost" onclick="window.print()">${icon("printer")}মাসিক report Print/PDF</button>
   </div></section>
-  <section class="card"><h3>Demo ও reset</h3><p class="sub">Demo data শুধু দেখার জন্য। আসল হিসাব শুরুর আগে মুছে নিজের সদস্য যোগ করুন।</p>
+  <section class="card"><h3>${icon("refresh")}Demo ও reset</h3><p class="sub">Demo data শুধু দেখার জন্য। আসল হিসাব শুরুর আগে মুছে নিজের সদস্য যোগ করুন।</p>
   <div class="form-actions">
-    <button class="btn ghost" onclick="resetDemo()">↺ Demo data আবার আনুন</button>
-    <button class="btn danger" onclick="clearAll()">🗑️ সব data মুছে নতুন শুরু</button>
+    <button class="btn ghost" onclick="resetDemo()">${icon("refresh")}Demo data আবার আনুন</button>
+    <button class="btn danger" onclick="clearAll()">${icon("trash")}সব data মুছে নতুন শুরু</button>
   </div></section>
-  <section class="card"><h3>হিসাব কীভাবে হয়</h3>
-  <p class="note" style="font-size:15px;color:var(--ink)">
-  <b>Meal rate</b> = মোট বাজার খরচ ÷ মোট মিল।<br>
-  <b>প্রতি সদস্যের খাবার খরচ</b> = নিজের মিল × meal rate।<br>
-  <b>Utility ও অন্যান্য খরচ</b> = সবার মধ্যে সমান ভাগ।<br>
-  <b>Balance</b> = (জমা + নিজের টাকায় করা খরচ + নিজে দেওয়া বিল) − (খাবার + utility + অন্যান্য ভাগ)।<br>
-  <b>হাতে নগদ</b> = মোট জমা − Fund থেকে খরচ − Fund থেকে বিল। বাকি খরচ দোকানে দেনা হিসেবে আলাদা দেখায়।</p></section>`;
+  <section class="card"><h3>${icon("receipt")}হিসাব কীভাবে হয়</h3>
+  <div class="formula">
+  <div><b>Meal rate</b><span>মোট বাজার খরচ ÷ মোট মিল</span></div>
+  <div><b>খাবার খরচ (প্রতি সদস্য)</b><span>নিজের মিল × meal rate</span></div>
+  <div><b>Utility ও অন্যান্য</b><span>সবার মধ্যে সমান ভাগ</span></div>
+  <div><b>Balance</b><span>(জমা + নিজের খরচ + নিজে দেওয়া বিল) − (খাবার + utility + অন্যান্য ভাগ)</span></div>
+  <div><b>হাতে নগদ</b><span>মোট জমা − Fund থেকে খরচ − Fund থেকে বিল। বাকি দোকানে দেনা হিসেবে আলাদা।</span></div>
+  </div></section>`;
 }
 
 /* ---------- Render engine ---------- */
@@ -682,11 +851,12 @@ async function clearAll(){
 /* ---------- Init ---------- */
 function applyTheme(){
   document.documentElement.dataset.theme=state.theme==="dark"?"dark":"light";
-  $("#themeBtn").textContent=state.theme==="dark"?"☀️":"🌙";
+  $("#themeBtn").innerHTML=icon(state.theme==="dark"?"sun":"moon");
 }
 function init(){
-  $("#sideNav").innerHTML=NAV.map(n=>`<button class="nav-btn" data-sec="${n.id}" onclick="go('${n.id}')"><span class="ic">${n.icon}</span>${n.label}</button>`).join("");
-  $("#bottomNav").innerHTML=NAV.map(n=>`<button data-sec="${n.id}" onclick="go('${n.id}')"><span class="ic">${n.icon}</span>${n.label.split(" ")[0]}</button>`).join("");
+  $$("[data-ic]").forEach(el=>{el.innerHTML=icon(el.dataset.ic);el.style.display="inline-flex";});
+  $("#sideNav").innerHTML='<div class="nav-label">মেনু</div>'+NAV.slice(0,7).map(n=>`<button class="nav-btn" data-sec="${n.id}" onclick="go('${n.id}')">${icon(n.icon)}${n.label}</button>`).join("")+'<div class="nav-label">ব্যবস্থাপনা</div>'+NAV.slice(7).map(n=>`<button class="nav-btn" data-sec="${n.id}" onclick="go('${n.id}')">${icon(n.icon)}${n.label}</button>`).join("");void NAV.map(n=>`<button class="nav-btn" data-sec="${n.id}" onclick="go('${n.id}')">${icon(n.icon)}${n.label}</button>`).join("");
+  $("#bottomNav").innerHTML=NAV.map(n=>`<button data-sec="${n.id}" onclick="go('${n.id}')">${icon(n.icon)}${n.label.split(" ")[0]}</button>`).join("");
   const mi=$("#monthInput");mi.value=currentMonth;
   mi.addEventListener("change",()=>{if(mi.value){currentMonth=mi.value;Object.keys(editing).forEach(k=>editing[k]=null);render();toast(monthLabel(currentMonth)+" দেখানো হচ্ছে");}});
   $("#themeBtn").addEventListener("click",()=>{state.theme=state.theme==="dark"?"light":"dark";applyTheme();save();});
