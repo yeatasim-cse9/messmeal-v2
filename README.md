@@ -45,12 +45,12 @@
 
 Vanilla HTML/CSS/JavaScript, inline SVG charts, কোনো CDN বা dependency নেই। Data schema versioned (`version: 2`)।
 
-## Design system (v3 redesign)
+## Design system (v4 — "Warm Bento Ledger")
 
-Research-based: Mercury's warm-paper fintech canvas + Linear's density/hairlines + Stripe's layered depth.
-- **Tokens:** CSS variables for color/spacing/radius (8/12/16/20)/shadow; 4px spacing grid; warm paper `#F6F5F1`, deep pine brand `#0B6E4F`, brass accent `#B9822E`, near-black green sidebar.
-- **Typography:** system sans stack (Inter → Hind Siliguri/Noto Sans Bengali fallback), 14.5px base, tight heading tracking, tabular numerals on all money.
-- **Icons:** custom inline SVG set on Lucide spec — 24px grid, round caps/joins, `currentColor`, no emoji anywhere.
-- **Components:** hero meal-rate card with sparkline, icon-chip stat cards, sticky-header tables with avatar initials + colored chips, dot-status pills, quiet row actions, glass mobile bottom nav, blurred modal, toast with icon, dashed empty states with SVG art, gradient bar chart + rounded donut with aligned legend.
-- **Motion:** 150–320ms ease transitions, hover lift on cards, section rise-in; `prefers-reduced-motion` respected.
-- Dark mode is a full token swap, not an inversion.
+Research-based (Mobbin/Dribbble/Pinterest patterns, see `design-research.md`): Mercury warm-paper trust + bento compartment dashboard (bento = meal box) + food-app quick actions + Mobbin bank-ledger tables. Pine/brass/warm-paper identity kept.
+- **Dashboard bento:** 2×2 hero meal-rate tile (54px tabular number, count-up, formula, month-delta chip, sparkline), 1×1 cash/deposit/meal/bazaar tiles, flat stacked-bar expense tile (donut only in Summary), baki alert tile (amber when due, green when clear), daily-meals bars, members as ledger rows with balance.
+- **Quick actions:** +আজকের মিল / +বাজার / +জমা pills open the existing forms; mobile centre FAB opens a bottom sheet; আরও sheet holds the rest of the nav.
+- **Ledger tables:** meals/expenses/deposits grouped under date headers with day totals + running totals; colour only for state.
+- **Tokens:** radius 10/14/20/24, 16px gutters, warm paper `#F6F5F1`, deep pine `#0B6E4F`, brass `#B9822E`; dark mode is cream-on-coal (`#16130F` ground, `#F5EFE3` ink), not pitch black.
+- **Typography/icons:** system sans (Inter → Hind Siliguri/Noto Bengali), Bengali line-height 1.6, tabular money, custom Lucide-spec inline SVG icons, no emoji.
+- **Responsive:** sidebar → icon rail on tablet (861–1080px) → bottom tab bar + FAB + sticky verdict bar (meal rate/নগদ/বাকি) on mobile; `prefers-reduced-motion` respected.
