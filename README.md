@@ -1,41 +1,46 @@
 # Messmeal v2 — মেস মিল ম্যানেজমেন্ট
 
-বাংলাদেশের ব্যাচেলর মেসের জন্য মিল, বাজার, utility bill ও জমার হিসাব রাখার
-সম্পূর্ণ client-side website। একটাই ফাইল: `index.html` (inline CSS + JS,
-কোনো CDN বা বাইরের dependency নেই — offline-ও চলবে)।
+বাংলাদেশের ব্যাচেলর মেসের জন্য সম্পূর্ণ meal ও খরচ ব্যবস্থাপনা ওয়েব অ্যাপ। একটিমাত্র `index.html` ফাইল — কোনো server, build step বা internet ছাড়াই চলে।
+
+**Live:** https://yeatasim-cse9.github.io/messmeal-v2/
 
 ## Features
 
-- **Dashboard:** মোট মিল, খাবার খরচ, utility, মোট জমা, হাতে নগদ, meal rate
-- **Members:** সদস্য যোগ/বাদ
-- **Daily meals:** তারিখ ধরে প্রতি সদস্যের মিল এন্ট্রি (ভগ্নাংশ মিলও চলবে)
-- **Expenses:** বাজার খরচ, funding source সহ — Shared Fund / Personal / বাকি
-- **Utility bills:** ইন্টারনেট, গ্যাস ইত্যাদি ফিক্সড বিল, সবার মধ্যে সমান ভাগ
-- **Deposits:** সদস্যভিত্তিক জমা tracking
-- **Monthly summary:** meal rate, মাথাপিছু utility, প্রতি সদস্যের balance
-  (Credit/Debit) অটোমেটিক হিসাব
-- **Month selector** ও **Print / PDF** (print stylesheet সহ)
-- **Demo data** seed করা আছে, "Reset to Demo" বাটনে ফিরিয়ে আনা যায়
+- **Dashboard** — meal rate, মোট মিল, বাজার/utility খরচ, জমা, হাতে নগদ, দোকানে বাকি; খরচের donut chart ও প্রতিদিনের মিলের bar chart
+- **সদস্য** — যোগ/সম্পাদনা/মুছুন, মোবাইল নম্বর, search
+- **মিল entry** — তারিখ ও সদস্য অনুযায়ী, অর্ধেক মিল (0.5) সহ; একই দিনে আবার entry দিলে যোগ হয়
+- **বাজার/খরচ** — ধরন (বাজার/অন্যান্য), টাকার উৎস (Shared Fund / Personal / বাকি), personal হলে কে দিয়েছেন
+- **Utility বিল** — ইন্টারনেট, বিদ্যুৎ, পানি; সমান ভাগ, কে পরিশোধ করেছেন
+- **জমা** — bKash/Nagad/Rocket/নগদ/ব্যাংক
+- **মাসিক সারাংশ ও Settlement** — প্রতি সদস্যের খাবার/utility/অন্যান্য ভাগ, balance, এবং "কে কাকে কত দেবে" তালিকা
+- **Audit Log** — প্রতিটি যোগ/সম্পাদনা/মোছার ইতিহাস সময়সহ
+- **Data** — JSON backup export/restore, মাসিক CSV export, Print/PDF report
+- Dark/light mode, মোবাইলে bottom navigation, সম্পূর্ণ responsive, Bengali UI
 
-## হিসাবের সূত্র
+## হিসাবের নিয়ম
 
-- Meal rate = মোট খাবার খরচ ÷ মোট মিল
-- সদস্যের খাবার খরচ = তার মিল × meal rate
-- মাথাপিছু utility = মোট utility ÷ সদস্য সংখ্যা
-- Balance = জমা − (খাবার খরচ + utility)
+- **Meal rate** = মোট বাজার খরচ ÷ মোট মিল
+- **খাবার খরচ (প্রতি সদস্য)** = নিজের মিল × meal rate
+- **Utility ও অন্যান্য খরচ** = সব সদস্যের মধ্যে সমান ভাগ
+- **Balance** = (জমা + নিজের টাকায় করা খরচ + নিজে দেওয়া বিল) − (খাবার + utility + অন্যান্য ভাগ)
+- **হাতে নগদ** = মোট জমা − Fund থেকে খরচ − Fund থেকে বিল
+- যাচাই identity: সবার balance-এর যোগফল = হাতে নগদ − দোকানে বাকি
 
 ## চালানো / Deploy
 
-- লোকাল: `index.html` ফাইলটা browser-এ খুললেই চলবে।
-- GitHub Pages: নতুন repo-তে `index.html` push করে
-  Settings → Pages → Branch: `main` নির্বাচন করুন।
+`index.html` browser-এ খুললেই চলবে। GitHub Pages: repo-তে push করে Settings → Pages → Deploy from branch (main, root) চালু করুন।
 
-## সীমাবদ্ধতা (সৎভাবে)
+## সৎ সীমাবদ্ধতা (Honest limitations)
 
-- **কোনো backend বা login নেই।** Data শুধু নিজের browser-এর
-  `localStorage`-এ থাকে — অন্য ফোন/কম্পিউটারে দেখা যাবে না, browser
-  data মুছলে হিসাবও মুছে যাবে।
-- একাধিক mess বা একাধিক user-এর জন্য নয়; একটা mess-এর একজনের
-  হিসাব রাখার জন্য।
-- টাকার হিসাব client-side — audit log বা tamper-proof গ্যারান্টি নেই।
-  আসল product করতে হলে backend, auth ও database লাগবে।
+এটি **front-end only** অ্যাপ। সব data ব্যবহারকারীর browser-এর `localStorage`-এ থাকে — কোনো server, login বা multi-device sync নেই। Browser data clear করলে বা ফোন বদলালে data হারাতে পারে, তাই নিয়মিত **JSON backup** নেওয়া জরুরি।
+
+## Pro / Roadmap (বিক্রিযোগ্য সংস্করণের জন্য)
+
+- Backend (Firebase/Supabase): login, multi-mess, সদস্যদের নিজের ফোন থেকে দেখা
+- Security rules: শুধু নিজের মেসের সদস্যরাই data দেখতে পারবেন
+- মাস শেষে notification ও bKash payment link
+- Server-side হিসাব যাচাই ও সম্পূর্ণ audit trail
+
+## Tech
+
+Vanilla HTML/CSS/JavaScript, inline SVG charts, কোনো CDN বা dependency নেই। Data schema versioned (`version: 2`)।
