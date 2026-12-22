@@ -45,12 +45,11 @@
 
 Vanilla HTML/CSS/JavaScript, inline SVG charts, কোনো CDN বা dependency নেই। Data schema versioned (`version: 2`)।
 
-## Design system (v4 — "Warm Bento Ledger")
+## Design system (v5 — "Graph Dark")
 
-Research-based (Mobbin/Dribbble/Pinterest patterns, see `design-research.md`): Mercury warm-paper trust + bento compartment dashboard (bento = meal box) + food-app quick actions + Mobbin bank-ledger tables. Pine/brass/warm-paper identity kept.
-- **Dashboard bento:** 2×2 hero meal-rate tile (54px tabular number, count-up, formula, month-delta chip, sparkline), 1×1 cash/deposit/meal/bazaar tiles, flat stacked-bar expense tile (donut only in Summary), baki alert tile (amber when due, green when clear), daily-meals bars, members as ledger rows with balance.
-- **Quick actions:** +আজকের মিল / +বাজার / +জমা pills open the existing forms; mobile centre FAB opens a bottom sheet; আরও sheet holds the rest of the nav.
-- **Ledger tables:** meals/expenses/deposits grouped under date headers with day totals + running totals; colour only for state.
-- **Tokens:** radius 10/14/20/24, 16px gutters, warm paper `#F6F5F1`, deep pine `#0B6E4F`, brass `#B9822E`; dark mode is cream-on-coal (`#16130F` ground, `#F5EFE3` ink), not pitch black.
-- **Typography/icons:** system sans (Inter → Hind Siliguri/Noto Bengali), Bengali line-height 1.6, tabular money, custom Lucide-spec inline SVG icons, no emoji.
-- **Responsive:** sidebar → icon rail on tablet (861–1080px) → bottom tab bar + FAB + sticky verdict bar (meal rate/নগদ/বাকি) on mobile; `prefers-reduced-motion` respected.
+User-supplied night-widget inspiration (dark graph-paper widgets, pastel chips, serif display) applied as the **default theme**; light mode remains one toggle away and the user's choice is remembered after the first visit. Bento layout, quick actions, ledger tables and all logic from v4 are unchanged.
+- **Canvas:** near-black navy `#0A0E14` with a subtle 28px graph-paper grid (CSS gradients) on the page, sidebar and every widget card; hairline borders `#223043`, radius 22–26px.
+- **Pastel system:** sky `#9AD1F2`, mint `#A9E5C0`, pink `#F4B8D2`, peach `#FFB59A`, butter `#F7E08B`, lavender `#C9BFF2` — assigned consistently per category/member (avatars, icon chips, stacked bar, donut, bars, pills), always with dark text `#15222E` on pastel for contrast. Coral `#FF8A75` is reserved for alerts/badges (বাকি tile, DEMO DATA badge, hero left edge).
+- **Typography:** elegant serif italic (Georgia stack) for Latin/numbers — logo, meal-rate hero, stat values, settlement amounts; Bengali headings keep Hind Siliguri/Noto Bengali with weight/spacing; small uppercase letter-spaced micro-labels (eyebrow, tile labels, table headers).
+- **Light mode:** same graph grid and pastel system on a pale canvas; the meal-rate hero stays a dark widget in both modes.
+- **Icons:** custom Lucide-spec inline SVG, no emoji, no CDN; tabular money numerals; `prefers-reduced-motion` respected.

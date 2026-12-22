@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="bn">
+<html lang="bn" data-theme="dark">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -47,7 +47,7 @@ svg.ic{width:18px;height:18px;flex:none;stroke:currentColor;fill:none;stroke-wid
 /* ---------- Sidebar ---------- */
 .sidebar{background:var(--sidebar-bg);color:var(--sidebar-ink);padding:20px 14px 16px;position:sticky;top:0;height:100vh;display:flex;flex-direction:column;z-index:30;overflow-y:auto;border-right:1px solid rgba(255,255,255,.06)}
 .logo{display:flex;align-items:center;gap:11px;padding:2px 8px 16px;border-bottom:1px solid rgba(255,255,255,.08);margin-bottom:14px}
-.logo-mark{width:40px;height:40px;border-radius:11px;flex:none;display:grid;place-items:center;background:linear-gradient(140deg,#12805C,#0A4A36);box-shadow:inset 0 1px 0 rgba(255,255,255,.25),0 6px 16px -6px rgba(0,0,0,.6)}
+.logo-mark{width:40px;height:40px;border-radius:11px;flex:none;display:grid;place-items:center;background:linear-gradient(145deg,#1B2A3D,#101A28);border:1px solid #2A3D55;box-shadow:inset 0 1px 0 rgba(255,255,255,.25),0 6px 16px -6px rgba(0,0,0,.6)}
 .logo-mark svg{width:23px;height:23px}
 .logo h1{margin:0;font-size:18px;font-weight:700;letter-spacing:-.02em;color:#F2F8F4;line-height:1.15}
 .logo p{margin:1px 0 0;font-size:12px;color:var(--sidebar-muted);font-weight:500}
@@ -345,12 +345,205 @@ tr.date-head td.num{color:var(--ink)}
   #sec-summary{display:block!important}
   .topbar{position:static;background:#fff}
 }
+
+/* ===== Graph Dark layer (v5) — dark graph-paper widgets, pastel chips, serif display =====
+   Inspiration: night-study widget aesthetics. Default theme = graph dark; light toggle kept. */
+:root,html[data-theme="dark"]{
+  --bg:#0A0E14;
+  --surface:#111824; --surface-2:#0E141F; --surface-3:#182231;
+  --ink:#EDF2F7; --ink-2:#C7D2DE; --muted:#93A3B5; --faint:#64768A;
+  --line:#223043; --line-2:#2E4057;
+  --brand:#8FE3B8; --brand-2:#6FD3A0; --brand-soft:#173528; --brand-ink:#A9EBC6;
+  --brass:#F2D98C; --brass-soft:#2E2A17;
+  --indigo:#C9BFF2; --rose:#FF9A86; --rose-soft:#33201C; --amber:#F2D98C; --amber-soft:#2C2716;
+  --sidebar-bg:linear-gradient(180deg,#0B1019 0%,#080C12 100%); --sidebar-ink:#D7E2EC; --sidebar-muted:#7E90A4;
+  --shadow-sm:0 1px 2px rgba(0,0,0,.45);
+  --shadow:0 1px 2px rgba(0,0,0,.4),0 14px 34px -18px rgba(0,0,0,.75);
+  --shadow-lg:0 30px 70px -20px rgba(0,0,0,.85);
+  --r-sm:12px; --r:16px; --r-lg:22px; --r-xl:26px;
+  --pastel-sky:#9AD1F2; --pastel-mint:#A9E5C0; --pastel-pink:#F4B8D2;
+  --pastel-peach:#FFB59A; --pastel-butter:#F7E08B; --pastel-lav:#C9BFF2;
+  --coral:#FF8A75; --on-pastel:#15222E;
+  --grid-line:rgba(148,180,214,.055); --grid-line-strong:rgba(148,180,214,.09);
+  --widget-grad:linear-gradient(160deg,#131C29 0%,#0F1621 100%);
+}
+html[data-theme="light"]{
+  --bg:#F4F6F8;
+  --surface:#FFFFFF; --surface-2:#F7F9FB; --surface-3:#EAF0F5;
+  --ink:#14202C; --ink-2:#33465A; --muted:#5E7185; --faint:#8CA0B3;
+  --line:#DFE7EE; --line-2:#C9D6E2;
+  --brand:#0E7A55; --brand-2:#0A6244; --brand-soft:#DFF3E7; --brand-ink:#0A5C40;
+  --brass:#9A7414; --brass-soft:#FBF0CF;
+  --indigo:#6A5ACD; --rose:#D9533B; --rose-soft:#FDE9E4; --amber:#8A6508; --amber-soft:#FBF0CF;
+  --sidebar-bg:linear-gradient(180deg,#0D1420 0%,#0A0F18 100%); --sidebar-ink:#D7E2EC; --sidebar-muted:#7E90A4;
+  --shadow-sm:0 1px 2px rgba(20,32,44,.06);
+  --shadow:0 1px 2px rgba(20,32,44,.05),0 12px 28px -16px rgba(20,32,44,.22);
+  --shadow-lg:0 28px 60px -20px rgba(20,32,44,.35);
+  --pastel-sky:#8EC9EE; --pastel-mint:#93DDB2; --pastel-pink:#F0A8C6;
+  --pastel-peach:#FFA98C; --pastel-butter:#F2D672; --pastel-lav:#BCAEF0;
+  --coral:#F27059; --on-pastel:#15222E;
+  --grid-line:rgba(70,110,150,.07); --grid-line-strong:rgba(70,110,150,.11);
+  --widget-grad:linear-gradient(160deg,#FFFFFF 0%,#F7FAFC 100%);
+}
+body{
+  background-color:var(--bg);
+  background-image:
+    radial-gradient(900px 460px at 88% -8%,rgba(154,209,242,.10) 0%,transparent 60%),
+    radial-gradient(760px 420px at -8% 4%,rgba(244,184,210,.07) 0%,transparent 55%),
+    linear-gradient(var(--grid-line) 1px,transparent 1px),
+    linear-gradient(90deg,var(--grid-line) 1px,transparent 1px);
+  background-size:auto,auto,28px 28px,28px 28px;
+  background-attachment:fixed;
+}
+::selection{background:var(--pastel-mint);color:var(--on-pastel)}
+:focus-visible{outline-color:var(--pastel-sky)}
+/* serif display for Latin/numbers; Bengali keeps its own font via fallback order */
+.logo h1,.tile .v,.stat .v,.settle-amt,.ledger-row .bal b,.verdict-bar b,.hero-chip{
+  font-family:Georgia,"Times New Roman","Hind Siliguri","Noto Sans Bengali",serif;
+}
+.logo h1{font-style:italic;font-weight:600;letter-spacing:.01em;font-size:20px}
+.eyebrow{color:var(--coral);letter-spacing:.22em;font-size:11px}
+.topbar{background:linear-gradient(180deg,var(--bg) 74%,transparent)}
+.topbar h2{font-weight:750}
+.badge{background:var(--coral);color:#2A120C;border-color:transparent;text-transform:uppercase;letter-spacing:.09em;font-size:11px;padding:3px 11px}
+.badge::before{background:#2A120C}
+/* sidebar = dark widget column */
+.sidebar{
+  background-image:linear-gradient(rgba(148,180,214,.05) 1px,transparent 1px),linear-gradient(90deg,rgba(148,180,214,.05) 1px,transparent 1px),var(--sidebar-bg);
+  background-size:28px 28px,28px 28px,auto;
+  border-right:1px solid #1D2A3C;
+}
+.logo{border-bottom-color:rgba(255,255,255,.07)}
+.logo-mark{background:linear-gradient(145deg,#1B2A3D,#101A28);border:1px solid #2A3D55;box-shadow:none;border-radius:13px}
+.nav-label{letter-spacing:.22em;font-size:10.5px}
+.nav-btn{border-radius:12px}
+.nav-btn:hover{background:rgba(154,209,242,.09)}
+.nav-btn.active{background:rgba(169,229,192,.13);color:#EAF7EF}
+.nav-btn.active::before{background:var(--coral);width:3px}
+.nav-btn.active svg.ic{color:var(--pastel-mint)}
+.side-identity,.side-card{background:rgba(255,255,255,.035);border:1px solid rgba(255,255,255,.08);border-radius:18px}
+.side-identity .stack .avatar{border-color:#0B1019}
+.side-card b svg.ic{color:var(--pastel-mint)}
+/* widget cards with graph texture */
+.card,.tile,.stat{
+  background-image:linear-gradient(var(--grid-line) 1px,transparent 1px),linear-gradient(90deg,var(--grid-line) 1px,transparent 1px),var(--widget-grad);
+  background-size:28px 28px,28px 28px,auto;
+  border:1px solid var(--line);border-radius:var(--r-lg);
+}
+.card>h3 svg.ic,.toolbar h3 svg.ic,.tile h3 svg.ic{color:var(--pastel-sky)}
+html[data-theme="light"] .card>h3 svg.ic,html[data-theme="light"] .toolbar h3 svg.ic,html[data-theme="light"] .tile h3 svg.ic{color:var(--brand)}
+/* micro uppercase labels */
+.tile .k,.stat .k{text-transform:uppercase;letter-spacing:.13em;font-size:11px;font-weight:700}
+.tile .k .chip,.stat .k .chip{border-radius:9px;background:var(--pastel-mint);color:var(--on-pastel)}
+.tile .k .chip.brass,.stat .k .chip.brass{background:var(--pastel-butter);color:var(--on-pastel)}
+.tile .k .chip.indigo,.stat .k .chip.indigo{background:var(--pastel-lav);color:var(--on-pastel)}
+.tile .k .chip.rose,.stat .k .chip.rose{background:var(--pastel-peach);color:var(--on-pastel)}
+.tile .v,.stat .v{font-weight:600;letter-spacing:0}
+.tile .v small,.stat .v small{font-family:"Inter","Hind Siliguri","Noto Sans Bengali",system-ui,sans-serif}
+/* hero widget: coral left edge + serif italic rate */
+.tile.hero,.stat.hero{
+  background-image:linear-gradient(rgba(148,180,214,.08) 1px,transparent 1px),linear-gradient(90deg,rgba(148,180,214,.08) 1px,transparent 1px),linear-gradient(155deg,#141E2C 0%,#0D141F 100%);
+  background-size:28px 28px,28px 28px,auto;
+  border:1px solid #26374E;border-left:3px solid var(--coral);color:#EDF2F7;
+}
+.tile.hero::after,.stat.hero::after{background:radial-gradient(circle,rgba(154,209,242,.16),transparent 68%)}
+.tile.hero .k,.stat.hero .k{color:#A9BCCF}
+.tile.hero .k .chip,.stat.hero .k .chip{background:var(--pastel-mint);color:var(--on-pastel)}
+.tile.hero .v,.stat.hero .v{font-style:italic;color:#F4F8FC}
+.tile.hero .v small,.tile.hero .d,.stat.hero .v small,.stat.hero .d{color:#93A9BE}
+.hero-chip{background:rgba(255,138,117,.14);border:1px solid rgba(255,138,117,.45);color:#FFC4B5;font-style:italic}
+/* baki alert = coral widget; clear = mint */
+.tile.alert-tile{border-left:3px solid var(--coral);background-image:linear-gradient(var(--grid-line) 1px,transparent 1px),linear-gradient(90deg,var(--grid-line) 1px,transparent 1px),linear-gradient(155deg,rgba(255,138,117,.13),transparent 70%),var(--widget-grad);background-size:28px 28px,28px 28px,auto,auto;border-color:color-mix(in srgb,var(--coral) 45%,var(--line))}
+.tile.alert-tile .v{color:var(--coral);font-style:italic}
+.tile.alert-tile.clear{border-left-color:var(--pastel-mint);border-color:color-mix(in srgb,var(--pastel-mint) 40%,var(--line));background-image:linear-gradient(var(--grid-line) 1px,transparent 1px),linear-gradient(90deg,var(--grid-line) 1px,transparent 1px),linear-gradient(155deg,rgba(169,229,192,.12),transparent 70%),var(--widget-grad);background-size:28px 28px,28px 28px,auto,auto}
+.tile.alert-tile.clear .v{color:var(--brand-ink)}
+/* quick actions = pastel pills */
+.qa-btn{background:var(--surface);border-color:var(--line);border-radius:999px}
+.qa-btn:hover{border-color:var(--pastel-sky)}
+.qa-btn .qa-ic{background:var(--pastel-mint);color:var(--on-pastel)}
+.qa-btn.brass .qa-ic{background:var(--pastel-butter);color:var(--on-pastel)}
+.qa-btn.indigo .qa-ic{background:var(--pastel-lav);color:var(--on-pastel)}
+/* controls */
+input,select{background:var(--surface-2);border-color:var(--line-2);border-radius:12px;color:var(--ink)}
+input:focus,select:focus{border-color:var(--pastel-sky);box-shadow:0 0 0 3px rgba(154,209,242,.22)}
+html[data-theme="light"] input:focus,html[data-theme="light"] select:focus{border-color:var(--brand);box-shadow:0 0 0 3px var(--brand-soft)}
+.btn{background:var(--pastel-mint);color:var(--on-pastel);border-color:transparent;border-radius:12px;box-shadow:none}
+.btn:hover{filter:brightness(1.05)}
+.btn.ghost{background:var(--surface);color:var(--ink-2);border-color:var(--line-2)}
+.btn.ghost:hover{color:var(--ink);border-color:var(--pastel-sky)}
+.btn.danger{background:var(--surface);color:var(--rose)}
+.btn.danger:hover{background:var(--rose-soft);border-color:var(--coral)}
+.month-pill{background:var(--surface);border-color:var(--line);border-radius:12px}
+.month-pill input{color-scheme:dark}
+html[data-theme="light"] .month-pill input{color-scheme:light}
+/* tables = ledger widgets */
+.table-wrap{border-color:var(--line);border-radius:18px;background:var(--surface-2)}
+thead th{background:var(--surface-3)}
+th{letter-spacing:.14em;font-size:11px}
+tbody tr:hover{background:rgba(154,209,242,.05)}
+html[data-theme="light"] tbody tr:hover{background:var(--surface-2)}
+tr.date-head td{background:var(--surface-3);text-transform:uppercase;letter-spacing:.1em;font-size:11.5px}
+.pos{color:var(--brand-ink)} .neg{color:var(--coral)}
+html[data-theme="light"] .neg{color:var(--rose)}
+.avatar{color:var(--on-pastel);box-shadow:none;font-weight:800}
+.pill{background:var(--pastel-mint);color:var(--on-pastel)}
+.pill.amber{background:var(--pastel-butter);color:var(--on-pastel)}
+.pill.red{background:var(--pastel-peach);color:var(--on-pastel)}
+.pill.neutral{background:var(--surface-3);color:var(--ink-2)}
+.icon-btn:hover{background:var(--surface-3)}
+.icon-btn.danger:hover{background:var(--rose-soft);color:var(--coral)}
+/* charts / legend */
+.dot{border-radius:4px}
+.stackbar{height:26px;border-radius:9px;background:var(--surface-3)}
+.stackbar span{border-right:2px solid var(--surface)}
+.stackbar span:last-child{border-right:0}
+svg text{fill:var(--muted)}
+/* settle / audit / formula */
+.settle-item{background:var(--surface-2);border-color:var(--line);border-radius:18px;border-left:3px solid var(--pastel-sky)}
+.settle-flow .arrow{background:var(--pastel-sky);color:var(--on-pastel)}
+.settle-amt{font-style:italic;font-weight:600}
+.audit-item .a-ic{background:var(--surface-3);color:var(--pastel-sky)}
+html[data-theme="light"] .audit-item .a-ic{color:var(--brand)}
+.alert{background:rgba(255,138,117,.10);border-color:rgba(255,138,117,.4);border-left:3px solid var(--coral);border-radius:16px}
+.alert svg.ic{color:var(--coral)}
+.empty .art{background:var(--surface-2);border-color:var(--line-2);color:var(--faint);border-radius:24px}
+/* toast / modal / sheet */
+.toast{background:#131E2C;color:#EDF2F7;border-color:#2A3D55;border-left:3px solid var(--pastel-mint);border-radius:16px}
+.toast svg.ic{color:var(--pastel-mint)}
+.toast.error{background:#2A1712;border-left-color:var(--coral)}
+.toast.error svg.ic{color:var(--coral)}
+.modal-back,.sheet-back{background:rgba(4,7,11,.66)}
+.modal{background-image:linear-gradient(var(--grid-line) 1px,transparent 1px),linear-gradient(90deg,var(--grid-line) 1px,transparent 1px),var(--widget-grad);background-size:28px 28px,28px 28px,auto;border-color:var(--line);border-radius:26px}
+.modal .m-icon{background:var(--pastel-peach);color:var(--on-pastel);border-radius:14px}
+.sheet{background:var(--surface);border-top:1px solid var(--line)}
+.sheet .nav-btn{color:var(--ink-2)}
+.sheet .nav-btn.active{background:rgba(169,229,192,.16);color:var(--ink)}
+footer .f-logo{font-family:Georgia,"Times New Roman","Hind Siliguri",serif;font-style:italic;font-weight:600}
+/* mobile */
+@media(max-width:860px){
+  .tile,.card{border-radius:22px}
+  .verdict-bar{background:color-mix(in srgb,var(--surface) 92%,transparent);border-color:var(--line)}
+  .verdict-bar b{font-style:italic}
+  .bottom-nav{background:color-mix(in srgb,#0C121C 92%,transparent);border-top:1px solid #1D2A3C}
+  html[data-theme="light"] .bottom-nav{background:color-mix(in srgb,var(--surface) 92%,transparent);border-top-color:var(--line)}
+  .bottom-nav button{color:#7E90A4}
+  html[data-theme="light"] .bottom-nav button{color:var(--muted)}
+  .bottom-nav button.active{background:rgba(169,229,192,.15);color:#CDEEDB}
+  html[data-theme="light"] .bottom-nav button.active{background:var(--brand-soft);color:var(--brand-ink)}
+  .bottom-nav .fab{background:var(--pastel-mint);color:var(--on-pastel);box-shadow:0 12px 26px -8px rgba(0,0,0,.65)}
+}
+@media print{
+  body{background:#fff;background-image:none}
+  .card,.tile,.stat{background:#fff;background-image:none;border-color:#ccc}
+  .tile.hero,.stat.hero{background:#fff;color:#000;border-left-color:#999}
+  .tile.hero .v,.stat.hero .v{color:#000}
+}
 </style>
 </head>
 <body>
 <div class="app">
 <aside class="sidebar" aria-label="প্রধান মেনু">
-  <div class="logo"><div class="logo-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 11.5h16a8 8 0 0 1-16 0Z" fill="#fff"/><path d="M8.5 8.2c0-1.4 1.2-1.6 1.2-3M13 8.2c0-1.4 1.2-1.6 1.2-3" stroke="#FFD98F" stroke-width="1.8" stroke-linecap="round"/><path d="M6 20.5h12" stroke="#FFD98F" stroke-width="1.8" stroke-linecap="round"/></svg></div><div><h1>Messmeal</h1><p>মেস মিল ম্যানেজমেন্ট</p></div></div>
+  <div class="logo"><div class="logo-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 11.5h16a8 8 0 0 1-16 0Z" fill="#fff"/><path d="M8.5 8.2c0-1.4 1.2-1.6 1.2-3M13 8.2c0-1.4 1.2-1.6 1.2-3" stroke="#A9E5C0" stroke-width="1.8" stroke-linecap="round"/><path d="M6 20.5h12" stroke="#A9E5C0" stroke-width="1.8" stroke-linecap="round"/></svg></div><div><h1>Messmeal</h1><p>মেস মিল ম্যানেজমেন্ট</p></div></div>
   <nav id="sideNav"></nav>
   <div class="side-identity" id="sideIdentity"></div>
   <div class="side-card"><b><span data-ic="shield"></span>আপনার data, আপনার কাছে</b>সব হিসাব এই browser-এই থাকে। নিয়মিত backup (Export) রাখুন।</div>
@@ -366,7 +559,7 @@ tr.date-head td.num{color:var(--ink)}
   </div>
   <main id="sections"></main>
   <footer>
-    <p class="f-logo"><span style="display:inline-grid;place-items:center;width:26px;height:26px;border-radius:7px;background:linear-gradient(140deg,#12805C,#0A4A36)"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 11.5h16a8 8 0 0 1-16 0Z" fill="#fff"/><path d="M8.5 8.2c0-1.4 1.2-1.6 1.2-3M13 8.2c0-1.4 1.2-1.6 1.2-3" stroke="#FFD98F" stroke-width="1.8" stroke-linecap="round"/><path d="M6 20.5h12" stroke="#FFD98F" stroke-width="1.8" stroke-linecap="round"/></svg></span>Messmeal — মেসের হিসাব সহজে, নির্ভুলভাবে।</p>
+    <p class="f-logo"><span style="display:inline-grid;place-items:center;width:26px;height:26px;border-radius:7px;background:linear-gradient(145deg,#1B2A3D,#101A28);border:1px solid #2A3D55"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 11.5h16a8 8 0 0 1-16 0Z" fill="#fff"/><path d="M8.5 8.2c0-1.4 1.2-1.6 1.2-3M13 8.2c0-1.4 1.2-1.6 1.2-3" stroke="#A9E5C0" stroke-width="1.8" stroke-linecap="round"/><path d="M6 20.5h12" stroke="#A9E5C0" stroke-width="1.8" stroke-linecap="round"/></svg></span>Messmeal — মেসের হিসাব সহজে, নির্ভুলভাবে।</p>
     <p class="noprint">এটি front-end app: সব data আপনার browser-এর localStorage-এ থাকে, কোনো server-এ যায় না। একাধিক device-এ sync বা login-এর জন্য backend (Firebase/Supabase) সংস্করণ লাগবে।</p>
   </footer>
 </div>
@@ -442,7 +635,7 @@ const ICONS={
  phone:'<path d="M5.5 3.5h3l1.5 4.5-2 1.8a12.5 12.5 0 0 0 6.2 6.2l1.8-2 4.5 1.5v3a2 2 0 0 1-2.2 2A17.5 17.5 0 0 1 3.5 5.7a2 2 0 0 1 2-2.2Z"/>'
 };
 const icon=(n,cls)=>`<svg class="ic ${cls||""}" viewBox="0 0 24 24" aria-hidden="true">${ICONS[n]||""}</svg>`;
-const AV_COLORS=["#0B6E4F","#B9822E","#4F46E5","#C2433B","#0E7C86","#8A5BA6","#B85C2E","#3E7CB1"];
+const AV_COLORS=["#9AD1F2","#A9E5C0","#F4B8D2","#FFB59A","#F7E08B","#C9BFF2","#A8E0D8","#F2C9A0"];
 function avatar(name){const t=(name||"?").trim();let h=0;for(const ch of t)h=(h*31+ch.codePointAt(0))%997;
   return `<span class="avatar" style="background:linear-gradient(140deg,${AV_COLORS[h%8]},${AV_COLORS[(h+3)%8]})" aria-hidden="true">${esc(t.charAt(0))}</span>`;}
 const personCell=name=>`<span class="person">${avatar(name)}${esc(name)}</span>`;
@@ -578,13 +771,13 @@ function sparkline(data){
   const W=150,H=42,max=Math.max(...vals,1),min=Math.min(...vals,0);
   const pts=vals.map((v,i)=>[4+i*(W-8)/(vals.length-1),H-5-((v-min)/Math.max(max-min,1))*(H-12)]);
   const line=pts.map(p=>p.map(n=>n.toFixed(1)).join(",")).join(" ");
-  return `<svg class="spark" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" aria-hidden="true"><polygon points="4,${H} ${line} ${W-4},${H}" fill="rgba(255,217,143,.18)"/><polyline points="${line}" fill="none" stroke="#FFD98F" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="${pts[pts.length-1][0]}" cy="${pts[pts.length-1][1]}" r="3.2" fill="#FFD98F"/></svg>`;
+  return `<svg class="spark" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" aria-hidden="true"><polygon points="4,${H} ${line} ${W-4},${H}" fill="rgba(154,209,242,.16)"/><polyline points="${line}" fill="none" stroke="#9AD1F2" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="${pts[pts.length-1][0]}" cy="${pts[pts.length-1][1]}" r="3.2" fill="#FF8A75"/></svg>`;
 }
 /* ---------- Charts (inline SVG) ---------- */
 function donutChart(parts){
   const total=parts.reduce((a,p)=>a+p.value,0);
   if(total<=0)return emptyState("chart","এই মাসে এখনো খরচ নেই — খরচ যোগ করলে chart দেখা যাবে।");
-  const colors=["#0B7A5C","#D9A84E","#5B54D6","#C2433B"];
+  const colors=["#A9E5C0","#F7E08B","#C9BFF2","#FF8A75"];
   let acc=0;const R=70,C=2*Math.PI*R;
   const segs=parts.map((p,i)=>{
     const frac=p.value/total,len=frac*C,off=-acc*C;acc+=frac;
@@ -604,7 +797,7 @@ function mealsBarChart(data){
     return `<rect class="bar-rect" x="${x}" y="${base-h}" width="${bw}" height="${h}" rx="6" fill="url(#barGrad)"><title>${d}: ${byDate[d]} মিল</title></rect><text x="${x+bw/2}" y="${base-h-6}" text-anchor="middle">${byDate[d]}</text><text x="${x+bw/2}" y="${base+17}" text-anchor="middle">${d.slice(8)}</text>`;
   }).join("");
   const grid=[0.33,0.66,1].map(f=>`<line x1="10" y1="${base-120*f}" x2="${W-6}" y2="${base-120*f}" stroke="var(--line)" stroke-dasharray="3 5"/>`).join("");
-  return `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="প্রতিদিনের মিল chart" style="max-width:100%;height:auto;display:block"><defs><linearGradient id="barGrad" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#159A73"/><stop offset="1" stop-color="#0B6E4F"/></linearGradient></defs>${grid}${bars}<line x1="10" y1="${base}" x2="${W-6}" y2="${base}" stroke="var(--line-2)"/></svg><p class="note">শেষ ${dates.length} দিনের মোট মিল (তারিখ অনুযায়ী)</p>`;
+  return `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="প্রতিদিনের মিল chart" style="max-width:100%;height:auto;display:block"><defs><linearGradient id="barGrad" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#BDEBCB"/><stop offset="1" stop-color="#7FD6A4"/></linearGradient></defs>${grid}${bars}<line x1="10" y1="${base}" x2="${W-6}" y2="${base}" stroke="var(--line-2)"/></svg><p class="note">শেষ ${dates.length} দিনের মোট মিল (তারিখ অনুযায়ী)</p>`;
 }
 
 
@@ -614,7 +807,7 @@ function prevMonthStr(m){const y=+m.slice(0,4),mo=+m.slice(5,7);const d=new Date
 function stackedBar(parts){
   const total=parts.reduce((a,x)=>a+x.value,0);
   if(total<=0)return emptyState("chart","এই মাসে এখনো খরচ নেই — খরচ যোগ করলে এখানে ভাগ দেখা যাবে।");
-  const colors=["#0B7A5C","#D9A84E","#5B54D6","#C2433B"];
+  const colors=["#A9E5C0","#F7E08B","#C9BFF2","#FF8A75"];
   const segs=parts.map((x,i)=>`<span style="width:${(x.value/total*100).toFixed(2)}%;background:${colors[i%4]}" title="${esc(x.label)}: ${fmt(x.value)}"></span>`).join("");
   const legend=parts.map((x,i)=>`<span class="li"><span class="dot" style="background:${colors[i%4]}"></span>${esc(x.label)}<b>${fmt(x.value)}</b><span class="pct">${Math.round(x.value/total*100)}%</span></span>`).join("");
   return `<div class="stackbar" role="img" aria-label="খরচের ভাগ">${segs}</div><div class="stack-legend">${legend}</div>`;
@@ -1061,6 +1254,7 @@ function init(){
   $("#modalBack").addEventListener("click",e=>{if(e.target.id==="modalBack")closeModal(false);});
   $("#sheetBack").addEventListener("click",e=>{if(e.target.id==="sheetBack")closeSheet();});
   document.addEventListener("keydown",e=>{if(e.key==="Escape"){closeModal(false);closeSheet();}});
+  try{if(!localStorage.getItem("messmeal-graphdark-v5")){state.theme="dark";localStorage.setItem("messmeal-graphdark-v5","1");}}catch(e){}
   applyTheme();save();render();
 }
 init();
