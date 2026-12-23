@@ -135,7 +135,7 @@ export default function DashboardShell({ children }: { children: ReactNode }) {
       </div>
 
       {/* Mobile bottom navigation */}
-      <nav className="fixed inset-x-0 bottom-0 z-20 grid grid-cols-5 border-t bg-card md:hidden print:hidden">
+      <nav className="fixed inset-x-0 bottom-0 z-20 grid grid-cols-5 border-t bg-card pb-[env(safe-area-inset-bottom)] md:hidden print:hidden">
         {NAV.map(({ href, label, icon: Icon }) => (
           <Link key={href} href={href}
             className={cn("flex flex-col items-center gap-0.5 py-2 text-[11px] font-medium",

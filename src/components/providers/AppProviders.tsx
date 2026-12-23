@@ -9,6 +9,7 @@ import {
   type ReactNode,
 } from "react";
 import type { PublicUser } from "@/lib/auth-types";
+import PwaRegister from "@/components/providers/PwaRegister";
 
 interface AuthContextValue {
   user: PublicUser | null;
@@ -62,7 +63,7 @@ export default function AppProviders({ children }: { children: ReactNode }) {
   const [queryClient] = useState(() => new QueryClient());
   return (
     <QueryClientProvider client={queryClient}>
-      <AuthProvider>{children}</AuthProvider>
+      <AuthProvider><PwaRegister />{children}</AuthProvider>
     </QueryClientProvider>
   );
 }
