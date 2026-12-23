@@ -63,7 +63,7 @@ export default function DashboardShell({ children }: { children: ReactNode }) {
   return (
     <div className="min-h-screen bg-background text-foreground">
       {/* Desktop sidebar */}
-      <aside className="fixed inset-y-0 left-0 hidden w-60 flex-col border-r bg-card p-4 md:flex">
+      <aside className="fixed inset-y-0 left-0 hidden w-60 flex-col border-r bg-card p-4 md:flex print:hidden">
         <div className="mb-6 text-xl font-bold">Messmeal</div>
         <nav className="flex flex-col gap-1">
           {NAV.map((n) => navLink(n.href, n.label, n.icon))}
@@ -72,9 +72,9 @@ export default function DashboardShell({ children }: { children: ReactNode }) {
         </nav>
       </aside>
 
-      <div className="md:pl-60">
+      <div className="md:pl-60 print:pl-0">
         {/* Topbar */}
-        <header className="sticky top-0 z-20 flex flex-wrap items-center gap-2 border-b bg-background/95 px-4 py-3 backdrop-blur">
+        <header className="sticky top-0 z-20 flex flex-wrap print:hidden items-center gap-2 border-b bg-background/95 px-4 py-3 backdrop-blur">
           <select
             aria-label="মেস বেছে নিন"
             value={activeMess?.id ?? ""}
@@ -130,11 +130,11 @@ export default function DashboardShell({ children }: { children: ReactNode }) {
           </details>
         </header>
 
-        <main className="mx-auto w-full max-w-5xl px-4 pb-24 pt-6 md:pb-10">{children}</main>
+        <main className="mx-auto w-full max-w-5xl px-4 pb-24 pt-6 md:pb-10 print:max-w-none print:pb-0">{children}</main>
       </div>
 
       {/* Mobile bottom navigation */}
-      <nav className="fixed inset-x-0 bottom-0 z-20 grid grid-cols-5 border-t bg-card md:hidden">
+      <nav className="fixed inset-x-0 bottom-0 z-20 grid grid-cols-5 border-t bg-card md:hidden print:hidden">
         {NAV.map(({ href, label, icon: Icon }) => (
           <Link key={href} href={href}
             className={cn("flex flex-col items-center gap-0.5 py-2 text-[11px] font-medium",
