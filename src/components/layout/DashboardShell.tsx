@@ -28,6 +28,7 @@ const MORE = [
   { href: "/dashboard/bills", label: "বিল" },
   { href: "/dashboard/deposits", label: "জমা" },
   { href: "/dashboard/audit", label: "অডিট লগ" },
+  { href: "/dashboard/billing", label: "প্ল্যান ও বিলিং" },
   { href: "/dashboard/settings", label: "সেটিংস" },
 ];
 

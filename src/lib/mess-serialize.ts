@@ -105,3 +105,27 @@ export function serializeDeposit(d: HydratedDocument<IDeposit>) {
     createdBy: String(d.createdBy),
   };
 }
+
+import type { ISubscription } from "@/models/Subscription";
+
+export function serializeSubscription(s: HydratedDocument<ISubscription>) {
+  const raw = (s.rawPayload ?? {}) as Record<string, unknown>;
+  return {
+    id: String(s._id),
+    messId: String(s.messId),
+    plan: s.plan,
+    gateway: s.gateway,
+    trxId: s.trxId ?? "",
+    amountPaisa: s.amountPaisa,
+    status: s.status,
+    validFrom: s.validFrom ? new Date(s.validFrom).toISOString() : null,
+    validUntil: s.validUntil ? new Date(s.validUntil).toISOString() : null,
+    billingCycle: typeof raw.billingCycle === "string" ? raw.billingCycle : null,
+    method: typeof raw.method === "string" ? raw.method : null,
+    senderPhone: typeof raw.senderPhone === "string" ? raw.senderPhone : null,
+    requestedByName: typeof raw.requestedByName === "string" ? raw.requestedByName : null,
+    requestedByEmail: typeof raw.requestedByEmail === "string" ? raw.requestedByEmail : null,
+    note: typeof raw.note === "string" ? raw.note : "",
+    createdAt: s.createdAt ? new Date(s.createdAt).toISOString() : null,
+  };
+}

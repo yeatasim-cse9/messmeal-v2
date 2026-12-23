@@ -31,3 +31,33 @@ export function assertCanAddMember(mess: PlanMess, currentActiveCount: number): 
     );
   }
 }
+
+export const PRO_PRICING = {
+  monthly: { cycle: "monthly", labelBn: "প্রো মাসিক", amountPaisa: 9900, durationDays: 30 },
+  yearly: { cycle: "yearly", labelBn: "প্রো বার্ষিক", amountPaisa: 99900, durationDays: 365 },
+} as const;
+
+export type BillingCycle = keyof typeof PRO_PRICING;
+
+export function computeProValidUntil(
+  currentPlanExpiresAt: Date | null | undefined,
+  durationDays: number,
+  now: Date = new Date(),
+): Date {
+  const base =
+    currentPlanExpiresAt && currentPlanExpiresAt.getTime() > now.getTime()
+      ? currentPlanExpiresAt
+      : now;
+  return new Date(base.getTime() + durationDays * 24 * 60 * 60 * 1000);
+}
+
+export function getEffectivePlan(
+  mess: { plan: string; planExpiresAt?: Date | null },
+  now: Date = new Date(),
+): { plan: "free" | "pro"; isExpired: boolean; daysRemaining: number } {
+  if (mess.plan !== "pro") return { plan: "free", isExpired: false, daysRemaining: 0 };
+  if (!mess.planExpiresAt) return { plan: "pro", isExpired: false, daysRemaining: 0 };
+  const ms = new Date(mess.planExpiresAt).getTime() - now.getTime();
+  if (ms <= 0) return { plan: "free", isExpired: true, daysRemaining: 0 };
+  return { plan: "pro", isExpired: false, daysRemaining: Math.ceil(ms / 86400000) };
+}

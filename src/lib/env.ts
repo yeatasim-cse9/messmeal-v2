@@ -5,6 +5,7 @@ const serverEnvSchema = z.object({
   FIREBASE_PROJECT_ID: z.string().min(1),
   FIREBASE_CLIENT_EMAIL: z.string().email(),
   FIREBASE_PRIVATE_KEY: z.string().min(1),
+  SUPER_ADMIN_EMAILS: z.string().optional(),
 });
 
 const publicEnvSchema = z.object({
@@ -12,6 +13,8 @@ const publicEnvSchema = z.object({
   NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN: z.string().min(1),
   NEXT_PUBLIC_FIREBASE_PROJECT_ID: z.string().min(1),
   NEXT_PUBLIC_APP_URL: z.string().url(),
+  NEXT_PUBLIC_PAYMENT_BKASH_NUMBER: z.string().optional(),
+  NEXT_PUBLIC_PAYMENT_NAGAD_NUMBER: z.string().optional(),
 });
 
 export type ServerEnv = z.infer<typeof serverEnvSchema>;
@@ -52,6 +55,8 @@ export function getPublicEnv(): PublicEnv {
     NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN: process.env.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN,
     NEXT_PUBLIC_FIREBASE_PROJECT_ID: process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID,
     NEXT_PUBLIC_APP_URL: process.env.NEXT_PUBLIC_APP_URL,
+    NEXT_PUBLIC_PAYMENT_BKASH_NUMBER: process.env.NEXT_PUBLIC_PAYMENT_BKASH_NUMBER,
+    NEXT_PUBLIC_PAYMENT_NAGAD_NUMBER: process.env.NEXT_PUBLIC_PAYMENT_NAGAD_NUMBER,
   });
   if (!parsed.success) {
     throw new Error(

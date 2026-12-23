@@ -50,6 +50,9 @@ const META: Record<string, AuditMeta> = {
   DEPOSIT_DELETED: { labelBn: "জমা মুছে ফেলা হয়েছে", category: "deposit", tone: "danger" },
   MONTH_CLOSED: { labelBn: "মাস ক্লোজ ও লক করা হয়েছে", category: "month", tone: "warning" },
   MONTH_REOPENED: { labelBn: "মাস আনলক করা হয়েছে", category: "month", tone: "danger" },
+  PRO_UPGRADE_REQUESTED: { labelBn: "প্রো আপগ্রেডের পেমেন্ট রিকোয়েস্ট পাঠানো হয়েছে", category: "mess", tone: "warning" },
+  PRO_PLAN_ACTIVATED: { labelBn: "প্রো প্ল্যান চালু হয়েছে", category: "mess", tone: "positive" },
+  PRO_UPGRADE_REJECTED: { labelBn: "প্রো আপগ্রেড রিকোয়েস্ট বাতিল হয়েছে", category: "mess", tone: "danger" },
   LEGACY_V2_IMPORTED: { labelBn: "পুরোনো backup ইম্পোর্ট করা হয়েছে", category: "mess", tone: "positive" },
 };
 
