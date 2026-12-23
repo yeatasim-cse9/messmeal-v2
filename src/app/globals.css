@@ -96,3 +96,15 @@
       font-size: 16px;
     }
   }
+
+/* Touch-friendly primary targets (Playwright responsive audit, Task 16):
+   header nav links/buttons and main buttons are at least 40px tall. */
+header a,
+header button {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.5rem;
+}
+main button {
+  min-height: 2.5rem;
+}

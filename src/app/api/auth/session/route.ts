@@ -9,11 +9,14 @@ import {
 } from "@/lib/auth";
 import { handleApiError } from "@/lib/errors";
 import { getAdminAuth } from "@/lib/firebase-admin";
+import { rateLimitResponse } from "@/lib/rate-limit";
 
 const bodySchema = z.object({ idToken: z.string().min(10) });
 
 export async function POST(req: Request) {
   try {
+    const limited = rateLimitResponse(req, "auth/session", 20);
+    if (limited) return limited;
     const { idToken } = bodySchema.parse(await req.json());
     const { sessionCookie, user } = await createSessionFromIdToken(idToken);
     const cookieStore = await cookies();

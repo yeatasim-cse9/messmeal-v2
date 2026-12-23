@@ -17,6 +17,7 @@ import { Expense } from "@/models/Expense";
 import { MealEntry } from "@/models/MealEntry";
 import { MessMembership } from "@/models/MessMembership";
 import { Month } from "@/models/Month";
+import { rateLimitResponse } from "@/lib/rate-limit";
 
 type Ctx = { params: Promise<{ messId: string }> };
 
@@ -49,6 +50,8 @@ function previewCounts(backup: LegacyV2Backup, existingNames: Set<string>) {
 
 export async function POST(req: Request, ctx: Ctx) {
   try {
+    const limited = rateLimitResponse(req, "import/legacy-v2", 5);
+    if (limited) return limited;
     const { messId } = await ctx.params;
     const { user, mess } = await requireMessAccess(messId, ["manager"], req);
 

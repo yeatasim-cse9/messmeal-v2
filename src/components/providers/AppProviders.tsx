@@ -36,7 +36,7 @@ function AuthProvider({ children }: { children: ReactNode }) {
     queryFn: async (): Promise<PublicUser | null> => {
       const res = await fetch("/api/auth/me", { credentials: "same-origin" });
       if (!res.ok) return null;
-      const data = (await res.json()) as { user: PublicUser };
+      const data = (await res.json()) as { user: PublicUser | null };
       return data.user;
     },
     retry: false,

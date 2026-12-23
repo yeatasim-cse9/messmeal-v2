@@ -1,12 +1,16 @@
 import { NextResponse } from "next/server";
 import { getCurrentUser, serializeUser } from "@/lib/auth";
-import { AppError, handleApiError } from "@/lib/errors";
+import { handleApiError } from "@/lib/errors";
 
+/**
+ * Session probe: unauthenticated is a normal state on public pages, so
+ * this returns 200 { user: null } instead of 401 (which browsers log as
+ * a console error on every public page view).
+ */
 export async function GET(req: Request) {
   try {
     const user = await getCurrentUser(req);
-    if (!user) throw new AppError(401, "UNAUTHORIZED", "লগইন করা প্রয়োজন");
-    return NextResponse.json({ user: serializeUser(user) });
+    return NextResponse.json({ user: user ? serializeUser(user) : null });
   } catch (err) {
     return handleApiError(err);
   }

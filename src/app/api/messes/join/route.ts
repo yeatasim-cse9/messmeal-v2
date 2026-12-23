@@ -10,6 +10,7 @@ import { assertCanAddMember } from "@/lib/plans";
 import { Mess } from "@/models/Mess";
 import { MessMembership } from "@/models/MessMembership";
 import { Month } from "@/models/Month";
+import { rateLimitResponse } from "@/lib/rate-limit";
 
 const joinSchema = z.object({
   code: z.string().trim().min(6).max(20),
@@ -18,6 +19,8 @@ const joinSchema = z.object({
 
 export async function POST(req: Request) {
   try {
+    const limited = rateLimitResponse(req, "messes/join", 15);
+    if (limited) return limited;
     const user = await requireAuth(req);
     const body = joinSchema.parse(await req.json());
     const code = body.code.toUpperCase();

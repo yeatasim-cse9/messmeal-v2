@@ -7,11 +7,14 @@ import { PRO_PRICING } from "@/lib/plans";
 import { requireMessAccess } from "@/lib/rbac";
 import { upgradeRequestSchema } from "@/lib/validators/billing";
 import { Subscription } from "@/models/Subscription";
+import { rateLimitResponse } from "@/lib/rate-limit";
 
 type Ctx = { params: Promise<{ messId: string }> };
 
 export async function POST(req: Request, ctx: Ctx) {
   try {
+    const limited = rateLimitResponse(req, "billing/request", 10);
+    if (limited) return limited;
     const { messId } = await ctx.params;
     const { user, mess } = await requireMessAccess(messId, ["manager"], req);
     const body = upgradeRequestSchema.parse(await req.json());

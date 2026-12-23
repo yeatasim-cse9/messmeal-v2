@@ -9,3 +9,7 @@ coverage/
 *.tsbuildinfo
 next-env.d.ts
 .DS_Store
+
+*.zip
+playwright-report/
+test-results/
