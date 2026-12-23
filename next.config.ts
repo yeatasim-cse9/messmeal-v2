@@ -20,6 +20,9 @@ const contentSecurityPolicy = [
 ].join("; ");
 
 const nextConfig: NextConfig = {
+  // firebase-admin/mongoose use native/dynamic requires that Next.js
+  // bundling breaks on Vercel serverless (empty-body 500 at import time).
+  serverExternalPackages: ["firebase-admin", "mongoose"],
   async headers() {
     return [
       {
@@ -28,6 +31,8 @@ const nextConfig: NextConfig = {
           { key: "Content-Security-Policy", value: contentSecurityPolicy },
           { key: "X-Content-Type-Options", value: "nosniff" },
           { key: "X-Frame-Options", value: "DENY" },
+          // Google Sign-In popup needs to talk back to the opener window.
+          { key: "Cross-Origin-Opener-Policy", value: "same-origin-allow-popups" },
           { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
           {
             key: "Permissions-Policy",

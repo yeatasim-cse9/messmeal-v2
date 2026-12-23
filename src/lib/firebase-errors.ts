@@ -11,6 +11,8 @@ const MESSAGES: Record<string, string> = {
   "auth/network-request-failed": "ইন্টারনেট সংযোগে সমস্যা, আবার চেষ্টা করুন",
   "auth/user-disabled": "এই অ্যাকাউন্ট বন্ধ করা হয়েছে",
   "auth/operation-not-allowed": "এই লগইন পদ্ধতি এখন চালু নেই",
+  "auth/unauthorized-domain":
+    "এই ওয়েবসাইটের ঠিকানা থেকে লগইন অনুমোদিত নয়, অ্যাডমিনকে জানান",
   "auth/account-exists-with-different-credential":
     "এই ইমেইলে অন্য পদ্ধতিতে অ্যাকাউন্ট আছে, সেই পদ্ধতিতে লগইন করুন",
 };

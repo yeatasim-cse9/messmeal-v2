@@ -18,7 +18,8 @@ vi.mock("@/models/User", () => ({
   User: { findOne: vi.fn(async () => null), findOneAndUpdate: vi.fn(async () => null) },
 }));
 
-import { requireAuth, sanitizeRedirectPath } from "@/lib/auth";
+import { createSessionFromIdToken, requireAuth, sanitizeRedirectPath } from "@/lib/auth";
+import { GET as authMe } from "@/app/api/auth/me/route";
 import { AppError, handleApiError } from "@/lib/errors";
 import { mapFirebaseAuthError } from "@/lib/firebase-errors";
 
@@ -47,6 +48,7 @@ describe("mapFirebaseAuthError", () => {
     expect(mapFirebaseAuthError({ code: "auth/weak-password" })).toContain("৬");
     expect(mapFirebaseAuthError({ code: "auth/too-many-requests" })).toContain("অনেকবার");
     expect(mapFirebaseAuthError({ code: "auth/popup-closed-by-user" })).toContain("বন্ধ");
+    expect(mapFirebaseAuthError({ code: "auth/unauthorized-domain" })).toContain("অনুমোদিত নয়");
   });
   it("safe fallback for unknown", () => {
     expect(mapFirebaseAuthError({ code: "auth/whatever" })).toContain("আবার চেষ্টা");
@@ -94,5 +96,27 @@ describe("requireAuth", () => {
     await expect(
       requireAuth(new Request("http://localhost/api/auth/me")),
     ).rejects.toBeInstanceOf(AppError);
+  });
+});
+
+describe("hotfix: auth 401s, never 500", () => {
+  it("invalid idToken -> 401 INVALID_TOKEN", async () => {
+    await expect(createSessionFromIdToken("invalid_test_token")).rejects.toMatchObject({
+      statusCode: 401,
+      code: "INVALID_TOKEN",
+    });
+  });
+  it("GET /api/auth/me unauthenticated -> 401 JSON", async () => {
+    const res = await authMe(new Request("http://localhost/api/auth/me"));
+    expect(res.status).toBe(401);
+    expect((await res.json()).error.code).toBe("UNAUTHORIZED");
+  });
+  it("handleApiError logs 500 server-side, leaks nothing", async () => {
+    const spy = vi.spyOn(console, "error").mockImplementation(() => {});
+    const res = handleApiError(new Error("root cause detail"));
+    expect(res.status).toBe(500);
+    expect(spy).toHaveBeenCalled();
+    expect(JSON.stringify(await res.json())).not.toContain("root cause");
+    spy.mockRestore();
   });
 });

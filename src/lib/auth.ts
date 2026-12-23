@@ -33,7 +33,12 @@ export async function createSessionFromIdToken(idToken: string): Promise<{
   sessionCookie: string;
   user: UserDocument;
 }> {
-  const decoded = await getAdminAuth().verifyIdToken(idToken, true);
+  let decoded;
+  try {
+    decoded = await getAdminAuth().verifyIdToken(idToken, true);
+  } catch {
+    throw new AppError(401, "INVALID_TOKEN", "লগইন টোকেন সঠিক নয় বা মেয়াদ শেষ, আবার লগইন করুন");
+  }
   await connectDB();
   const user = await User.findOneAndUpdate(
     { firebaseUid: decoded.uid },
@@ -50,9 +55,14 @@ export async function createSessionFromIdToken(idToken: string): Promise<{
     { upsert: true, new: true },
   );
   if (!user) throw new AppError(500, "USER_UPSERT_FAILED", "ব্যবহারকারী তৈরি করা যায়নি");
-  const sessionCookie = await getAdminAuth().createSessionCookie(idToken, {
-    expiresIn: SESSION_MAX_AGE_SEC * 1000,
-  });
+  let sessionCookie: string;
+  try {
+    sessionCookie = await getAdminAuth().createSessionCookie(idToken, {
+      expiresIn: SESSION_MAX_AGE_SEC * 1000,
+    });
+  } catch {
+    throw new AppError(401, "INVALID_TOKEN", "লগইন টোকেন সঠিক নয় বা মেয়াদ শেষ, আবার লগইন করুন");
+  }
   return { sessionCookie, user };
 }
 

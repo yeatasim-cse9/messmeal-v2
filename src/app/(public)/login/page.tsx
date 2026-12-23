@@ -23,6 +23,14 @@ const signupSchema = loginSchema.extend({
   name: z.string().min(2, "নাম অন্তত ২ অক্ষরের হতে হবে"),
 });
 
+
+/** Server session errors already carry a Bengali message; Firebase
+ *  client errors carry a code that mapFirebaseAuthError translates. */
+function displayLoginError(err: unknown): string {
+  if (err instanceof Error && /[\u0980-\u09FF]/.test(err.message)) return err.message;
+  return mapFirebaseAuthError(err);
+}
+
 function LoginForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -42,7 +50,17 @@ function LoginForm() {
       credentials: "same-origin",
       body: JSON.stringify({ idToken }),
     });
-    if (!res.ok) throw new Error("session exchange failed");
+    if (!res.ok) {
+      // Surface the server's Bengali error message instead of hiding it.
+      let message = "লগইনে সমস্যা হয়েছে, আবার চেষ্টা করুন";
+      try {
+        const data = (await res.json()) as { error?: { message?: string } };
+        if (data.error?.message) message = data.error.message;
+      } catch {
+        // Non-JSON error body: keep the generic Bengali fallback.
+      }
+      throw new Error(message);
+    }
     await refreshUser();
     router.replace(sanitizeRedirectPath(searchParams.get("next")));
     router.refresh();
@@ -55,7 +73,7 @@ function LoginForm() {
       const credential = await signInWithPopup(getFirebaseAuth(), getGoogleProvider());
       await exchangeSession(credential);
     } catch (err) {
-      setError(mapFirebaseAuthError(err));
+      setError(displayLoginError(err));
     } finally {
       setBusy(false);
     }
@@ -84,7 +102,7 @@ function LoginForm() {
       }
       await exchangeSession(credential);
     } catch (err) {
-      setError(mapFirebaseAuthError(err));
+      setError(displayLoginError(err));
     } finally {
       setBusy(false);
     }

@@ -27,6 +27,7 @@ function json(status: number, code: string, message: string, details?: unknown) 
 /** Convert known errors to clean JSON; never leak stack traces. */
 export function handleApiError(err: unknown): NextResponse {
   if (err instanceof AppError) {
+    if (err.statusCode >= 500) console.error("[api] AppError", err.code, err);
     return json(err.statusCode, err.code, err.message, err.details);
   }
   if (err instanceof ZodError) {
@@ -38,5 +39,8 @@ export function handleApiError(err: unknown): NextResponse {
   if (typeof err === "object" && err !== null && (err as { code?: unknown }).code === 11000) {
     return json(409, "DUPLICATE_KEY", "এই তথ্য আগেই আছে");
   }
+  // Server-side only: full error goes to Vercel runtime logs so root
+  // causes are visible; the client still gets a clean generic message.
+  console.error("[api] Unhandled error", err);
   return json(500, "INTERNAL_ERROR", "সার্ভারে সমস্যা হয়েছে, আবার চেষ্টা করুন");
 }
