@@ -25,16 +25,22 @@ export function serializeMess(
   };
 }
 
-export function serializeMembership(m: HydratedDocument<IMessMembership>): PublicMembership {
+export function serializeMembership(
+  m: HydratedDocument<IMessMembership>,
+  opts: { includeClaimCode?: boolean } = {},
+): PublicMembership {
   return {
     id: String(m._id),
     messId: String(m.messId),
     userId: m.userId ? String(m.userId) : null,
     displayName: m.displayName,
+    ...(m.phone ? { phone: m.phone } : {}),
     role: m.role,
     status: m.status,
     claimStatus: m.claimStatus,
+    ...(opts.includeClaimCode && m.claimCode ? { claimCode: m.claimCode } : {}),
     joinedAt: m.joinedAt ? new Date(m.joinedAt).toISOString() : undefined,
+    leftAt: m.leftAt ? new Date(m.leftAt).toISOString() : null,
   };
 }
 

@@ -20,8 +20,11 @@ export interface PublicMembership {
   messId: string;
   userId: string | null;
   displayName: string;
+  phone?: string;
   role: MessRole;
   status: string;
   claimStatus: string;
+  claimCode?: string;
   joinedAt?: string;
+  leftAt?: string | null;
 }
