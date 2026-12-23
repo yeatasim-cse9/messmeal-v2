@@ -62,3 +62,27 @@ export function getPublicEnv(): PublicEnv {
   }
   return parsed.data;
 }
+
+const firebaseAdminEnvSchema = z.object({
+  FIREBASE_PROJECT_ID: z.string().min(1),
+  FIREBASE_CLIENT_EMAIL: z.string().email(),
+  FIREBASE_PRIVATE_KEY: z.string().min(1),
+});
+
+export type FirebaseAdminEnv = z.infer<typeof firebaseAdminEnvSchema>;
+
+/** Lazy validation for Firebase Admin only (no MongoDB vars required). */
+export function getFirebaseAdminEnv(): FirebaseAdminEnv {
+  const parsed = firebaseAdminEnvSchema.safeParse(process.env);
+  if (!parsed.success) {
+    throw new Error(
+      `Invalid server environment variables: ${parsed.error.issues
+        .map((issue) => issue.path.join("."))
+        .join(", ")}`,
+    );
+  }
+  return {
+    ...parsed.data,
+    FIREBASE_PRIVATE_KEY: parsed.data.FIREBASE_PRIVATE_KEY.replace(/\\n/g, "\n"),
+  };
+}
