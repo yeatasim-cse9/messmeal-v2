@@ -4,18 +4,26 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useState, type ReactNode } from "react";
 import {
-  BarChart3, Ellipsis, Home, LogOut, Moon, Receipt, ShoppingBasket,
-  Sun, UtensilsCrossed, X,
+  BarChart3, ChevronDown, ChevronLeft, ChevronRight, Crown, History, Home,
+  LogOut, Moon, Plus, Settings, ShieldCheck, ShoppingBasket, Sun,
+  Users, UtensilsCrossed, Wallet, X, Zap,
 } from "lucide-react";
 import { useAuth } from "@/components/providers/AppProviders";
 import { useMess } from "@/components/providers/MessProvider";
-import { formatMonthLabelBn } from "@/lib/date";
+import {
+  formatMonthLabelBn, getNextMonthKey, getPrevMonthKey, toBnDigits,
+} from "@/lib/date";
 import { cn } from "@/lib/utils";
 import type { MessRole } from "@/types/domain";
 
 const ROLE_LABEL: Record<MessRole, string> = {
   manager: "ম্যানেজার", co_manager: "কো-ম্যানেজার", member: "সদস্য",
 };
+const MONTH_SHORT = ["জানু", "ফেব্রু", "মার্চ", "এপ্রি", "মে", "জুন", "জুলা", "আগ", "সেপ্টে", "অক্টো", "নভে", "ডিসে"];
+function monthShortBn(monthKey: string): string {
+  const [y = "", m = "1"] = monthKey.split("-");
+  return `${MONTH_SHORT[Number(m) - 1] ?? m} ${toBnDigits(y.slice(2))}`;
+}
 
 const NAV = [
   { href: "/dashboard", label: "ড্যাশবোর্ড", icon: Home },
@@ -24,20 +32,51 @@ const NAV = [
   { href: "/dashboard/summary", label: "সারাংশ", icon: BarChart3 },
 ];
 const MORE = [
-  { href: "/dashboard/members", label: "সদস্য" },
-  { href: "/dashboard/bills", label: "বিল" },
-  { href: "/dashboard/deposits", label: "জমা" },
-  { href: "/dashboard/audit", label: "অডিট লগ" },
-  { href: "/dashboard/billing", label: "প্ল্যান ও বিলিং" },
-  { href: "/dashboard/settings", label: "সেটিংস" },
+  { href: "/dashboard/members", label: "সদস্য", icon: Users },
+  { href: "/dashboard/expenses", label: "খরচ", icon: ShoppingBasket },
+  { href: "/dashboard/bills", label: "বিল", icon: Zap },
+  { href: "/dashboard/deposits", label: "জমা", icon: Wallet },
+  { href: "/dashboard/audit", label: "অডিট লগ", icon: History },
+  { href: "/dashboard/billing", label: "প্ল্যান ও বিলিং", icon: Crown },
+  { href: "/dashboard/settings", label: "সেটিংস", icon: Settings },
 ];
+const QUICK_ADD = [
+  { href: "/dashboard/meals", label: "আজকের মিল", icon: UtensilsCrossed, chip: "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400" },
+  { href: "/dashboard/expenses", label: "বাজার / খরচ", icon: ShoppingBasket, chip: "bg-amber-500/10 text-amber-600 dark:text-amber-400" },
+  { href: "/dashboard/deposits", label: "জমা যোগ", icon: Wallet, chip: "bg-sky-500/10 text-sky-600 dark:text-sky-400" },
+  { href: "/dashboard/bills", label: "ইউটিলিটি বিল", icon: Zap, chip: "bg-violet-500/10 text-violet-600 dark:text-violet-400" },
+];
+
+function Sheet({
+  title, onClose, children,
+}: { title: string; onClose: () => void; children: ReactNode }) {
+  return (
+    <div className="fixed inset-0 z-40 bg-black/40 backdrop-blur-sm md:hidden" onClick={onClose}>
+      <div
+        className="absolute inset-x-0 bottom-0 rounded-t-3xl bg-card px-4 pt-2 pb-[calc(1rem+env(safe-area-inset-bottom))] shadow-xl"
+        onClick={(e) => e.stopPropagation()}
+        role="dialog" aria-label={title}
+      >
+        <div aria-hidden className="mx-auto mb-3 h-1.5 w-10 rounded-full bg-muted-foreground/30" />
+        <div className="mb-2 flex items-center justify-between">
+          <span className="font-semibold">{title}</span>
+          <button type="button" aria-label="বন্ধ করুন" onClick={onClose}
+            className="flex min-h-10 min-w-10 items-center justify-center rounded-full hover:bg-accent">
+            <X className="size-5" />
+          </button>
+        </div>
+        {children}
+      </div>
+    </div>
+  );
+}
 
 export default function DashboardShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
   const { user, logout } = useAuth();
   const { messes, activeMess, setActiveMessId, selectedMonth, setSelectedMonth } = useMess();
-  const [moreOpen, setMoreOpen] = useState(false);
+  const [sheet, setSheet] = useState<null | "more" | "quick" | "account" | "mess">(null);
   const [dark, setDark] = useState(false);
 
   const toggleTheme = () => {
@@ -46,18 +85,22 @@ export default function DashboardShell({ children }: { children: ReactNode }) {
     document.documentElement.classList.toggle("dark", next);
     try { localStorage.setItem("messmeal-theme", next ? "dark" : "light"); } catch { /* ignore */ }
   };
+  const doLogout = async () => {
+    setSheet(null);
+    await logout();
+    router.replace("/login");
+    router.refresh();
+  };
+  const initials = (user?.name ?? user?.email ?? "অ").trim().slice(0, 1).toUpperCase();
+  const roleDot = activeMess?.role === "member" ? "bg-amber-500" : "bg-emerald-500";
 
-  const navLink = (href: string, label: string, Icon?: typeof Home) => (
-    <Link
-      key={href}
-      href={href}
+  const sideLink = (href: string, label: string, Icon: typeof Home) => (
+    <Link key={href + label} href={href}
       className={cn(
-        "flex items-center gap-3 rounded-md px-3 py-2 text-sm font-medium hover:bg-accent",
-        pathname === href && "bg-accent text-accent-foreground",
-      )}
-    >
-      {Icon ? <Icon className="size-4" /> : null}
-      {label}
+        "flex min-h-11 items-center gap-3 rounded-full px-3.5 text-sm font-medium hover:bg-accent",
+        pathname === href && "bg-emerald-600 text-white shadow-xs hover:bg-emerald-600",
+      )}>
+      <Icon className="size-4 shrink-0" />{label}
     </Link>
   );
 
@@ -65,109 +108,175 @@ export default function DashboardShell({ children }: { children: ReactNode }) {
     <div className="min-h-screen bg-background text-foreground">
       {/* Desktop sidebar */}
       <aside className="fixed inset-y-0 left-0 hidden w-60 flex-col border-r bg-card p-4 md:flex print:hidden">
-        <div className="mb-6 text-xl font-bold">Messmeal</div>
+        <div className="mb-6 flex items-center gap-2.5">
+          <span aria-hidden className="flex size-9 items-center justify-center rounded-xl bg-emerald-600 font-bold text-white shadow-xs">M</span>
+          <span className="text-xl font-bold">Messmeal</span>
+        </div>
         <nav className="flex flex-col gap-1">
-          {NAV.map((n) => navLink(n.href, n.label, n.icon))}
-          <div className="mt-4 px-3 text-xs font-semibold text-muted-foreground">আরও</div>
-          {MORE.map((n) => navLink(n.href, n.label))}
+          {NAV.map((n) => sideLink(n.href, n.label, n.icon))}
+          <div className="mt-4 px-3.5 text-xs font-semibold text-muted-foreground">আরও</div>
+          {MORE.map((n) => sideLink(n.href, n.label, n.icon))}
         </nav>
+        <div className="mt-auto rounded-2xl border bg-background p-3.5 shadow-xs">
+          <p className="truncate text-sm font-semibold">{activeMess?.name ?? "কোনো মেস নেই"}</p>
+          <p className="mt-0.5 text-xs text-muted-foreground">
+            {formatMonthLabelBn(selectedMonth)}
+            {activeMess?.role ? ` · ${ROLE_LABEL[activeMess.role]}` : ""}
+          </p>
+        </div>
       </aside>
 
       <div className="md:pl-60 print:pl-0">
-        {/* Topbar */}
-        <header className="sticky top-0 z-20 flex flex-wrap print:hidden items-center gap-2 border-b bg-background/95 px-4 py-3 backdrop-blur">
-          <select
-            aria-label="মেস বেছে নিন"
-            value={activeMess?.id ?? ""}
-            onChange={(e) => {
-              if (e.target.value === "__new") router.push("/onboarding");
-              else setActiveMessId(e.target.value || null);
-            }}
-            className="max-w-44 rounded-md border bg-card px-2 py-1.5 text-sm font-medium"
-          >
-            {messes.length === 0 && <option value="">কোনো মেস নেই</option>}
-            {messes.map((m) => (
-              <option key={m.id} value={m.id}>{m.name}</option>
-            ))}
-            <option value="__new">+ নতুন মেস</option>
-          </select>
-
-          {activeMess?.role && (
-            <span className="rounded-full bg-accent px-2.5 py-1 text-xs font-semibold text-accent-foreground">
-              {ROLE_LABEL[activeMess.role]}
-            </span>
-          )}
-
-          <label className="ml-auto flex items-center gap-2 text-sm">
-            <span className="hidden text-muted-foreground sm:inline">{formatMonthLabelBn(selectedMonth)}</span>
-            <input
-              type="month"
-              aria-label="মাস বেছে নিন"
-              value={selectedMonth}
-              onChange={(e) => e.target.value && setSelectedMonth(e.target.value)}
-              className="rounded-md border bg-card px-2 py-1.5 text-sm"
-            />
-          </label>
-
-          <button type="button" onClick={toggleTheme} aria-label="থিম বদলান"
-            className="rounded-md border p-2 hover:bg-accent">
-            {dark ? <Sun className="size-4" /> : <Moon className="size-4" />}
+        {/* Single-row 56px mobile topbar / desktop bar */}
+        <header className="sticky top-0 z-20 flex h-14 print:hidden items-center gap-2 border-b bg-background/90 px-3 backdrop-blur md:px-4">
+          <button type="button" onClick={() => setSheet("mess")} aria-label="মেস বেছে নিন"
+            className="flex min-h-10 max-w-[155px] items-center gap-1.5 rounded-full border bg-card px-3 text-sm font-semibold shadow-xs md:max-w-56">
+            <span aria-hidden className={cn("size-2 shrink-0 rounded-full", roleDot)} />
+            <span className="truncate">{activeMess?.name ?? "কোনো মেস নেই"}</span>
+            <ChevronDown className="size-4 shrink-0 text-muted-foreground" />
           </button>
 
-          <details className="relative">
-            <summary className="cursor-pointer list-none rounded-md border px-3 py-1.5 text-sm font-medium hover:bg-accent">
-              {user?.name ?? user?.email ?? "অ্যাকাউন্ট"}
-            </summary>
-            <div className="absolute right-0 z-30 mt-2 w-48 rounded-md border bg-popover p-2 text-popover-foreground shadow-md">
-              {user?.email && <p className="px-2 py-1 text-xs text-muted-foreground">{user.email}</p>}
-              <button
-                type="button"
-                onClick={async () => { await logout(); router.replace("/login"); router.refresh(); }}
-                className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-sm hover:bg-accent"
-              >
-                <LogOut className="size-4" /> লগআউট
+          <div className="ml-auto flex items-center gap-1.5">
+            <div className="flex min-h-10 items-center rounded-full border bg-card shadow-xs" aria-label="মাস বেছে নিন">
+              <button type="button" aria-label="আগের মাস"
+                onClick={() => setSelectedMonth(getPrevMonthKey(selectedMonth))}
+                className="flex min-h-10 min-w-8 items-center justify-center rounded-l-full hover:bg-accent">
+                <ChevronLeft className="size-4" />
+              </button>
+              <span className="min-w-16 text-center text-sm font-semibold tabular-nums">
+                {monthShortBn(selectedMonth)}
+              </span>
+              <button type="button" aria-label="পরের মাস"
+                onClick={() => setSelectedMonth(getNextMonthKey(selectedMonth))}
+                className="flex min-h-10 min-w-8 items-center justify-center rounded-r-full hover:bg-accent">
+                <ChevronRight className="size-4" />
               </button>
             </div>
-          </details>
+            <input type="month" aria-label="মাস বেছে নিন (ডেস্কটপ)" value={selectedMonth}
+              onChange={(e) => e.target.value && setSelectedMonth(e.target.value)}
+              className="hidden min-h-10 rounded-full border bg-card px-3 text-sm shadow-xs lg:block" />
+            <button type="button" onClick={() => setSheet("account")} aria-label="অ্যাকাউন্ট"
+              className="flex size-10 shrink-0 items-center justify-center rounded-full bg-emerald-600 text-sm font-bold text-white shadow-xs">
+              {initials}
+            </button>
+          </div>
         </header>
 
-        <main className="mx-auto w-full max-w-5xl px-4 pb-24 pt-6 md:pb-10 print:max-w-none print:pb-0">{children}</main>
+        <main className="mx-auto w-full max-w-5xl px-4 pb-28 pt-5 md:pb-10 print:max-w-none print:pb-0">{children}</main>
       </div>
 
-      {/* Mobile bottom navigation */}
-      <nav className="fixed inset-x-0 bottom-0 z-20 grid grid-cols-5 border-t bg-card pb-[env(safe-area-inset-bottom)] md:hidden print:hidden">
-        {NAV.map(({ href, label, icon: Icon }) => (
+      {/* Mobile bottom navigation with center FAB */}
+      <nav className="fixed inset-x-0 bottom-0 z-20 grid grid-cols-5 border-t bg-card/85 pb-[env(safe-area-inset-bottom)] shadow-[0_-4px_24px_rgba(0,0,0,0.06)] backdrop-blur-xl md:hidden print:hidden">
+        {[
+          { href: "/dashboard", label: "হোম", icon: Home },
+          { href: "/dashboard/meals", label: "মিল", icon: UtensilsCrossed },
+        ].map(({ href, label, icon: Icon }) => (
           <Link key={href} href={href}
-            className={cn("flex flex-col items-center gap-0.5 py-2 text-[11px] font-medium",
-              pathname === href ? "text-primary" : "text-muted-foreground")}>
+            className={cn("flex min-h-14 flex-col items-center justify-center gap-0.5 text-[11px] font-medium",
+              pathname === href ? "text-emerald-600 dark:text-emerald-400" : "text-muted-foreground")}>
             <Icon className="size-5" />{label}
           </Link>
         ))}
-        <button type="button" onClick={() => setMoreOpen(true)}
-          className="flex flex-col items-center gap-0.5 py-2 text-[11px] font-medium text-muted-foreground">
-          <Ellipsis className="size-5" />আরও
+        <div className="relative flex items-start justify-center">
+          <button type="button" aria-label="দ্রুত যোগ করুন" onClick={() => setSheet("quick")}
+            className="absolute -top-5 flex size-14 items-center justify-center rounded-full bg-emerald-600 text-white shadow-lg shadow-emerald-600/30 ring-4 ring-background">
+            <Plus className="size-7" />
+          </button>
+          <span className="pt-9 text-[11px] font-medium text-muted-foreground">যোগ</span>
+        </div>
+        <Link href="/dashboard/summary"
+          className={cn("flex min-h-14 flex-col items-center justify-center gap-0.5 text-[11px] font-medium",
+            pathname === "/dashboard/summary" ? "text-emerald-600 dark:text-emerald-400" : "text-muted-foreground")}>
+          <BarChart3 className="size-5" />সারাংশ
+        </Link>
+        <button type="button" onClick={() => setSheet("more")}
+          className="flex min-h-14 flex-col items-center justify-center gap-0.5 text-[11px] font-medium text-muted-foreground">
+          <Settings className="size-5" />আরও
         </button>
       </nav>
 
-      {moreOpen && (
-        <div className="fixed inset-0 z-30 bg-black/40 md:hidden" onClick={() => setMoreOpen(false)}>
-          <div className="absolute inset-x-0 bottom-0 rounded-t-2xl bg-card p-4"
-            onClick={(e) => e.stopPropagation()}>
-            <div className="mb-2 flex items-center justify-between">
-              <span className="font-semibold">আরও</span>
-              <button type="button" aria-label="বন্ধ করুন" onClick={() => setMoreOpen(false)}
-                className="rounded-md p-1 hover:bg-accent"><X className="size-5" /></button>
-            </div>
-            <div className="flex flex-col">
-              {MORE.map((n) => (
-                <Link key={n.href} href={n.href} onClick={() => setMoreOpen(false)}
-                  className="flex items-center gap-3 rounded-md px-3 py-2.5 text-sm font-medium hover:bg-accent">
-                  <Receipt className="size-4" />{n.label}
-                </Link>
-              ))}
-            </div>
+      {sheet === "quick" && (
+        <Sheet title="দ্রুত যোগ করুন" onClose={() => setSheet(null)}>
+          <div className="grid grid-cols-2 gap-3 pb-2">
+            {QUICK_ADD.map(({ href, label, icon: Icon, chip }) => (
+              <Link key={href + label} href={href} onClick={() => setSheet(null)}
+                className="flex min-h-24 flex-col items-start justify-between rounded-2xl border bg-background p-4 shadow-xs">
+                <span className={cn("flex size-11 items-center justify-center rounded-full", chip)}>
+                  <Icon className="size-5" />
+                </span>
+                <span className="font-semibold">{label}</span>
+              </Link>
+            ))}
           </div>
-        </div>
+        </Sheet>
+      )}
+
+      {sheet === "more" && (
+        <Sheet title="আরও" onClose={() => setSheet(null)}>
+          <div className="flex flex-col pb-1">
+            {MORE.map(({ href, label, icon: Icon }) => (
+              <Link key={href + label} href={href} onClick={() => setSheet(null)}
+                className={cn("flex min-h-12 items-center gap-3 rounded-xl px-3 text-sm font-medium hover:bg-accent",
+                  pathname === href && "bg-accent text-accent-foreground")}>
+                <Icon className="size-5 text-emerald-600 dark:text-emerald-400" />{label}
+              </Link>
+            ))}
+          </div>
+        </Sheet>
+      )}
+
+      {sheet === "mess" && (
+        <Sheet title="মেস বেছে নিন" onClose={() => setSheet(null)}>
+          <div className="flex flex-col pb-1">
+            {messes.map((m) => (
+              <button key={m.id} type="button"
+                onClick={() => { setActiveMessId(m.id); setSheet(null); }}
+                className={cn("flex min-h-12 items-center gap-2 rounded-xl px-3 text-left text-sm font-medium hover:bg-accent",
+                  activeMess?.id === m.id && "bg-accent")}>
+                <span aria-hidden className={cn("size-2 rounded-full", m.role === "member" ? "bg-amber-500" : "bg-emerald-500")} />
+                <span className="flex-1 truncate">{m.name}</span>
+                {m.role && <span className="text-xs text-muted-foreground">{ROLE_LABEL[m.role]}</span>}
+              </button>
+            ))}
+            <button type="button"
+              onClick={() => { setSheet(null); router.push("/onboarding"); }}
+              className="flex min-h-12 items-center gap-2 rounded-xl px-3 text-left text-sm font-semibold text-emerald-700 hover:bg-accent dark:text-emerald-400">
+              <Plus className="size-5" /> নতুন মেস
+            </button>
+          </div>
+        </Sheet>
+      )}
+
+      {sheet === "account" && (
+        <Sheet title="অ্যাকাউন্ট" onClose={() => setSheet(null)}>
+          <div className="pb-1">
+            <div className="mb-3 flex items-center gap-3 rounded-2xl border bg-background p-3.5 shadow-xs">
+              <span className="flex size-11 items-center justify-center rounded-full bg-emerald-600 font-bold text-white">{initials}</span>
+              <div className="min-w-0 flex-1">
+                <p className="truncate font-semibold">{user?.name ?? "অ্যাকাউন্ট"}</p>
+                {user?.email && <p className="truncate text-xs text-muted-foreground">{user.email}</p>}
+              </div>
+              {activeMess?.role && (
+                <span className="rounded-full bg-emerald-500/10 px-2.5 py-1 text-xs font-semibold text-emerald-700 dark:text-emerald-400">
+                  {ROLE_LABEL[activeMess.role]}
+                </span>
+              )}
+            </div>
+            <button type="button" onClick={toggleTheme}
+              className="flex min-h-12 w-full items-center gap-3 rounded-xl px-3 text-sm font-medium hover:bg-accent">
+              {dark ? <Sun className="size-5" /> : <Moon className="size-5" />}
+              {dark ? "লাইট মোড" : "ডার্ক মোড"}
+            </button>
+            <Link href="/admin/payments" onClick={() => setSheet(null)}
+              className="flex min-h-12 items-center gap-3 rounded-xl px-3 text-sm font-medium hover:bg-accent">
+              <ShieldCheck className="size-5" /> Super Admin
+            </Link>
+            <button type="button" onClick={doLogout}
+              className="flex min-h-12 w-full items-center gap-3 rounded-xl px-3 text-sm font-medium text-destructive hover:bg-destructive/10">
+              <LogOut className="size-5" /> লগআউট
+            </button>
+          </div>
+        </Sheet>
       )}
     </div>
   );

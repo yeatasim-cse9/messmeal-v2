@@ -11,6 +11,8 @@ import {
 } from "@/components/charts/MessCharts";
 import { useMess } from "@/components/providers/MessProvider";
 import { formatMonthLabelBn, getPrevMonthKey } from "@/lib/date";
+import { DashboardSkeleton } from "@/components/ui/Skeleton";
+import { BarChart3, Lock, ShoppingBasket, Users, UtensilsCrossed, Wallet, Zap } from "lucide-react";
 import { formatBDT } from "@/lib/money";
 import type { MonthSummary } from "@/services/month-summary.service";
 
@@ -30,7 +32,7 @@ async function fetchSummary(
 }
 
 const card =
-  "rounded-xl border bg-card p-4 text-card-foreground shadow-sm tabular-nums";
+  "rounded-2xl border bg-card p-4 text-card-foreground shadow-xs tabular-nums";
 
 export default function DashboardPage() {
   const router = useRouter();
@@ -53,11 +55,11 @@ export default function DashboardPage() {
     queryFn: () => fetchSummary(activeMessId!, prevMonth),
   });
 
-  if (isLoading) return <p>লোড হচ্ছে…</p>;
+  if (isLoading) return <DashboardSkeleton />;
   if (messes.length === 0) return <p>অনবোর্ডিংয়ে নেওয়া হচ্ছে…</p>;
   if (!activeMessId) return <p>আগে একটি মেস বেছে নিন।</p>;
   if (summaryQuery.isLoading || !summaryQuery.data)
-    return <p>হিসাব লোড হচ্ছে…</p>;
+    return <DashboardSkeleton />;
   if (summaryQuery.isError)
     return (
       <p className="rounded-md border border-destructive/40 bg-destructive/10 px-4 py-3 text-sm">
@@ -78,212 +80,115 @@ export default function DashboardPage() {
 
   const quickActions = privileged
     ? [
-        { href: "/dashboard/meals", label: "মিল এন্ট্রি" },
-        { href: "/dashboard/expenses", label: "খরচ যোগ" },
-        { href: "/dashboard/deposits", label: "জমা" },
-        { href: "/dashboard/bills", label: "বিল" },
+        { href: "/dashboard/meals", label: "+ মিল", icon: UtensilsCrossed, chip: "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400" },
+        { href: "/dashboard/expenses", label: "+ বাজার", icon: ShoppingBasket, chip: "bg-amber-500/10 text-amber-600 dark:text-amber-400" },
+        { href: "/dashboard/deposits", label: "+ জমা", icon: Wallet, chip: "bg-sky-500/10 text-sky-600 dark:text-sky-400" },
+        { href: "/dashboard/bills", label: "+ বিল", icon: Zap, chip: "bg-violet-500/10 text-violet-600 dark:text-violet-400" },
       ]
     : [
-        { href: "/dashboard/meals", label: "আমার মিল" },
-        { href: "/dashboard/deposits", label: "জমা সাবমিট" },
+        { href: "/dashboard/meals", label: "+ মিল", icon: UtensilsCrossed, chip: "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400" },
+        { href: "/dashboard/deposits", label: "+ জমা", icon: Wallet, chip: "bg-sky-500/10 text-sky-600 dark:text-sky-400" },
       ];
 
   return (
     <div className="space-y-4">
-      <div>
-        <h1 className="text-2xl font-bold">{activeMess?.name}</h1>
-        <p className="mt-1 text-sm text-muted-foreground">
-          {formatMonthLabelBn(selectedMonth)} · সদস্য{" "}
-          {activeMess?.activeMemberCount ?? ledger.members.length} জন
-          {locked && (
-            <span className="ml-2 rounded-full bg-amber-500/15 px-2 py-0.5 text-xs font-semibold text-amber-700 dark:text-amber-400">
-              মাস লক করা
-            </span>
-          )}
-        </p>
-      </div>
-
-      {/* Mobile sticky verdict strip */}
-      <div className="sticky top-[57px] z-10 grid grid-cols-3 gap-2 rounded-xl border bg-card/95 p-3 text-center shadow-sm backdrop-blur tabular-nums md:hidden">
-        <div>
-          <p className="text-[11px] text-muted-foreground">Meal Rate</p>
-          <p className="font-bold">
-            {formatBDT(Math.round(ledger.mealRatePaisa), { decimals: 2 })}
-          </p>
-        </div>
-        <div>
-          <p className="text-[11px] text-muted-foreground">নগদ</p>
-          <p
-            className={`font-bold ${ledger.cashInHandPaisa < 0 ? "text-rose-600 dark:text-rose-400" : ""}`}
-          >
-            {formatBDT(ledger.cashInHandPaisa)}
-          </p>
-        </div>
-        <div>
-          <p className="text-[11px] text-muted-foreground">বাকি</p>
-          <p
-            className={`font-bold ${ledger.bakiDuePaisa > 0 ? "text-amber-600 dark:text-amber-400" : "text-emerald-600 dark:text-emerald-400"}`}
-          >
-            {formatBDT(ledger.bakiDuePaisa)}
-          </p>
-        </div>
-      </div>
-
-      {/* Quick actions */}
-      <div className="flex flex-wrap gap-2">
-        {quickActions.map((a) => (
-          <Link
-            key={a.href + a.label}
-            href={a.href}
-            className="rounded-md bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground hover:opacity-90"
-          >
-            {a.label}
-          </Link>
-        ))}
-        <Link
-          href="/dashboard/summary"
-          className="rounded-md border px-4 py-2 text-sm font-semibold hover:bg-accent"
-        >
-          মাসিক সারাংশ
-        </Link>
-      </div>
-
-      {/* Bento KPI grid */}
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <section className={`${card} col-span-2 row-span-2`}>
+      <section className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-emerald-950 via-emerald-900 to-teal-900 p-5 text-white shadow-md tabular-nums">
+        <div aria-hidden className="pointer-events-none absolute -right-16 -top-20 size-56 rounded-full bg-emerald-400/20 blur-3xl" />
+        <div className="relative">
           <div className="flex flex-wrap items-start justify-between gap-2">
-            <div>
-              <p className="text-sm font-medium text-muted-foreground">
-                Meal Rate
-              </p>
-              <p className="mt-1 text-3xl font-bold sm:text-4xl">
-                {formatBDT(Math.round(ledger.mealRatePaisa), { decimals: 2 })}
-                <span className="text-base font-medium text-muted-foreground">
-                  {" "}
-                  / মিল
-                </span>
-              </p>
-              <p className="mt-1 text-xs text-muted-foreground">
-                বাজার ÷ মোট মিল
-              </p>
+            <div className="min-w-0">
+              <h1 className="truncate text-lg font-bold">{activeMess?.name}</h1>
+              <p className="text-sm text-emerald-100/80">{formatMonthLabelBn(selectedMonth)}</p>
             </div>
             <div className="flex flex-col items-end gap-1">
               {locked && (
-                <span className="rounded-full bg-amber-500/15 px-2 py-0.5 text-xs font-semibold text-amber-700 dark:text-amber-400">
-                  লক করা মাস
+                <span className="inline-flex items-center gap-1 rounded-full bg-amber-400/20 px-2.5 py-1 text-xs font-semibold text-amber-200">
+                  <Lock className="size-3" /> মাস লক করা
                 </span>
               )}
               {deltaPaisa !== null && (
-                <span
-                  className={`rounded-full px-2 py-0.5 text-xs font-semibold ${
-                    deltaPaisa > 0
-                      ? "bg-rose-500/10 text-rose-600 dark:text-rose-400"
-                      : deltaPaisa < 0
-                        ? "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400"
-                        : "bg-muted text-muted-foreground"
-                  }`}
-                >
+                <span className={`rounded-full px-2.5 py-1 text-xs font-semibold ${deltaPaisa > 0 ? "bg-rose-400/20 text-rose-200" : deltaPaisa < 0 ? "bg-emerald-400/20 text-emerald-200" : "bg-white/10 text-emerald-100"}`}>
                   গত মাসের চেয়ে {deltaPaisa > 0 ? "+" : deltaPaisa < 0 ? "−" : ""}
-                  {formatBDT(Math.abs(Math.round(deltaPaisa)), { decimals: 2 })}
-                  /মিল
+                  {formatBDT(Math.abs(Math.round(deltaPaisa)), { decimals: 2 })}/মিল
                 </span>
               )}
             </div>
           </div>
-          <div className="mt-4">
-            <DailyMealsSparkline dailyMeals={ledger.dailyMeals} />
+          <p className="mt-4 text-sm font-medium text-emerald-100/80">Meal Rate · বাজার ÷ মোট মিল</p>
+          <p className="mt-1 text-4xl font-bold tracking-tight">
+            {formatBDT(Math.round(ledger.mealRatePaisa), { decimals: 2 })}
+            <span className="text-base font-medium text-emerald-100/80"> / মিল</span>
+          </p>
+          <div className="mt-3">
+            <DailyMealsSparkline dailyMeals={ledger.dailyMeals} variant="dark" />
           </div>
-        </section>
-
-        <section className={card}>
-          <p className="text-sm text-muted-foreground">হাতে নগদ (Mess Fund)</p>
-          <p
-            className={`mt-1 text-2xl font-bold ${ledger.cashInHandPaisa < 0 ? "text-rose-600 dark:text-rose-400" : ""}`}
-          >
-            {formatBDT(ledger.cashInHandPaisa)}
-          </p>
-        </section>
-
-        <section className={card}>
-          <p className="text-sm text-muted-foreground">মোট জমা</p>
-          <p className="mt-1 text-2xl font-bold">
-            {formatBDT(ledger.totalDepositsPaisa)}
-          </p>
-          {ledger.pendingDepositsPaisa > 0 && (
-            <Link
-              href="/dashboard/deposits"
-              className="mt-2 inline-block rounded-full bg-amber-500/15 px-2 py-0.5 text-xs font-semibold text-amber-700 dark:text-amber-400"
-            >
-              পেন্ডিং {formatBDT(ledger.pendingDepositsPaisa)} — যাচাই করুন
-            </Link>
-          )}
-        </section>
-
-        <section className={card}>
-          <p className="text-sm text-muted-foreground">মোট মিল</p>
-          <p className="mt-1 text-2xl font-bold">{ledger.totalMeals}</p>
-        </section>
-
-        <section className={card}>
-          <p className="text-sm text-muted-foreground">বাজার খরচ</p>
-          <p className="mt-1 text-2xl font-bold">
-            {formatBDT(ledger.foodCostPaisa)}
-          </p>
-        </section>
-
-        <section
-          className={`${card} col-span-2 lg:col-span-4 ${
-            ledger.bakiDuePaisa > 0
-              ? "border-amber-500/40 bg-amber-500/5"
-              : "border-emerald-500/30 bg-emerald-500/5"
-          }`}
-        >
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div>
-              <p className="text-sm text-muted-foreground">দোকানে বাকি</p>
-              <p
-                className={`mt-1 text-2xl font-bold ${
-                  ledger.bakiDuePaisa > 0
-                    ? "text-amber-700 dark:text-amber-400"
-                    : "text-emerald-600 dark:text-emerald-400"
-                }`}
-              >
-                {formatBDT(ledger.bakiDuePaisa)}
-                {ledger.bakiDuePaisa === 0 && (
-                  <span className="ml-2 text-sm font-medium">
-                    কোনো বাকি নেই ✓
-                  </span>
-                )}
-              </p>
+          <div className="mt-4 grid grid-cols-3 divide-x divide-white/10 rounded-2xl bg-white/10 backdrop-blur">
+            <div className="p-3 text-center">
+              <p className="text-[11px] text-emerald-100/80">হাতে নগদ</p>
+              <p className={`mt-0.5 truncate font-bold ${ledger.cashInHandPaisa < 0 ? "text-rose-300" : ""}`}>{formatBDT(ledger.cashInHandPaisa)}</p>
             </div>
-            {ledger.bakiDuePaisa > 0 && (
-              <Link
-                href="/dashboard/expenses"
-                className="rounded-md border px-3 py-1.5 text-sm font-semibold hover:bg-accent"
-              >
-                বাকি শোধ করুন
-              </Link>
-            )}
+            <div className="p-3 text-center">
+              <p className="text-[11px] text-emerald-100/80">দোকানে বাকি</p>
+              <p className={`mt-0.5 truncate font-bold ${ledger.bakiDuePaisa > 0 ? "text-amber-300" : "text-emerald-300"}`}>{formatBDT(ledger.bakiDuePaisa)}</p>
+            </div>
+            <div className="p-3 text-center">
+              <p className="text-[11px] text-emerald-100/80">মোট মিল</p>
+              <p className="mt-0.5 truncate font-bold">{ledger.totalMeals}</p>
+            </div>
           </div>
-        </section>
+        </div>
+      </section>
+
+      <div className="no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4 pb-1">
+        {quickActions.map(({ href, label, icon: Icon, chip }) => (
+          <Link key={href + label} href={href}
+            className="flex min-h-11 shrink-0 items-center gap-2 rounded-full border bg-card py-1.5 pl-1.5 pr-4 text-sm font-semibold shadow-xs">
+            <span className={`flex size-8 items-center justify-center rounded-full ${chip}`}><Icon className="size-4" /></span>
+            {label}
+          </Link>
+        ))}
+        <Link href="/dashboard/summary"
+          className="flex min-h-11 shrink-0 items-center gap-2 rounded-full border bg-card py-1.5 pl-1.5 pr-4 text-sm font-semibold shadow-xs">
+          <span className="flex size-8 items-center justify-center rounded-full bg-violet-500/10 text-violet-600 dark:text-violet-400"><BarChart3 className="size-4" /></span>
+          সারাংশ
+        </Link>
       </div>
 
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        {[
+          { label: "মোট জমা", value: formatBDT(ledger.totalDepositsPaisa), icon: Wallet, chip: "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400" },
+          { label: "বাজার খরচ", value: formatBDT(ledger.foodCostPaisa), icon: ShoppingBasket, chip: "bg-amber-500/10 text-amber-600 dark:text-amber-400" },
+          { label: "ইউটিলিটি ও অন্যান্য", value: formatBDT(ledger.utilityTotalPaisa + ledger.otherCostPaisa), icon: Zap, chip: "bg-sky-500/10 text-sky-600 dark:text-sky-400" },
+          { label: "সদস্য", value: `${activeMess?.activeMemberCount ?? ledger.members.length} জন`, icon: Users, chip: "bg-violet-500/10 text-violet-600 dark:text-violet-400" },
+        ].map(({ label, value, icon: Icon, chip }) => (
+          <section key={label} className={card}>
+            <span className={`flex size-9 items-center justify-center rounded-full ${chip}`}><Icon className="size-4" /></span>
+            <p className="mt-2.5 text-sm text-muted-foreground">{label}</p>
+            <p className="mt-0.5 truncate text-xl font-bold">{value}</p>
+          </section>
+        ))}
+      </div>
+      {ledger.pendingDepositsPaisa > 0 && (
+        <Link href="/dashboard/deposits" className="block rounded-2xl border border-amber-500/40 bg-amber-500/10 px-4 py-3 text-sm font-semibold text-amber-800 shadow-xs dark:text-amber-300">
+          পেন্ডিং জমা {formatBDT(ledger.pendingDepositsPaisa)} — যাচাই করুন
+        </Link>
+      )}
+      {ledger.bakiDuePaisa > 0 && (
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-amber-500/40 bg-amber-500/5 px-4 py-3 shadow-xs tabular-nums">
+          <p className="text-sm">দোকানে বাকি <span className="font-bold text-amber-700 dark:text-amber-400">{formatBDT(ledger.bakiDuePaisa)}</span></p>
+          <Link href="/dashboard/expenses" className="flex min-h-10 items-center rounded-full border bg-card px-4 text-sm font-semibold shadow-xs">বাকি শোধ করুন</Link>
+        </div>
+      )}
       {ledger.cashInHandPaisa < 0 && (
-        <p className="rounded-md border border-rose-500/40 bg-rose-500/10 px-4 py-3 text-sm font-medium text-rose-700 dark:text-rose-300">
-          সতর্কতা: হাতে নগদ ঋণাত্মক ({formatBDT(ledger.cashInHandPaisa)}) —
-          ফান্ডের চেয়ে বেশি খরচ হয়ে গেছে, জমা তোলা দরকার।
+        <p className="rounded-2xl border border-rose-500/40 bg-rose-500/10 px-4 py-3 text-sm font-medium text-rose-700 shadow-xs dark:text-rose-300">
+          সতর্কতা: হাতে নগদ ঋণাত্মক ({formatBDT(ledger.cashInHandPaisa)}) — ফান্ডের চেয়ে বেশি খরচ হয়ে গেছে, জমা তোলা দরকার।
         </p>
       )}
 
-      {/* Charts row */}
       <div className="grid gap-3 lg:grid-cols-2">
         <section className={card}>
           <h2 className="mb-3 font-semibold">খরচের ভাগ</h2>
-          <ExpenseBreakdownBar
-            foodCostPaisa={ledger.foodCostPaisa}
-            utilityTotalPaisa={ledger.utilityTotalPaisa}
-            otherCostPaisa={ledger.otherCostPaisa}
-          />
+          <ExpenseBreakdownBar foodCostPaisa={ledger.foodCostPaisa} utilityTotalPaisa={ledger.utilityTotalPaisa} otherCostPaisa={ledger.otherCostPaisa} />
         </section>
         <section className={card}>
           <h2 className="mb-3 font-semibold">দৈনিক মিল (সাম্প্রতিক ১৪ দিন)</h2>
@@ -291,66 +196,41 @@ export default function DashboardPage() {
         </section>
       </div>
 
-      {/* Members at a glance */}
       <section className={card}>
-        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+        <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
           <h2 className="font-semibold">সদস্যদের অবস্থা এক নজরে</h2>
           {ledger.reconciliationDeltaPaisa === 0 ? (
-            <span className="rounded-full bg-emerald-500/10 px-2.5 py-1 text-xs font-semibold text-emerald-700 dark:text-emerald-400">
-              হিসাব যাচাইকৃত ✓
-            </span>
+            <span className="rounded-full bg-emerald-500/10 px-2.5 py-1 text-xs font-semibold text-emerald-700 dark:text-emerald-400">হিসাব যাচাইকৃত ✓</span>
           ) : (
-            <span className="rounded-full bg-rose-500/10 px-2.5 py-1 text-xs font-semibold text-rose-700 dark:text-rose-400">
-              হিসাব মিলছে না ({formatBDT(ledger.reconciliationDeltaPaisa)})
-            </span>
+            <span className="rounded-full bg-rose-500/10 px-2.5 py-1 text-xs font-semibold text-rose-700 dark:text-rose-400">হিসাব মিলছে না ({formatBDT(ledger.reconciliationDeltaPaisa)})</span>
           )}
         </div>
         {ledger.members.length === 0 ? (
-          <p className="text-sm text-muted-foreground">
-            এই মাসে এখনো কোনো সদস্য নেই।
-          </p>
+          <p className="text-sm text-muted-foreground">এই মাসে এখনো কোনো সদস্য নেই।</p>
         ) : (
           <ul className="divide-y">
-            {ledger.members.map((m) => (
-              <li
-                key={m.memberId}
-                className="flex flex-wrap items-center gap-3 py-2.5"
-              >
-                <span
-                  aria-hidden
-                  className="flex size-9 shrink-0 items-center justify-center rounded-full bg-accent font-bold text-accent-foreground"
-                >
-                  {(m.displayName ?? "স").slice(0, 1)}
-                </span>
-                <span className="min-w-28 flex-1">
-                  <span className="block font-medium">
-                    {m.displayName ?? "সদস্য"}
+            {ledger.members.map((m, i) => {
+              const tints = ["bg-emerald-500/10 text-emerald-700 dark:text-emerald-300", "bg-amber-500/10 text-amber-700 dark:text-amber-300", "bg-sky-500/10 text-sky-700 dark:text-sky-300", "bg-violet-500/10 text-violet-700 dark:text-violet-300", "bg-rose-500/10 text-rose-700 dark:text-rose-300"];
+              return (
+                <li key={m.memberId} className="flex items-center gap-3 py-3">
+                  <span aria-hidden className={`flex size-10 shrink-0 items-center justify-center rounded-full font-bold ${tints[i % tints.length]}`}>
+                    {(m.displayName ?? "স").slice(0, 1)}
                   </span>
-                  <span className="block text-xs text-muted-foreground">
-                    মিল {m.meals} · জমা {formatBDT(m.depositPaisa)} · খরচের
-                    ভাগ {formatBDT(m.totalDebitPaisa)}
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate font-medium">{m.displayName ?? "সদস্য"}</span>
+                    <span className="block truncate text-xs text-muted-foreground">মিল {m.meals} · জমা {formatBDT(m.depositPaisa)}</span>
                   </span>
-                </span>
-                <span
-                  className={`text-right font-bold ${
-                    m.balancePaisa > 0
-                      ? "text-emerald-600 dark:text-emerald-400"
-                      : m.balancePaisa < 0
-                        ? "text-rose-600 dark:text-rose-400"
-                        : "text-muted-foreground"
-                  }`}
-                >
-                  {formatBDT(Math.abs(m.balancePaisa))}
-                  <span className="block text-xs font-medium">
-                    {m.balancePaisa > 0
-                      ? "ফেরত পাবেন"
-                      : m.balancePaisa < 0
-                        ? "দিতে হবে"
-                        : "হিসাব মিলে গেছে"}
+                  <span className="shrink-0 text-right">
+                    <span className={`block font-bold ${m.balancePaisa > 0 ? "text-emerald-600 dark:text-emerald-400" : m.balancePaisa < 0 ? "text-rose-600 dark:text-rose-400" : "text-muted-foreground"}`}>
+                      {formatBDT(Math.abs(m.balancePaisa))}
+                    </span>
+                    <span className={`mt-0.5 inline-block rounded-full px-2 py-0.5 text-[11px] font-semibold ${m.balancePaisa > 0 ? "bg-emerald-500/10 text-emerald-700 dark:text-emerald-400" : m.balancePaisa < 0 ? "bg-rose-500/10 text-rose-700 dark:text-rose-400" : "bg-muted text-muted-foreground"}`}>
+                      {m.balancePaisa > 0 ? "পাবেন" : m.balancePaisa < 0 ? "দেবেন" : "মিলে গেছে"}
+                    </span>
                   </span>
-                </span>
-              </li>
-            ))}
+                </li>
+              );
+            })}
           </ul>
         )}
       </section>

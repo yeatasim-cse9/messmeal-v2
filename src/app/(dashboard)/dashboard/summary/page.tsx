@@ -1,5 +1,7 @@
 "use client";
 
+import { PageSkeleton } from "@/components/ui/Skeleton";
+
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { useState } from "react";
@@ -25,7 +27,7 @@ async function fetchSummary(
 }
 
 const card =
-  "rounded-xl border bg-card p-4 text-card-foreground shadow-sm tabular-nums print:shadow-none";
+  "rounded-2xl border bg-card p-4 text-card-foreground shadow-xs tabular-nums print:shadow-none";
 
 type Mode = "fund" | "p2p";
 
@@ -113,7 +115,7 @@ export default function SummaryPage() {
   });
 
   if (!activeMessId) return <p>আগে একটি মেস বেছে নিন।</p>;
-  if (isLoading || !data) return <p>হিসাব লোড হচ্ছে…</p>;
+  if (isLoading || !data) return <PageSkeleton />;
   if (isError)
     return (
       <p className="rounded-md border border-destructive/40 bg-destructive/10 px-4 py-3 text-sm">
@@ -493,7 +495,7 @@ export default function SummaryPage() {
 
       {closeOpen && (
         <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/50 p-3 sm:items-center print:hidden">
-          <div className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-xl border bg-card p-5 text-card-foreground shadow-lg">
+          <div className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-2xl border bg-card p-5 text-card-foreground shadow-lg">
             <h2 className="text-lg font-bold">
               {monthLabel} মাস ক্লোজ করবেন?
             </h2>
@@ -619,7 +621,7 @@ export default function SummaryPage() {
 
       {reopenOpen && (
         <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/50 p-3 sm:items-center print:hidden">
-          <div className="w-full max-w-lg rounded-xl border bg-card p-5 text-card-foreground shadow-lg">
+          <div className="w-full max-w-lg rounded-2xl border bg-card p-5 text-card-foreground shadow-lg">
             <h2 className="text-lg font-bold">{monthLabel} মাস আনলক করবেন?</h2>
             <p className="mt-2 text-sm text-muted-foreground">
               কারণটি স্থায়ীভাবে Audit Log-এ রেকর্ড হবে, সব সদস্য দেখতে পারবেন।

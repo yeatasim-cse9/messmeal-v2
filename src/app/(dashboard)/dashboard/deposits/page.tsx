@@ -1,5 +1,7 @@
 "use client";
 
+import { PageSkeleton } from "@/components/ui/Skeleton";
+
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
 import { useMess } from "@/components/providers/MessProvider";
@@ -90,7 +92,7 @@ export default function DepositsPage() {
   }, [data]);
 
   if (!activeMessId) return <p>আগে একটি মেস বেছে নিন।</p>;
-  if (isLoading || !data) return <p>লোড হচ্ছে…</p>;
+  if (isLoading || !data) return <PageSkeleton />;
 
   const privileged = data.myRole === "manager" || data.myRole === "co_manager";
   const locked = data.monthStatus === "locked";

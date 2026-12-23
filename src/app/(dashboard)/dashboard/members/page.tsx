@@ -1,5 +1,7 @@
 "use client";
 
+import { PageSkeleton } from "@/components/ui/Skeleton";
+
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
 import { useMess } from "@/components/providers/MessProvider";
@@ -194,7 +196,7 @@ export default function MembersPage() {
           value={search} onChange={(e) => setSearch(e.target.value)} />
       </div>
 
-      {isLoading ? <p>লোড হচ্ছে…</p> : members.length === 0 ? (
+      {isLoading ? <PageSkeleton cards={2} /> : members.length === 0 ? (
         <p className="text-muted-foreground">কোনো সদস্য নেই।</p>
       ) : (
         <>

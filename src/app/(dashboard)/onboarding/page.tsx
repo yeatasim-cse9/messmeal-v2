@@ -74,14 +74,14 @@ export default function OnboardingPage() {
       <p className="mt-1 text-sm text-muted-foreground">নতুন মেস তৈরি করুন, অথবা কোড দিয়ে আগের মেসে যোগ দিন।</p>
       {error && <p role="alert" className="mt-4 rounded-md bg-destructive/10 px-3 py-2 text-sm text-destructive">{error}</p>}
       <div className="mt-6 grid gap-4 sm:grid-cols-2">
-        <form onSubmit={create} className="rounded-xl border bg-card p-5 text-card-foreground">
+        <form onSubmit={create} className="rounded-2xl border bg-card p-5 text-card-foreground">
           <h2 className="font-semibold">নতুন মেস তৈরি করুন</h2>
           <p className="mt-1 text-sm text-muted-foreground">আপনি হবেন ম্যানেজার, ইনভাইট কোড পেয়ে যাবেন।</p>
           <input aria-label="মেসের নাম" value={name} onChange={(e) => setName(e.target.value)}
             placeholder="যেমন: বরিশাল ব্যাচেলর মেস" minLength={2} maxLength={60} required className={`${inputCls} mt-4`} />
           <button type="submit" disabled={busy} className={`${btnCls} mt-3`}>মেস তৈরি করুন</button>
         </form>
-        <form onSubmit={join} className="rounded-xl border bg-card p-5 text-card-foreground">
+        <form onSubmit={join} className="rounded-2xl border bg-card p-5 text-card-foreground">
           <h2 className="font-semibold">ইনভাইট / ক্লেইম কোড দিয়ে যোগ দিন</h2>
           <p className="mt-1 text-sm text-muted-foreground">ম্যানেজারের দেওয়া কোডটি বসান।</p>
           <input aria-label="ইনভাইট বা ক্লেইম কোড" value={code} onChange={(e) => setCode(e.target.value.toUpperCase())}

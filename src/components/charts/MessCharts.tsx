@@ -19,9 +19,12 @@ const CHART_COLORS = [
 /** Sparkline with area fill + endpoint dot (Hero Meal Rate card). */
 export function DailyMealsSparkline({
   dailyMeals,
+  variant = "light",
 }: {
   dailyMeals: DailyMealsPoint[];
+  variant?: "light" | "dark";
 }) {
+  const stroke = variant === "dark" ? "#34d399" : "var(--primary)";
   const data = sliceRecentDailyMeals(dailyMeals, 14);
   const width = 260;
   const height = 64;
@@ -29,7 +32,7 @@ export function DailyMealsSparkline({
 
   if (data.length === 0 || data.every((d) => d.totalMeals === 0)) {
     return (
-      <p className="text-sm text-muted-foreground">
+      <p className={variant === "dark" ? "text-sm text-emerald-100/70" : "text-sm text-muted-foreground"}>
         এখনো মিলের ডেটা নেই — মিল এন্ট্রি দিলে এখানে গ্রাফ দেখা যাবে।
       </p>
     );
@@ -55,16 +58,16 @@ export function DailyMealsSparkline({
       preserveAspectRatio="none"
     >
       <title>{`দৈনিক মিল — শেষ দিন ${last.date}: ${last.totalMeals}`}</title>
-      <polygon points={area} fill="var(--primary)" opacity={0.15} />
+      <polygon points={area} fill={stroke} opacity={0.18} />
       <polyline
         points={line}
         fill="none"
-        stroke="var(--primary)"
+        stroke={stroke}
         strokeWidth={2}
         strokeLinejoin="round"
         strokeLinecap="round"
       />
-      <circle cx={last.x} cy={last.y} r={3.5} fill="var(--primary)" />
+      <circle cx={last.x} cy={last.y} r={3.5} fill={stroke} />
     </svg>
   );
 }

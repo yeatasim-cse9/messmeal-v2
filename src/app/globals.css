@@ -4,11 +4,11 @@
 
 :root {
   --radius: 0.625rem;
-  --background: oklch(1 0 0);
+  --background: #F3F5F7;
   --foreground: oklch(0.145 0 0);
-  --card: oklch(1 0 0);
+  --card: #FFFFFF;
   --card-foreground: oklch(0.145 0 0);
-  --popover: oklch(1 0 0);
+  --popover: #FFFFFF;
   --popover-foreground: oklch(0.145 0 0);
   --primary: oklch(0.596 0.145 163.225); /* emerald-600 */
   --primary-foreground: oklch(0.979 0.021 166.113);
@@ -19,17 +19,17 @@
   --accent: oklch(0.962 0.044 156.743); /* emerald-100 */
   --accent-foreground: oklch(0.393 0.095 152.535);
   --destructive: oklch(0.577 0.245 27.325);
-  --border: oklch(0.922 0 0);
-  --input: oklch(0.922 0 0);
+  --border: #E2E8F0;
+  --input: #E2E8F0;
   --ring: oklch(0.696 0.17 162.48); /* emerald-500 */
 }
 
 .dark {
-  --background: oklch(0.145 0 0);
+  --background: #090D12;
   --foreground: oklch(0.985 0 0);
-  --card: oklch(0.205 0 0);
+  --card: #111822;
   --card-foreground: oklch(0.985 0 0);
-  --popover: oklch(0.205 0 0);
+  --popover: #111822;
   --popover-foreground: oklch(0.985 0 0);
   --primary: oklch(0.696 0.17 162.48); /* emerald-500 */
   --primary-foreground: oklch(0.262 0.051 172.552);
@@ -40,8 +40,8 @@
   --accent: oklch(0.393 0.095 152.535);
   --accent-foreground: oklch(0.979 0.021 166.113);
   --destructive: oklch(0.704 0.191 22.216);
-  --border: oklch(1 0 0 / 10%);
-  --input: oklch(1 0 0 / 15%);
+  --border: #1F2A3A;
+  --input: #1F2A3A;
   --ring: oklch(0.596 0.145 163.225);
 }
 
@@ -98,13 +98,14 @@
   }
 
 /* Touch-friendly primary targets (Playwright responsive audit, Task 16):
-   header nav links/buttons and main buttons are at least 40px tall. */
+   header nav links/buttons are at least 40px tall; primary buttons/nav/form controls use explicit min-h-10/min-h-11. */
 header a,
 header button {
   display: inline-flex;
   align-items: center;
   min-height: 2.5rem;
 }
-main button {
-  min-height: 2.5rem;
-}
+
+/* Clean horizontal chip scrollers */
+.no-scrollbar { scrollbar-width: none; -ms-overflow-style: none; }
+.no-scrollbar::-webkit-scrollbar { display: none; }

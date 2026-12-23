@@ -1,5 +1,7 @@
 "use client";
 
+import { PageSkeleton } from "@/components/ui/Skeleton";
+
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
 import { useMess } from "@/components/providers/MessProvider";
@@ -66,13 +68,15 @@ function Stepper({ label, value, max, disabled, onChange }: {
   const step = (delta: number) =>
     onChange(Math.min(max, Math.max(0, Number((value + delta).toFixed(1)))));
   return (
-    <div className="flex items-center gap-1">
-      <span className="w-10 text-xs text-muted-foreground">{label}</span>
-      <button type="button" aria-label={`${label} কমান`} disabled={disabled || value <= 0}
-        className="h-7 w-7 rounded border disabled:opacity-40" onClick={() => step(-0.5)}>−</button>
-      <span className="w-8 text-center tabular-nums">{fmt(value)}</span>
-      <button type="button" aria-label={`${label} বাড়ান`} disabled={disabled || value >= max}
-        className="h-7 w-7 rounded border disabled:opacity-40" onClick={() => step(0.5)}>+</button>
+    <div className="flex items-center gap-2">
+      <span className="w-12 text-xs font-medium text-muted-foreground">{label}</span>
+      <div className="flex items-center rounded-full border bg-background p-1 shadow-xs">
+        <button type="button" aria-label={`${label} কমান`} disabled={disabled || value <= 0}
+          className="flex size-9 items-center justify-center rounded-full text-lg font-bold hover:bg-accent disabled:opacity-40" onClick={() => step(-0.5)}>−</button>
+        <span className="w-9 text-center font-semibold tabular-nums">{fmt(value)}</span>
+        <button type="button" aria-label={`${label} বাড়ান`} disabled={disabled || value >= max}
+          className="flex size-9 items-center justify-center rounded-full bg-emerald-600 text-lg font-bold text-white disabled:opacity-40" onClick={() => step(0.5)}>+</button>
+      </div>
     </div>
   );
 }
@@ -81,7 +85,7 @@ function CountsEditor({ counts, disabled, onChange }: {
   counts: MealCounts; disabled?: boolean; onChange: (c: MealCounts) => void;
 }) {
   return (
-    <div className="flex flex-wrap gap-x-4 gap-y-1">
+    <div className="grid grid-cols-1 gap-2 min-[420px]:grid-cols-2">
       {FIELDS.map((f) => (
         <Stepper key={f.key} label={f.label} value={counts[f.key]} max={f.max}
           disabled={disabled}
@@ -137,7 +141,7 @@ export default function MealsPage() {
   });
 
   if (!activeMessId) return <p>আগে একটি মেস বেছে নিন।</p>;
-  if (isLoading || !data) return <p>লোড হচ্ছে…</p>;
+  if (isLoading || !data) return <PageSkeleton />;
 
   const privileged = data.myRole === "manager" || data.myRole === "co_manager";
   const locked = data.monthStatus === "locked";
@@ -224,19 +228,19 @@ function MatrixTab({ date, monthKey, members, entries, locked, saving, onDateCha
   return (
     <div className="space-y-3">
       <div className="flex flex-wrap items-center gap-2">
-        <button className="rounded border px-2 py-1" disabled={date <= min}
+        <button className="min-h-10 rounded-full border bg-card px-3 text-sm font-medium shadow-xs disabled:opacity-40" disabled={date <= min}
           onClick={() => onDateChange(addDaysISO(date, -1))}>← আগের দিন</button>
-        <input type="date" className="rounded border bg-background px-2 py-1"
+        <input type="date" className="min-h-10 rounded-full border bg-card px-3 text-sm shadow-xs"
           value={date} min={min} max={max}
           onChange={(e) => e.target.value && onDateChange(e.target.value)} />
-        <button className="rounded border px-2 py-1" disabled={date >= max}
+        <button className="min-h-10 rounded-full border bg-card px-3 text-sm font-medium shadow-xs disabled:opacity-40" disabled={date >= max}
           onClick={() => onDateChange(addDaysISO(date, 1))}>পরের দিন →</button>
-        <button className="rounded border px-2 py-1" disabled={locked}
+        <button className="min-h-10 rounded-full border bg-card px-3 text-sm font-medium shadow-xs disabled:opacity-40" disabled={locked}
           onClick={() => setRows(Object.fromEntries(members.map((m) => [m.id,
             { breakfast: 0.5, lunch: 1, dinner: 1, guestMeals: rows[m.id]?.guestMeals ?? 0 }])) )}>
           সবাইকে ডিফল্ট (০.৫ / ১ / ১)
         </button>
-        <button className="rounded border px-2 py-1" disabled={locked}
+        <button className="min-h-10 rounded-full border bg-card px-3 text-sm font-medium shadow-xs disabled:opacity-40" disabled={locked}
           onClick={() => setRows(Object.fromEntries(members.map((m) => [m.id, { ...ZERO }])) )}>
           সব ০ করুন
         </button>
@@ -244,7 +248,7 @@ function MatrixTab({ date, monthKey, members, entries, locked, saving, onDateCha
 
       <div className="space-y-2">
         {members.map((m) => (
-          <div key={m.id} className="rounded-md border bg-card px-3 py-2">
+          <div key={m.id} className="rounded-2xl border bg-card p-4 shadow-xs">
             <div className="mb-1 flex items-center justify-between">
               <span className="font-medium">{m.displayName}</span>
               <span className="text-sm tabular-nums">মোট: {fmt(rowTotal(rows[m.id] ?? ZERO))}</span>
@@ -256,10 +260,10 @@ function MatrixTab({ date, monthKey, members, entries, locked, saving, onDateCha
         {members.length === 0 && <p className="text-muted-foreground">কোনো সক্রিয় সদস্য নেই।</p>}
       </div>
 
-      <div className="fixed inset-x-0 bottom-16 z-40 border-t bg-background px-4 py-3 md:bottom-0">
+      <div className="fixed inset-x-3 bottom-20 z-40 rounded-2xl border bg-card/95 px-4 py-3 shadow-lg backdrop-blur md:inset-x-0 md:bottom-4 md:mx-auto md:max-w-3xl">
         <div className="mx-auto flex max-w-3xl items-center justify-between">
           <span className="tabular-nums">দিনের মোট মিল: <strong>{fmt(dailyTotal)}</strong></span>
-          <button className="rounded bg-primary px-4 py-2 text-primary-foreground disabled:opacity-40"
+          <button className="min-h-11 rounded-full bg-emerald-600 px-5 font-semibold text-white shadow-xs disabled:opacity-40"
             disabled={locked || saving || members.length === 0}
             onClick={() => onSave(members.map((m) => ({ memberId: m.id, ...(rows[m.id] ?? ZERO) })))}>
             মিল Save করুন
@@ -303,7 +307,7 @@ function SelfTab({ cutoffHour, myRole, locked, myEntries, saving, onSave }: {
           onClick={() => setDate(tomorrow)}>আগামীকাল ({toBnDigits(tomorrow)})</button>
         <button className={`rounded px-3 py-1 ${date === dayAfter ? "bg-primary text-primary-foreground" : "border"}`}
           onClick={() => setDate(dayAfter)}>পরশু ({toBnDigits(dayAfter)})</button>
-        <input type="date" className="rounded border bg-background px-2 py-1" value={date}
+        <input type="date" className="min-h-10 rounded-full border bg-card px-3 text-sm shadow-xs" value={date}
           onChange={(e) => e.target.value && setDate(e.target.value)} />
       </div>
       <div className="rounded-md border bg-card px-3 py-3">
@@ -313,7 +317,7 @@ function SelfTab({ cutoffHour, myRole, locked, myEntries, saving, onSave }: {
       </div>
       {!check.allowed && <p className="text-sm text-destructive">{check.reason}</p>}
       {locked && <p className="text-sm text-destructive">এই মাসের হিসাব লক করা আছে।</p>}
-      <button className="rounded bg-primary px-4 py-2 text-primary-foreground disabled:opacity-40"
+      <button className="min-h-11 rounded-full bg-emerald-600 px-5 font-semibold text-white shadow-xs disabled:opacity-40"
         disabled={disabled || saving}
         onClick={() => onSave({ date, ...counts })}>
         আমার মিল Save করুন
@@ -346,7 +350,7 @@ function LogTab({ data }: { data: MealsResponse }) {
 
   return (
     <div className="space-y-3">
-      <input className="rounded border bg-background px-2 py-1" placeholder="নাম বা তারিখ খুঁজুন…"
+      <input className="min-h-10 rounded-full border bg-card px-3 text-sm shadow-xs" placeholder="নাম বা তারিখ খুঁজুন…"
         value={search} onChange={(e) => setSearch(e.target.value)} />
       <div className="flex flex-wrap gap-2">
         {data.members.map((m) => (
