@@ -1,33 +1,35 @@
 "use client";
 
 import { useRouter } from "next/navigation";
+import { useEffect } from "react";
 import { useAuth } from "@/components/providers/AppProviders";
+import { useMess } from "@/components/providers/MessProvider";
+import { formatMonthLabelBn } from "@/lib/date";
 
 export default function DashboardPage() {
-  const { user, isLoading, logout } = useAuth();
   const router = useRouter();
+  const { user } = useAuth();
+  const { messes, activeMess, selectedMonth, isLoading } = useMess();
 
-  if (isLoading) {
-    return <main className="flex min-h-screen items-center justify-center">লোড হচ্ছে…</main>;
-  }
+  useEffect(() => {
+    if (!isLoading && messes.length === 0) router.replace("/onboarding");
+  }, [isLoading, messes.length, router]);
+
+  if (isLoading) return <p>লোড হচ্ছে…</p>;
+  if (messes.length === 0) return <p>অনবোর্ডিংয়ে নেওয়া হচ্ছে…</p>;
 
   return (
-    <main className="mx-auto flex min-h-screen w-full max-w-2xl flex-col items-start gap-4 px-5 py-10">
-      <h1 className="text-2xl font-bold">
-        স্বাগতম{user?.name ? `, ${user.name}` : ""}
-      </h1>
-      {user?.email && <p className="text-muted-foreground">{user.email}</p>}
-      <button
-        type="button"
-        onClick={async () => {
-          await logout();
-          router.replace("/login");
-          router.refresh();
-        }}
-        className="rounded-md bg-primary px-4 py-2.5 font-semibold text-primary-foreground"
-      >
-        লগআউট
-      </button>
-    </main>
+    <div>
+      <h1 className="text-2xl font-bold">স্বাগতম{user?.name ? `, ${user.name}` : ""}</h1>
+      <p className="mt-1 text-sm text-muted-foreground">
+        {activeMess?.name} · {formatMonthLabelBn(selectedMonth)} · সদস্য {activeMess?.activeMemberCount ?? "—"} জন
+      </p>
+      {activeMess?.inviteCode && (
+        <p className="mt-4 rounded-md border bg-card px-4 py-3 text-sm">
+          ইনভাইট কোড: <span className="font-mono font-bold">{activeMess.inviteCode}</span>
+          <span className="text-muted-foreground"> — সদস্যদের এই কোড দিয়ে যোগ দিতে বলুন।</span>
+        </p>
+      )}
+    </div>
   );
 }

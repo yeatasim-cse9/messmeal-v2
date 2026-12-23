@@ -1,0 +1,38 @@
+/** Bangladesh-anchored date helpers (Asia/Dhaka, UTC+6, no DST). */
+const DHAKA = "Asia/Dhaka";
+
+function dhakaParts(date: Date): { year: string; month: string; day: string } {
+  const parts = new Intl.DateTimeFormat("en-CA", {
+    timeZone: DHAKA, year: "numeric", month: "2-digit", day: "2-digit",
+  }).formatToParts(date);
+  const get = (t: string) => parts.find((p) => p.type === t)?.value ?? "";
+  return { year: get("year"), month: get("month"), day: get("day") };
+}
+
+export function getDhakaTodayISO(now: Date = new Date()): string {
+  const { year, month, day } = dhakaParts(now);
+  return `${year}-${month}-${day}`;
+}
+
+export function getDhakaMonthKey(now: Date = new Date()): string {
+  const { year, month } = dhakaParts(now);
+  return `${year}-${month}`;
+}
+
+export function getPrevMonthKey(monthKey: string): string {
+  const [y = 0, m = 1] = monthKey.split("-").map(Number);
+  const prev = new Date(Date.UTC(y, m - 2, 1));
+  return `${prev.getUTCFullYear()}-${String(prev.getUTCMonth() + 1).padStart(2, "0")}`;
+}
+
+const MONTHS_BN = ["জানুয়ারি","ফেব্রুয়ারি","মার্চ","এপ্রিল","মে","জুন","জুলাই","আগস্ট","সেপ্টেম্বর","অক্টোবর","নভেম্বর","ডিসেম্বর"];
+const BN_DIGITS = "০১২৩৪৫৬৭৮৯";
+export function toBnDigits(value: string | number): string {
+  return String(value).replace(/\d/g, (d) => BN_DIGITS[Number(d)] ?? d);
+}
+
+export function formatMonthLabelBn(monthKey: string): string {
+  const [year = "", month = "1"] = monthKey.split("-");
+  const name = MONTHS_BN[Number(month) - 1] ?? month;
+  return `${name} ${toBnDigits(year)}`;
+}
