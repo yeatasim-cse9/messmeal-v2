@@ -45,3 +45,34 @@ export function serializeMembership(
 }
 
 export const canSeeInviteCode = (role: MessRole) => role === "manager" || role === "co_manager";
+
+import type { IBakiPayment } from "@/models/BakiPayment";
+import type { IExpense } from "@/models/Expense";
+
+export function serializeExpense(e: HydratedDocument<IExpense>) {
+  return {
+    id: String(e._id),
+    date: e.date,
+    desc: e.desc,
+    category: e.category,
+    source: e.source,
+    paidByMemberId: e.paidByMemberId ? String(e.paidByMemberId) : null,
+    amountPaisa: e.amountPaisa,
+    bakiPaidPaisa: e.bakiPaidPaisa,
+    bakiRemainingPaisa: e.source === "baki" ? e.amountPaisa - e.bakiPaidPaisa : 0,
+    createdBy: String(e.createdBy),
+  };
+}
+
+export function serializeBakiPayment(p: HydratedDocument<IBakiPayment>) {
+  return {
+    id: String(p._id),
+    expenseId: String(p.expenseId),
+    date: p.date,
+    paidFrom: p.paidFrom,
+    paidByMemberId: p.paidByMemberId ? String(p.paidByMemberId) : null,
+    amountPaisa: p.amountPaisa,
+    note: p.note ?? "",
+    createdBy: String(p.createdBy),
+  };
+}
