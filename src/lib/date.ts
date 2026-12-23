@@ -25,6 +25,12 @@ export function getPrevMonthKey(monthKey: string): string {
   return `${prev.getUTCFullYear()}-${String(prev.getUTCMonth() + 1).padStart(2, "0")}`;
 }
 
+export function getNextMonthKey(monthKey: string): string {
+  const [y = 0, m = 1] = monthKey.split("-").map(Number);
+  const next = new Date(Date.UTC(y, m, 1));
+  return `${next.getUTCFullYear()}-${String(next.getUTCMonth() + 1).padStart(2, "0")}`;
+}
+
 const MONTHS_BN = ["জানুয়ারি","ফেব্রুয়ারি","মার্চ","এপ্রিল","মে","জুন","জুলাই","আগস্ট","সেপ্টেম্বর","অক্টোবর","নভেম্বর","ডিসেম্বর"];
 const BN_DIGITS = "০১২৩৪৫৬৭৮৯";
 export function toBnDigits(value: string | number): string {

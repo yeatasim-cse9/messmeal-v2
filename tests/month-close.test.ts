@@ -1,0 +1,83 @@
+import { describe, expect, it } from "vitest";
+import { getNextMonthKey } from "@/lib/date";
+import { AppError } from "@/lib/errors";
+import { reopenMonthSchema } from "@/lib/validators/month-close";
+import type { MemberLedgerRow } from "@/services/accounting";
+import {
+  assertCanCloseMonth,
+  buildCarryForwardBalances,
+} from "@/services/month-close";
+
+describe("getNextMonthKey", () => {
+  it("handles normal month", () => {
+    expect(getNextMonthKey("2026-11")).toBe("2026-12");
+    expect(getNextMonthKey("2026-01")).toBe("2026-02");
+  });
+  it("handles December -> January rollover", () => {
+    expect(getNextMonthKey("2026-12")).toBe("2027-01");
+  });
+});
+
+describe("assertCanCloseMonth", () => {
+  const clean = {
+    monthStatus: "open",
+    pendingDepositsPaisa: 0,
+    bakiDuePaisa: 0,
+    acknowledgeBaki: false,
+  };
+  it("blocks already-locked month", () => {
+    expect(() => assertCanCloseMonth({ ...clean, monthStatus: "locked" })).toThrowError(
+      expect.objectContaining({ code: "ALREADY_LOCKED", statusCode: 409 }),
+    );
+  });
+  it("blocks pending deposits", () => {
+    expect(() =>
+      assertCanCloseMonth({ ...clean, pendingDepositsPaisa: 50000 }),
+    ).toThrowError(expect.objectContaining({ code: "PENDING_DEPOSITS_EXIST" }));
+  });
+  it("blocks unacknowledged baki", () => {
+    expect(() => assertCanCloseMonth({ ...clean, bakiDuePaisa: 100000 })).toThrowError(
+      expect.objectContaining({ code: "UNPAID_BAKI_WARNING" }),
+    );
+  });
+  it("succeeds when clean or baki acknowledged", () => {
+    expect(() => assertCanCloseMonth(clean)).not.toThrow();
+    expect(() =>
+      assertCanCloseMonth({ ...clean, bakiDuePaisa: 100000, acknowledgeBaki: true }),
+    ).not.toThrow();
+  });
+  it("throws AppError instances", () => {
+    try {
+      assertCanCloseMonth({ ...clean, monthStatus: "locked" });
+      expect.unreachable();
+    } catch (e) {
+      expect(e).toBeInstanceOf(AppError);
+    }
+  });
+});
+
+describe("buildCarryForwardBalances", () => {
+  it("keeps positive & negative, omits zero", () => {
+    const rows = [
+      { memberId: "a", balancePaisa: 50000 },
+      { memberId: "b", balancePaisa: -30000 },
+      { memberId: "c", balancePaisa: 0 },
+    ] as MemberLedgerRow[];
+    expect(buildCarryForwardBalances(rows)).toEqual([
+      { memberId: "a", amountPaisa: 50000 },
+      { memberId: "b", amountPaisa: -30000 },
+    ]);
+  });
+});
+
+describe("reopenMonthSchema", () => {
+  it("rejects reasons shorter than 5 chars", () => {
+    expect(reopenMonthSchema.safeParse({ reason: "ভুল" }).success).toBe(false);
+    expect(reopenMonthSchema.safeParse({ reason: "  ab  " }).success).toBe(false);
+  });
+  it("accepts valid reasons", () => {
+    expect(
+      reopenMonthSchema.safeParse({ reason: "একটি বাজার এন্ট্রি বাদ পড়েছিল" }).success,
+    ).toBe(true);
+  });
+});

@@ -1,4 +1,5 @@
 import "server-only";
+import type { ClientSession } from "mongoose";
 import { connectDB } from "@/lib/db";
 import { BakiPayment } from "@/models/BakiPayment";
 import { Bill } from "@/models/Bill";
@@ -35,12 +36,13 @@ export interface MonthSummary {
 export async function getMonthSummary(
   messId: string,
   monthKey: string,
+  session?: ClientSession,
 ): Promise<MonthSummary> {
   await connectDB();
 
   const [month, memberships] = await Promise.all([
-    Month.findOne({ messId, monthKey }).lean(),
-    MessMembership.find({ messId }).select("_id displayName status").lean(),
+    Month.findOne({ messId, monthKey }).session(session ?? null).lean(),
+    MessMembership.find({ messId }).select("_id displayName status").session(session ?? null).lean(),
   ]);
 
   const memberNames: Record<string, string> = {};
@@ -55,11 +57,11 @@ export async function getMonthSummary(
   if (month) {
     const monthId = month._id;
     const [meals, expenses, bakiPayments, bills, deposits] = await Promise.all([
-      MealEntry.find({ messId, monthId }).lean(),
-      Expense.find({ messId, monthId, isDeleted: false }).lean(),
-      BakiPayment.find({ messId, monthId, isDeleted: false }).lean(),
-      Bill.find({ messId, monthId, isDeleted: false }).lean(),
-      Deposit.find({ messId, monthId, isDeleted: false }).lean(),
+      MealEntry.find({ messId, monthId }).session(session ?? null).lean(),
+      Expense.find({ messId, monthId, isDeleted: false }).session(session ?? null).lean(),
+      BakiPayment.find({ messId, monthId, isDeleted: false }).session(session ?? null).lean(),
+      Bill.find({ messId, monthId, isDeleted: false }).session(session ?? null).lean(),
+      Deposit.find({ messId, monthId, isDeleted: false }).session(session ?? null).lean(),
     ]);
 
     input = {

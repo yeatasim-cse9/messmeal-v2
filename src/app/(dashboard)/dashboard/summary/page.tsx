@@ -1,9 +1,10 @@
 "use client";
 
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import Link from "next/link";
 import { useState } from "react";
 import { useMess } from "@/components/providers/MessProvider";
-import { formatMonthLabelBn } from "@/lib/date";
+import { formatMonthLabelBn, getNextMonthKey } from "@/lib/date";
 import { formatBDT } from "@/lib/money";
 import { buildSettlementShareText } from "@/lib/summary-format";
 import { cn } from "@/lib/utils";
@@ -29,9 +30,81 @@ const card =
 type Mode = "fund" | "p2p";
 
 export default function SummaryPage() {
-  const { activeMess, activeMessId, selectedMonth } = useMess();
+  const { activeMess, activeMessId, selectedMonth, setSelectedMonth } = useMess();
+  const queryClient = useQueryClient();
   const [mode, setMode] = useState<Mode>("fund");
   const [toast, setToast] = useState<string | null>(null);
+  const [closeOpen, setCloseOpen] = useState(false);
+  const [reopenOpen, setReopenOpen] = useState(false);
+  const [carryForward, setCarryForward] = useState(true);
+  const [ackBaki, setAckBaki] = useState(false);
+  const [reopenReason, setReopenReason] = useState("");
+  const [nextMonthJump, setNextMonthJump] = useState<string | null>(null);
+
+  const showToast = (msg: string) => {
+    setToast(msg);
+    setTimeout(() => setToast(null), 2800);
+  };
+
+  const invalidateAll = () =>
+    queryClient.invalidateQueries({ queryKey: ["summary"] });
+
+  const closeMutation = useMutation({
+    mutationFn: async () => {
+      const res = await fetch(
+        `/api/messes/${activeMessId}/months/${selectedMonth}/close`,
+        {
+          method: "POST",
+          credentials: "same-origin",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ carryForward, acknowledgeBaki: ackBaki }),
+        },
+      );
+      const data = (await res.json().catch(() => ({}))) as {
+        nextMonthKey?: string | null;
+        error?: { message?: string };
+      };
+      if (!res.ok) throw new Error(data.error?.message ?? "মাস ক্লোজ হয়নি");
+      return data;
+    },
+    onSuccess: async (data) => {
+      setCloseOpen(false);
+      await invalidateAll();
+      setNextMonthJump(data.nextMonthKey ?? null);
+      showToast(
+        data.nextMonthKey
+          ? `মাস ক্লোজ হয়েছে — ব্যালেন্স ${formatMonthLabelBn(data.nextMonthKey)} মাসে নেওয়া হয়েছে`
+          : "মাস ক্লোজ ও লক হয়েছে",
+      );
+    },
+    onError: (e: Error) => showToast(e.message),
+  });
+
+  const reopenMutation = useMutation({
+    mutationFn: async () => {
+      const res = await fetch(
+        `/api/messes/${activeMessId}/months/${selectedMonth}/reopen`,
+        {
+          method: "POST",
+          credentials: "same-origin",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ reason: reopenReason }),
+        },
+      );
+      const data = (await res.json().catch(() => ({}))) as {
+        error?: { message?: string };
+      };
+      if (!res.ok) throw new Error(data.error?.message ?? "মাস আনলক হয়নি");
+      return data;
+    },
+    onSuccess: async () => {
+      setReopenOpen(false);
+      setReopenReason("");
+      await invalidateAll();
+      showToast("মাস আনলক হয়েছে — কারণ Audit Log-এ রেকর্ড হয়েছে");
+    },
+    onError: (e: Error) => showToast(e.message),
+  });
 
   const { data, isLoading, isError, error } = useQuery({
     queryKey: ["summary", activeMessId, selectedMonth],
@@ -64,11 +137,6 @@ export default function SummaryPage() {
     }),
     { opening: 0, meals: 0, food: 0, utility: 0, other: 0, credit: 0, balance: 0 },
   );
-
-  const showToast = (msg: string) => {
-    setToast(msg);
-    setTimeout(() => setToast(null), 2800);
-  };
 
   const copyShareText = async () => {
     const text = buildSettlementShareText({
@@ -139,8 +207,20 @@ export default function SummaryPage() {
       </div>
 
       {toast && (
-        <p className="rounded-md border bg-accent px-4 py-2.5 text-sm font-medium text-accent-foreground print:hidden">
+        <p className="flex flex-wrap items-center gap-3 rounded-md border bg-accent px-4 py-2.5 text-sm font-medium text-accent-foreground print:hidden">
           {toast}
+          {nextMonthJump && (
+            <button
+              type="button"
+              onClick={() => {
+                setSelectedMonth(nextMonthJump);
+                setNextMonthJump(null);
+              }}
+              className="rounded-md bg-primary px-3 py-1 text-xs font-semibold text-primary-foreground"
+            >
+              {formatMonthLabelBn(nextMonthJump)} মাসে যান
+            </button>
+          )}
         </p>
       )}
 
@@ -360,6 +440,218 @@ export default function SummaryPage() {
           গ্রুপে শেয়ার টেক্সট কপি করুন
         </button>
       </section>
+
+      {/* Month close / reopen */}
+      <section className={`${card} print:hidden`}>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 className="font-semibold">মাস ক্লোজ ও Carry-Forward</h2>
+          <span
+            className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${
+              month.status === "locked"
+                ? "bg-amber-500/15 text-amber-700 dark:text-amber-400"
+                : "bg-emerald-500/15 text-emerald-700 dark:text-emerald-400"
+            }`}
+          >
+            {month.status === "locked" ? "লক করা মাস" : "খোলা মাস"}
+          </span>
+        </div>
+        {month.status === "locked" ? (
+          <>
+            <p className="mt-2 text-sm text-muted-foreground">
+              এই মাসের হিসাব লক করা আছে — কোনো এন্ট্রি বদলানো যাবে না।
+            </p>
+            {activeMess?.role === "manager" && (
+              <button
+                type="button"
+                onClick={() => setReopenOpen(true)}
+                className="mt-3 rounded-md border px-4 py-2 text-sm font-semibold hover:bg-accent"
+              >
+                মাস আনলক করুন
+              </button>
+            )}
+          </>
+        ) : activeMess?.role === "manager" ? (
+          <>
+            <p className="mt-2 text-sm text-muted-foreground">
+              মাস শেষে হিসাব লক করে সদস্যদের ব্যালেন্স পরবর্তী মাসে Opening
+              Balance হিসেবে নেওয়া যায়।
+            </p>
+            <button
+              type="button"
+              onClick={() => setCloseOpen(true)}
+              className="mt-3 rounded-md bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground hover:opacity-90"
+            >
+              মাস ক্লোজ ও লক করুন
+            </button>
+          </>
+        ) : (
+          <p className="mt-2 text-sm text-muted-foreground">
+            মাস ক্লোজ করা শুধু ম্যানেজারের কাজ।
+          </p>
+        )}
+      </section>
+
+      {closeOpen && (
+        <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/50 p-3 sm:items-center print:hidden">
+          <div className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-xl border bg-card p-5 text-card-foreground shadow-lg">
+            <h2 className="text-lg font-bold">
+              {monthLabel} মাস ক্লোজ করবেন?
+            </h2>
+            <dl className="mt-3 grid grid-cols-3 gap-2 text-center text-sm">
+              <div className="rounded-lg border p-2">
+                <dt className="text-muted-foreground">Meal Rate</dt>
+                <dd className="font-bold">
+                  {formatBDT(Math.round(ledger.mealRatePaisa), { decimals: 2 })}
+                </dd>
+              </div>
+              <div className="rounded-lg border p-2">
+                <dt className="text-muted-foreground">হাতে নগদ</dt>
+                <dd className="font-bold">{formatBDT(ledger.cashInHandPaisa)}</dd>
+              </div>
+              <div className="rounded-lg border p-2">
+                <dt className="text-muted-foreground">দোকানে বাকি</dt>
+                <dd className="font-bold">{formatBDT(ledger.bakiDuePaisa)}</dd>
+              </div>
+            </dl>
+
+            {ledger.pendingDepositsPaisa > 0 && (
+              <p className="mt-3 rounded-md border border-rose-500/40 bg-rose-500/10 px-3 py-2 text-sm">
+                পেন্ডিং জমা আছে ({formatBDT(ledger.pendingDepositsPaisa)}) —{" "}
+                <Link href="/dashboard/deposits" className="font-semibold underline">
+                  আগে Verify বা Reject করুন
+                </Link>
+                ।
+              </p>
+            )}
+
+            {ledger.bakiDuePaisa > 0 && (
+              <label className="mt-3 flex items-start gap-2 text-sm">
+                <input
+                  type="checkbox"
+                  checked={ackBaki}
+                  onChange={(e) => setAckBaki(e.target.checked)}
+                  className="mt-0.5"
+                />
+                আমি জানি দোকানে বাকি আছে, তবুও মাস ক্লোজ করতে চাই
+              </label>
+            )}
+
+            <label className="mt-3 flex items-start gap-2 text-sm">
+              <input
+                type="checkbox"
+                checked={carryForward}
+                onChange={(e) => setCarryForward(e.target.checked)}
+                className="mt-0.5"
+              />
+              সদস্যদের বাকি/পাওনা ব্যালেন্স পরবর্তী মাসে (
+              {formatMonthLabelBn(getNextMonthKey(selectedMonth))}) Opening
+              Balance হিসেবে নিন
+            </label>
+
+            {carryForward && (
+              <ul className="mt-2 space-y-1 rounded-lg border p-3 text-sm">
+                {ledger.members.filter((m) => m.balancePaisa !== 0).length ===
+                0 ? (
+                  <li className="text-muted-foreground">
+                    কারো ব্যালেন্স বহন করার নেই।
+                  </li>
+                ) : (
+                  ledger.members
+                    .filter((m) => m.balancePaisa !== 0)
+                    .map((m) => (
+                      <li
+                        key={m.memberId}
+                        className="flex items-center justify-between"
+                      >
+                        <span>{m.displayName ?? "সদস্য"}</span>
+                        <span
+                          className={`font-bold ${
+                            m.balancePaisa > 0
+                              ? "text-emerald-600 dark:text-emerald-400"
+                              : "text-rose-600 dark:text-rose-400"
+                          }`}
+                        >
+                          {m.balancePaisa > 0 ? "+" : "−"}
+                          {formatBDT(Math.abs(m.balancePaisa))}
+                        </span>
+                      </li>
+                    ))
+                )}
+              </ul>
+            )}
+
+            <div className="mt-4 flex flex-wrap justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setCloseOpen(false)}
+                className="rounded-md border px-4 py-2 text-sm font-semibold hover:bg-accent"
+              >
+                বাতিল
+              </button>
+              {carryForward && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setCloseOpen(false);
+                    setSelectedMonth(getNextMonthKey(selectedMonth));
+                  }}
+                  className="rounded-md border px-4 py-2 text-sm font-semibold hover:bg-accent"
+                >
+                  পরবর্তী মাস দেখুন
+                </button>
+              )}
+              <button
+                type="button"
+                disabled={
+                  closeMutation.isPending ||
+                  ledger.pendingDepositsPaisa > 0 ||
+                  (ledger.bakiDuePaisa > 0 && !ackBaki)
+                }
+                onClick={() => closeMutation.mutate()}
+                className="rounded-md bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                {closeMutation.isPending ? "ক্লোজ হচ্ছে…" : "মাস ক্লোজ ও লক করুন"}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {reopenOpen && (
+        <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/50 p-3 sm:items-center print:hidden">
+          <div className="w-full max-w-lg rounded-xl border bg-card p-5 text-card-foreground shadow-lg">
+            <h2 className="text-lg font-bold">{monthLabel} মাস আনলক করবেন?</h2>
+            <p className="mt-2 text-sm text-muted-foreground">
+              কারণটি স্থায়ীভাবে Audit Log-এ রেকর্ড হবে, সব সদস্য দেখতে পারবেন।
+            </p>
+            <textarea
+              value={reopenReason}
+              onChange={(e) => setReopenReason(e.target.value)}
+              rows={3}
+              maxLength={200}
+              placeholder="আনলক করার কারণ লিখুন (কমপক্ষে ৫ অক্ষর)"
+              className="mt-3 w-full rounded-md border bg-background px-3 py-2 text-sm"
+            />
+            <div className="mt-4 flex justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setReopenOpen(false)}
+                className="rounded-md border px-4 py-2 text-sm font-semibold hover:bg-accent"
+              >
+                বাতিল
+              </button>
+              <button
+                type="button"
+                disabled={reopenMutation.isPending || reopenReason.trim().length < 5}
+                onClick={() => reopenMutation.mutate()}
+                className="rounded-md bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                {reopenMutation.isPending ? "আনলক হচ্ছে…" : "মাস আনলক করুন"}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Formula transparency */}
       <section className={card}>
