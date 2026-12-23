@@ -50,6 +50,7 @@ const META: Record<string, AuditMeta> = {
   DEPOSIT_DELETED: { labelBn: "জমা মুছে ফেলা হয়েছে", category: "deposit", tone: "danger" },
   MONTH_CLOSED: { labelBn: "মাস ক্লোজ ও লক করা হয়েছে", category: "month", tone: "warning" },
   MONTH_REOPENED: { labelBn: "মাস আনলক করা হয়েছে", category: "month", tone: "danger" },
+  LEGACY_V2_IMPORTED: { labelBn: "পুরোনো backup ইম্পোর্ট করা হয়েছে", category: "mess", tone: "positive" },
 };
 
 export function getAuditMeta(action: string): AuditMeta {
