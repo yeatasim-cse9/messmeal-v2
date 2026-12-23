@@ -76,3 +76,32 @@ export function serializeBakiPayment(p: HydratedDocument<IBakiPayment>) {
     createdBy: String(p.createdBy),
   };
 }
+
+import type { IBill } from "@/models/Bill";
+import type { IDeposit } from "@/models/Deposit";
+
+export function serializeBill(b: HydratedDocument<IBill>) {
+  return {
+    id: String(b._id),
+    date: b.date,
+    name: b.name,
+    amountPaisa: b.amountPaisa,
+    paidByMemberId: b.paidByMemberId ? String(b.paidByMemberId) : null,
+    splitAmongMemberIds: (b.splitAmongMemberIds ?? []).map(String),
+    createdBy: String(b.createdBy),
+  };
+}
+
+export function serializeDeposit(d: HydratedDocument<IDeposit>) {
+  return {
+    id: String(d._id),
+    date: d.date,
+    memberId: String(d.memberId),
+    amountPaisa: d.amountPaisa,
+    method: d.method,
+    trxId: d.trxId ?? "",
+    status: d.status,
+    verifiedBy: d.verifiedBy ? String(d.verifiedBy) : null,
+    createdBy: String(d.createdBy),
+  };
+}
