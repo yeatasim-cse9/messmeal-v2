@@ -5,7 +5,8 @@ import { writeAuditLog } from "@/lib/audit";
 import { withMongoTransaction } from "@/lib/db";
 import { AppError, handleApiError } from "@/lib/errors";
 import { serializeSubscription } from "@/lib/mess-serialize";
-import { PRO_PRICING, computeProValidUntil, type BillingCycle } from "@/lib/plans";
+import { computeProValidUntil, type BillingCycle } from "@/lib/plans";
+import { getPlatformConfig } from "@/lib/platform-config";
 import { adminPaymentDecisionSchema } from "@/lib/validators/billing";
 import { Mess } from "@/models/Mess";
 import { Subscription } from "@/models/Subscription";
@@ -20,6 +21,7 @@ export async function POST(req: Request, ctx: Ctx) {
       throw new AppError(400, "INVALID_ID", "রিকোয়েস্টের আইডি সঠিক নয়");
     }
     const body = adminPaymentDecisionSchema.parse(await req.json());
+    const cfg = await getPlatformConfig();
 
     const subscription = await withMongoTransaction(async (session) => {
       const doc = await Subscription.findById(subscriptionId).session(session);
@@ -39,9 +41,19 @@ export async function POST(req: Request, ctx: Ctx) {
         if (!mess) throw new AppError(404, "MESS_NOT_FOUND", "মেস পাওয়া যায়নি");
         const cycle: BillingCycle =
           raw.billingCycle === "yearly" ? "yearly" : "monthly";
+        // Honour the duration quoted at request time (stored in
+        // rawPayload); older requests without it use the current config.
+        const storedDays = raw.durationDays;
+        const durationDays =
+          typeof storedDays === "number" &&
+          Number.isInteger(storedDays) &&
+          storedDays >= 1 &&
+          storedDays <= 3650
+            ? storedDays
+            : cfg[cycle].durationDays;
         const validUntil = computeProValidUntil(
           mess.planExpiresAt ?? null,
-          PRO_PRICING[cycle].durationDays,
+          durationDays,
           now,
         );
         doc.status = "active";
@@ -61,6 +73,7 @@ export async function POST(req: Request, ctx: Ctx) {
             entityId: doc._id,
             after: {
               billingCycle: cycle,
+              durationDays,
               amountPaisa: doc.amountPaisa,
               validUntil: validUntil.toISOString(),
             },

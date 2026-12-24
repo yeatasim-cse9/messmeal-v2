@@ -4,6 +4,7 @@ import { withMongoTransaction } from "@/lib/db";
 import { AppError, handleApiError } from "@/lib/errors";
 import { takaToPaisa } from "@/lib/money";
 import { assertCanAddMember } from "@/lib/plans";
+import { getPlatformConfig } from "@/lib/platform-config";
 import { generateCode, getOrCreateMonth, requireMessAccess } from "@/lib/rbac";
 import {
   legacyV2BackupSchema,
@@ -79,12 +80,14 @@ export async function POST(req: Request, ctx: Ctx) {
       return NextResponse.json({ dryRun: true, preview });
     }
 
+    const cfg = await getPlatformConfig();
     const result = await withMongoTransaction(async (session) => {
       // Plan limit against the resulting total active member count.
       if (preview.membersToAdd > 0) {
         assertCanAddMember(
           mess,
           existing.length + preview.membersToAdd - 1,
+          cfg.freeMaxActiveMembers,
         );
       }
 

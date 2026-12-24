@@ -62,6 +62,24 @@ function RoleSegmented({ value, onChange, idPrefix }: {
   );
 }
 
+/** WhatsApp deep link for an unclaimed member's claim link. BD numbers are
+ *  normalised to international form (01… -> 8801…); without a usable number
+ *  the generic share link lets the sender pick the contact. */
+function whatsappClaimUrl(
+  m: PublicMembership,
+  origin: string,
+  messName: string | undefined,
+): string {
+  const joinUrl = `${origin}/join/${m.claimCode}`;
+  const message =
+    `আসসালামু আলাইকুম ${m.displayName}, আপনাকে ${messName ? `“${messName}” ` : ""}` +
+    `মেসে Messmeal-এ যোগ করা হয়েছে। এই লিংকে গিয়ে লগইন করে যোগ দিন: ${joinUrl}`;
+  const digits = (m.phone ?? "").replace(/\D/g, "");
+  const international = digits.startsWith("01") ? `88${digits}` : digits;
+  const target = /^8801[3-9]\d{8}$/.test(international) ? international : "";
+  return `https://wa.me/${target}?text=${encodeURIComponent(message)}`;
+}
+
 export default function MembersPage() {
   const { activeMess, activeMessId } = useMess();
   const queryClient = useQueryClient();
@@ -164,10 +182,17 @@ export default function MembersPage() {
   const actions = (m: PublicMembership) => (
     <div className="flex flex-wrap gap-1.5">
       {privileged && m.claimStatus === "unclaimed" && m.claimCode && (
-        <button type="button" className={actionCls}
-          onClick={() => void copy(`${origin}/join/${m.claimCode}`, "ক্লেইম লিংক কপি হয়েছে")}>
-          <Link2 aria-hidden className="size-3.5" /> ক্লেইম লিংক কপি
-        </button>
+        <>
+          <button type="button" className={actionCls}
+            onClick={() => void copy(`${origin}/join/${m.claimCode}`, "ক্লেইম লিংক কপি হয়েছে")}>
+            <Link2 aria-hidden className="size-3.5" /> ক্লেইম লিংক কপি
+          </button>
+          <a
+            href={whatsappClaimUrl(m, origin, activeMess?.name)}
+            target="_blank" rel="noreferrer" className={actionCls}>
+            <MessageCircle aria-hidden className="size-3.5" /> WhatsApp-এ পাঠান
+          </a>
+        </>
       )}
       {privileged && tab === "active" && (
         <button type="button" className={actionCls} onClick={() => setEditing(m)}>

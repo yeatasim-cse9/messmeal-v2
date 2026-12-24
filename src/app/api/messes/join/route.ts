@@ -7,6 +7,7 @@ import { withMongoTransaction } from "@/lib/db";
 import { AppError, handleApiError } from "@/lib/errors";
 import { canSeeInviteCode, serializeMembership, serializeMess } from "@/lib/mess-serialize";
 import { assertCanAddMember } from "@/lib/plans";
+import { getPlatformConfig } from "@/lib/platform-config";
 import { Mess } from "@/models/Mess";
 import { MessMembership } from "@/models/MessMembership";
 import { Month } from "@/models/Month";
@@ -26,6 +27,7 @@ export async function POST(req: Request) {
     const code = body.code.toUpperCase();
     const mode = body.mode ?? "auto";
 
+    const cfg = await getPlatformConfig();
     const result = await withMongoTransaction(async (session) => {
       // 1) Claim code for a pre-added member.
       if (mode !== "invite") {
@@ -72,7 +74,7 @@ export async function POST(req: Request) {
       const activeCount = await MessMembership.countDocuments({
         messId: mess._id, status: "active",
       }).session(session);
-      assertCanAddMember(mess, activeCount);
+      assertCanAddMember(mess, activeCount, cfg.freeMaxActiveMembers);
       const [membership] = await MessMembership.create(
         [{
           messId: mess._id, userId: user._id,

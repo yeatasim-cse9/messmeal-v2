@@ -3,7 +3,7 @@ import { writeAuditLog } from "@/lib/audit";
 import { withMongoTransaction } from "@/lib/db";
 import { AppError, handleApiError } from "@/lib/errors";
 import { serializeSubscription } from "@/lib/mess-serialize";
-import { PRO_PRICING } from "@/lib/plans";
+import { getPlatformConfig } from "@/lib/platform-config";
 import { requireMessAccess } from "@/lib/rbac";
 import { upgradeRequestSchema } from "@/lib/validators/billing";
 import { Subscription } from "@/models/Subscription";
@@ -19,7 +19,8 @@ export async function POST(req: Request, ctx: Ctx) {
     const { user, mess } = await requireMessAccess(messId, ["manager"], req);
     const body = upgradeRequestSchema.parse(await req.json());
     const trxId = body.trxId.toUpperCase();
-    const pricing = PRO_PRICING[body.billingCycle];
+    const cfg = await getPlatformConfig();
+    const pricing = cfg[body.billingCycle];
 
     const subscription = await withMongoTransaction(async (session) => {
       const pending = await Subscription.exists({
@@ -55,6 +56,7 @@ export async function POST(req: Request, ctx: Ctx) {
             validUntil: now,
             rawPayload: {
               billingCycle: body.billingCycle,
+              durationDays: pricing.durationDays,
               method: body.method,
               senderPhone: body.senderPhone,
               requestedByUserId: String(user._id),
@@ -75,6 +77,7 @@ export async function POST(req: Request, ctx: Ctx) {
           entityId: doc._id,
           after: {
             billingCycle: body.billingCycle,
+            durationDays: pricing.durationDays,
             method: body.method,
             amountPaisa: pricing.amountPaisa,
             trxId,

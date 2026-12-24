@@ -15,6 +15,8 @@
 - Task 21 (final UI milestone, this): minimalist borderless navbar +
   globals.css header-rule fix + audit/billing/settings/admin 10/10.
   ALL 19/19 routes Done.
+- Task 22: dynamic PlatformConfig plan/billing config (super-admin
+  editable, no redeploy) + join claim/invite preview + WhatsApp onboarding.
 - Backlog: rename product before selling (name taken), custom domain,
   hostel-owner B2B motion, first paying customers, owner login/first-mess
   real-world test, monitoring/backups review, Playwright logged-in flows.

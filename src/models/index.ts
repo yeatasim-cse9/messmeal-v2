@@ -9,3 +9,4 @@ export { Bill, type IBill } from "./Bill";
 export { Deposit, type IDeposit } from "./Deposit";
 export { AuditLog, type IAuditLog } from "./AuditLog";
 export { Subscription, type ISubscription } from "./Subscription";
+export { PlatformConfig, type IPlatformConfig } from "./PlatformConfig";

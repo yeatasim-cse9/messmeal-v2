@@ -1,3 +1,4 @@
+import { toBnDigits } from "./date";
 import { AppError } from "./errors";
 import type { SubscriptionPlan } from "@/types/domain";
 
@@ -21,13 +22,23 @@ export function effectivePlan(mess: PlanMess, now: Date = new Date()): Subscript
   return isProActive(mess, now) ? "pro" : "free";
 }
 
-export function assertCanAddMember(mess: PlanMess, currentActiveCount: number): void {
-  const limit = PLAN_LIMITS[effectivePlan(mess)].maxActiveMembers;
+export function assertCanAddMember(
+  mess: PlanMess,
+  currentActiveCount: number,
+  freeMaxActiveMembers: number = PLAN_LIMITS.free.maxActiveMembers,
+): void {
+  // Pro (while active) is unlimited; free uses the platform-configured
+  // limit, defaulting to the code default when none is passed.
+  if (isProActive(mess)) return;
+  const limit =
+    Number.isFinite(freeMaxActiveMembers) && freeMaxActiveMembers > 0
+      ? Math.floor(freeMaxActiveMembers)
+      : PLAN_LIMITS.free.maxActiveMembers;
   if (currentActiveCount >= limit) {
     throw new AppError(
       402,
       "PLAN_LIMIT_REACHED",
-      "ফ্রি প্ল্যানে সর্বোচ্চ ৫ জন সদস্য রাখা যায়। আরও সদস্যের জন্য প্রো প্ল্যান নিন।",
+      `ফ্রি প্ল্যানে সর্বোচ্চ ${toBnDigits(limit)} জন সদস্য রাখা যায়। আরও সদস্যের জন্য প্রো প্ল্যান নিন।`,
     );
   }
 }

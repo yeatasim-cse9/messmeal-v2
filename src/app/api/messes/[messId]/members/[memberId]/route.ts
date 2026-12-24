@@ -6,6 +6,7 @@ import { withMongoTransaction } from "@/lib/db";
 import { AppError, handleApiError } from "@/lib/errors";
 import { serializeMembership } from "@/lib/mess-serialize";
 import { assertCanAddMember } from "@/lib/plans";
+import { getPlatformConfig } from "@/lib/platform-config";
 import { generateCode, requireMessAccess } from "@/lib/rbac";
 import { updateMemberSchema } from "@/lib/validators/member";
 import { MessMembership } from "@/models/MessMembership";
@@ -41,6 +42,8 @@ export async function PATCH(req: Request, ctx: Ctx) {
       throw new AppError(403, "INSUFFICIENT_ROLE", "এই কাজের অনুমতি আপনার নেই");
     }
 
+    const cfg =
+      body.action === "reactivate" ? await getPlatformConfig() : null;
     const member = await withMongoTransaction(async (session) => {
       const target = await loadTarget(messId, memberId, session);
       const before = {
@@ -75,7 +78,7 @@ export async function PATCH(req: Request, ctx: Ctx) {
           { messId, status: "active" },
           { session },
         );
-        assertCanAddMember(mess, activeCount);
+        assertCanAddMember(mess, activeCount, cfg?.freeMaxActiveMembers);
         target.status = "active";
         target.leftAt = null;
         await target.save({ session });

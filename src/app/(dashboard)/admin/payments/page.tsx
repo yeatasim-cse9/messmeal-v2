@@ -12,7 +12,7 @@ import {
   XCircle,
 } from "lucide-react";
 import { ConfirmDialog, ToastBanner, useToast } from "@/components/ui/Feedback";
-import { AdminSkeleton } from "@/components/ui/Skeleton";
+import { AdminSkeleton, Skeleton } from "@/components/ui/Skeleton";
 import { toBnDigits } from "@/lib/date";
 import { formatBDT } from "@/lib/money";
 import { cn } from "@/lib/utils";
@@ -51,6 +51,300 @@ async function api<T>(url: string, init?: RequestInit): Promise<T> {
   }
   return data;
 }
+
+interface PlanConfig {
+  freeMaxActiveMembers: number;
+  monthly: { amountPaisa: number; durationDays: number; labelBn: string };
+  yearly: { amountPaisa: number; durationDays: number; labelBn: string };
+  bkashNumber: string;
+  nagadNumber: string;
+  paymentNoteBn: string;
+}
+
+/** GET/PATCH /api/admin/config — accept the config bare or wrapped in
+ *  `{ config }` so the form works with either envelope. */
+function normalizeConfig(data: unknown): PlanConfig {
+  const raw = (data as { config?: unknown })?.config ?? data;
+  return raw as PlanConfig;
+}
+
+const settingsInputCls =
+  "mt-1 block min-h-11 w-full min-w-0 max-w-full rounded-xl border bg-background px-3 text-sm outline-none focus:ring-2 focus:ring-ring";
+
+function normalizeBdPhone(value: string): string {
+  const digits = value.replace(/\D/g, "");
+  if (digits.startsWith("880")) return `0${digits.slice(3)}`;
+  return digits;
+}
+function bdPhoneError(value: string, label: string): string | null {
+  if (!value.trim()) return null; // empty = number not set (billing handles it)
+  return /^01[3-9]\d{8}$/.test(normalizeBdPhone(value))
+    ? null
+    : `সঠিক ১১ অঙ্কের ${label} নম্বর দিন (01 দিয়ে শুরু)`;
+}
+function intError(value: string, min: number, max: number, message: string): string | null {
+  const n = Number(value);
+  return value.trim() !== "" && Number.isInteger(n) && n >= min && n <= max
+    ? null
+    : message;
+}
+function takaError(value: string, label: string, max: number): string | null {
+  const n = Number(value);
+  return value.trim() !== "" && Number.isFinite(n) && n >= 1 && n <= max
+    ? null
+    : `${label} কমপক্ষে ১ টাকা হতে হবে`;
+}
+
+function SettingsField({
+  id, label, error, children, hint,
+}: {
+  id: string;
+  label: string;
+  error: string | null;
+  hint?: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <div className="min-w-0">
+      <label htmlFor={id} className="text-sm font-medium">{label}</label>
+      {children}
+      {hint && !error && <p className="mt-1 text-xs text-muted-foreground">{hint}</p>}
+      {error && (
+        <p id={`${id}-error`} className="mt-1 text-xs font-medium text-destructive">
+          {error}
+        </p>
+      )}
+    </div>
+  );
+}
+
+function PlanSettingsForm({
+  config, showToast,
+}: {
+  config: PlanConfig;
+  showToast: (message: string, tone?: "success" | "error") => void;
+}) {
+  const queryClient = useQueryClient();
+  // Initialised from the loaded config; the parent remounts this form (via
+  // key) only when a fresh config loads or a save succeeds, so typed values
+  // are never reset by a failed save or a background refetch of same data.
+  const [freeLimit, setFreeLimit] = useState(String(config.freeMaxActiveMembers));
+  const [monthlyTaka, setMonthlyTaka] = useState(String(config.monthly.amountPaisa / 100));
+  const [monthlyDays, setMonthlyDays] = useState(String(config.monthly.durationDays));
+  const [yearlyTaka, setYearlyTaka] = useState(String(config.yearly.amountPaisa / 100));
+  const [yearlyDays, setYearlyDays] = useState(String(config.yearly.durationDays));
+  const [bkashNumber, setBkashNumber] = useState(config.bkashNumber ?? "");
+  const [nagadNumber, setNagadNumber] = useState(config.nagadNumber ?? "");
+  const [paymentNoteBn, setPaymentNoteBn] = useState(config.paymentNoteBn ?? "");
+  const [touched, setTouched] = useState<Record<string, boolean>>({});
+  const [submitted, setSubmitted] = useState(false);
+  const mark = (key: string) => setTouched((t) => ({ ...t, [key]: true }));
+  const show = (key: string, error: string | null) =>
+    submitted || touched[key] ? error : null;
+
+  const errors = {
+    freeLimit: intError(freeLimit, 1, 100, "ফ্রি প্ল্যানে সক্রিয় সদস্যের সীমা ১ থেকে ১০০-এর মধ্যে পূর্ণ সংখ্যা দিন"),
+    monthlyTaka: takaError(monthlyTaka, "প্রো মাসিক মূল্য", 100000),
+    monthlyDays: intError(monthlyDays, 1, 366, "প্রো মাসিক মেয়াদ ১ থেকে ৩৬৬ দিনের মধ্যে পূর্ণ সংখ্যা দিন"),
+    yearlyTaka: takaError(yearlyTaka, "প্রো বার্ষিক মূল্য", 1000000),
+    yearlyDays: intError(yearlyDays, 1, 3650, "প্রো বার্ষিক মেয়াদ ১ থেকে ৩,৬৫০ দিনের মধ্যে পূর্ণ সংখ্যা দিন"),
+    bkashNumber: bdPhoneError(bkashNumber, "bKash"),
+    nagadNumber: bdPhoneError(nagadNumber, "Nagad"),
+    paymentNoteBn: paymentNoteBn.length > 500 ? "পেমেন্ট নির্দেশনা সর্বোচ্চ ৫০০ অক্ষরের হতে পারে" : null,
+  };
+  const hasError = Object.values(errors).some(Boolean);
+
+  const save = useMutation({
+    mutationFn: () =>
+      api<unknown>("/api/admin/config", {
+        method: "PATCH",
+        body: JSON.stringify({
+          freeMaxActiveMembers: Number(freeLimit),
+          proMonthlyTaka: Number(monthlyTaka),
+          proMonthlyDays: Number(monthlyDays),
+          proYearlyTaka: Number(yearlyTaka),
+          proYearlyDays: Number(yearlyDays),
+          bkashNumber: normalizeBdPhone(bkashNumber),
+          nagadNumber: normalizeBdPhone(nagadNumber),
+          paymentNoteBn: paymentNoteBn.trim(),
+        }),
+      }),
+    onSuccess: (data) => {
+      // Reset ONLY on success: adopt the saved config as the new form state.
+      const saved = normalizeConfig(data);
+      if (saved && typeof saved.freeMaxActiveMembers === "number") {
+        queryClient.setQueryData(["admin-config"], saved);
+      }
+      setSubmitted(false);
+      setTouched({});
+      showToast("প্ল্যান ও পেমেন্ট সেটিংস সংরক্ষিত হয়েছে");
+      void queryClient.invalidateQueries({ queryKey: ["admin-config"] });
+      void queryClient.invalidateQueries({ queryKey: ["billing"] });
+    },
+    onError: (e: Error) => showToast(e.message, "error"),
+  });
+
+  const numberField = (
+    key: keyof typeof errors, id: string, label: string, value: string,
+    setValue: (v: string) => void, inputMode: "numeric" | "decimal", hint?: string,
+  ) => (
+    <SettingsField id={id} label={label} error={show(key, errors[key])} hint={hint}>
+      <input
+        id={id} value={value} inputMode={inputMode} autoComplete="off"
+        onChange={(e) => setValue(e.target.value)} onBlur={() => mark(key)}
+        aria-invalid={!!show(key, errors[key])}
+        aria-describedby={show(key, errors[key]) ? `${id}-error` : undefined}
+        className={`${settingsInputCls} tabular-nums`}
+      />
+    </SettingsField>
+  );
+
+  return (
+    <form
+      noValidate
+      className="min-w-0 rounded-2xl border bg-card p-4 shadow-xs sm:p-5"
+      onSubmit={(e) => {
+        e.preventDefault();
+        setSubmitted(true);
+        if (hasError) return;
+        save.mutate();
+      }}
+    >
+      <h2 className="font-bold">প্ল্যান ও পেমেন্ট সেটিংস</h2>
+      <p className="mt-1 text-sm text-muted-foreground">
+        এখানে বদলালে বিলিং পেজে ফ্রি সীমা, প্রো মূল্য ও মেয়াদ, পেমেন্ট নম্বর
+        আর নির্দেশনা সঙ্গে সঙ্গে নতুন মান দেখাবে।
+      </p>
+
+      <div className="mt-4 grid min-w-0 gap-3 sm:grid-cols-2">
+        {numberField("freeLimit", "admin-free-limit", "ফ্রি প্ল্যানে সক্রিয় সদস্যের সীমা",
+          freeLimit, setFreeLimit, "numeric", "ফ্রি মেসে সর্বোচ্চ কতজন সক্রিয় সদস্য থাকতে পারবেন")}
+        <div className="hidden sm:block" aria-hidden />
+        {numberField("monthlyTaka", "admin-monthly-taka", "প্রো মাসিক মূল্য (টাকা)",
+          monthlyTaka, setMonthlyTaka, "decimal")}
+        {numberField("monthlyDays", "admin-monthly-days", "প্রো মাসিক মেয়াদ (দিন)",
+          monthlyDays, setMonthlyDays, "numeric")}
+        {numberField("yearlyTaka", "admin-yearly-taka", "প্রো বার্ষিক মূল্য (টাকা)",
+          yearlyTaka, setYearlyTaka, "decimal")}
+        {numberField("yearlyDays", "admin-yearly-days", "প্রো বার্ষিক মেয়াদ (দিন)",
+          yearlyDays, setYearlyDays, "numeric")}
+        <SettingsField id="admin-bkash-number" label="bKash নম্বর"
+          error={show("bkashNumber", errors.bkashNumber)}
+          hint="খালি রাখলে বিলিং পেজে এই মাধ্যমের নম্বর দেখাবে না">
+          <input
+            id="admin-bkash-number" value={bkashNumber} inputMode="tel" autoComplete="tel"
+            placeholder="01XXXXXXXXX"
+            onChange={(e) => setBkashNumber(e.target.value)}
+            onBlur={() => mark("bkashNumber")}
+            aria-invalid={!!show("bkashNumber", errors.bkashNumber)}
+            aria-describedby={show("bkashNumber", errors.bkashNumber) ? "admin-bkash-number-error" : undefined}
+            className={`${settingsInputCls} tabular-nums`}
+          />
+        </SettingsField>
+        <SettingsField id="admin-nagad-number" label="Nagad নম্বর"
+          error={show("nagadNumber", errors.nagadNumber)}
+          hint="খালি রাখলে বিলিং পেজে এই মাধ্যমের নম্বর দেখাবে না">
+          <input
+            id="admin-nagad-number" value={nagadNumber} inputMode="tel" autoComplete="tel"
+            placeholder="01XXXXXXXXX"
+            onChange={(e) => setNagadNumber(e.target.value)}
+            onBlur={() => mark("nagadNumber")}
+            aria-invalid={!!show("nagadNumber", errors.nagadNumber)}
+            aria-describedby={show("nagadNumber", errors.nagadNumber) ? "admin-nagad-number-error" : undefined}
+            className={`${settingsInputCls} tabular-nums`}
+          />
+        </SettingsField>
+        <div className="min-w-0 sm:col-span-2">
+          <SettingsField id="admin-payment-note" label="পেমেন্ট নির্দেশনা (ঐচ্ছিক)"
+            error={show("paymentNoteBn", errors.paymentNoteBn)}
+            hint="বিলিং পেজে পেমেন্টের আগে এই নির্দেশনা দেখা যাবে">
+            <textarea
+              id="admin-payment-note" value={paymentNoteBn} rows={3} maxLength={500}
+              placeholder="যেমন: পেমেন্টের সময় রেফারেন্সে মেসের নাম লিখুন"
+              onChange={(e) => setPaymentNoteBn(e.target.value)}
+              onBlur={() => mark("paymentNoteBn")}
+              aria-invalid={!!show("paymentNoteBn", errors.paymentNoteBn)}
+              aria-describedby={show("paymentNoteBn", errors.paymentNoteBn) ? "admin-payment-note-error" : undefined}
+              className="mt-1 block min-h-11 w-full min-w-0 max-w-full rounded-xl border bg-background px-3 py-2.5 text-sm outline-none focus:ring-2 focus:ring-ring"
+            />
+          </SettingsField>
+        </div>
+      </div>
+
+      <button
+        type="submit"
+        disabled={save.isPending}
+        className="mt-4 min-h-11 w-full rounded-full bg-emerald-600 px-5 font-semibold text-white shadow-xs disabled:opacity-50 sm:w-auto"
+      >
+        {save.isPending ? "সংরক্ষণ হচ্ছে…" : "সংরক্ষণ করুন"}
+      </button>
+    </form>
+  );
+}
+
+function PlanSettingsSection({
+  showToast,
+}: {
+  showToast: (message: string, tone?: "success" | "error") => void;
+}) {
+  const { data, isLoading, error, refetch } = useQuery({
+    queryKey: ["admin-config"],
+    queryFn: async () => normalizeConfig(await api<unknown>("/api/admin/config")),
+    retry: false,
+  });
+
+  if (isLoading || (!data && !error)) {
+    return (
+      <div className="min-w-0 rounded-2xl border bg-card p-4 shadow-xs sm:p-5"
+        role="status" aria-label="লোড হচ্ছে">
+        <Skeleton className="h-6 w-52 max-w-full" />
+        <Skeleton className="mt-2 h-4 w-80 max-w-full" />
+        <div className="mt-4 grid gap-3 sm:grid-cols-2">
+          {Array.from({ length: 7 }).map((_, i) => (
+            <Skeleton key={i} className="h-16 rounded-xl" />
+          ))}
+        </div>
+        <Skeleton className="mt-4 h-11 w-40 rounded-full" />
+      </div>
+    );
+  }
+  if (error || !data) {
+    const status = (error as (Error & { status?: number }) | null)?.status;
+    return (
+      <div className="min-w-0 rounded-2xl border bg-card p-6 text-center shadow-xs">
+        <span className="mx-auto flex size-12 items-center justify-center rounded-full bg-rose-500/10 text-rose-700 dark:text-rose-400">
+          <ShieldAlert aria-hidden className="size-6" />
+        </span>
+        <h2 className="mt-3 text-lg font-bold">
+          {status === 403 ? "অনুমতি নেই" : "সেটিংস আনা যায়নি"}
+        </h2>
+        <p className="mx-auto mt-2 max-w-sm text-sm text-muted-foreground">
+          {status === 403
+            ? "এই সেটিংস শুধু সুপার অ্যাডমিন বদলাতে পারবেন। আপনার অ্যাকাউন্টে এই অনুমতি নেই।"
+            : ((error as Error | null)?.message ?? "কিছু একটা ভুল হয়েছে")}
+        </p>
+        {status !== 403 && (
+          <button
+            type="button"
+            onClick={() => void refetch()}
+            className="mt-4 inline-flex min-h-11 items-center justify-center rounded-full border bg-card px-4 text-sm font-semibold hover:bg-accent"
+          >
+            আবার চেষ্টা করুন
+          </button>
+        )}
+      </div>
+    );
+  }
+  // Remount (reset) only when the loaded/saved config itself changes.
+  return (
+    <PlanSettingsForm
+      key={JSON.stringify(data)}
+      config={data}
+      showToast={showToast}
+    />
+  );
+}
+
 
 const TABS: Array<{ key: StatusFilter; label: string }> = [
   { key: "pending", label: "অপেক্ষমাণ" },
@@ -108,6 +402,7 @@ function useStatusItems(status: StatusFilter) {
 export default function AdminPaymentsPage() {
   const queryClient = useQueryClient();
   const { toast, showToast } = useToast();
+  const [view, setView] = useState<"payments" | "settings">("payments");
   const [status, setStatus] = useState<StatusFilter>("pending");
   const [notes, setNotes] = useState<Record<string, string>>({});
   const [confirm, setConfirm] = useState<{
@@ -194,10 +489,53 @@ export default function AdminPaymentsPage() {
     </div>
   );
 
+  const segmented = (
+    <div
+      className="grid min-w-0 grid-cols-2 gap-1 rounded-xl bg-muted/70 p-1"
+      role="tablist"
+      aria-label="সুপার অ্যাডমিন বিভাগ"
+    >
+      {(
+        [
+          { key: "payments" as const, label: "পেমেন্ট যাচাই" },
+          { key: "settings" as const, label: "প্ল্যান ও পেমেন্ট সেটিংস" },
+        ]
+      ).map((t) => (
+        <button
+          key={t.key}
+          type="button"
+          role="tab"
+          aria-selected={view === t.key}
+          onClick={() => setView(t.key)}
+          className={cn(
+            "min-h-11 min-w-0 rounded-lg px-2 text-sm font-semibold",
+            view === t.key
+              ? "bg-emerald-600 text-white shadow-xs"
+              : "text-foreground hover:bg-card/80",
+          )}
+        >
+          {t.label}
+        </button>
+      ))}
+    </div>
+  );
+
+  if (view === "settings") {
+    return (
+      <div className="mx-auto flex w-full min-w-0 max-w-3xl flex-col gap-4">
+        {header}
+        {segmented}
+        <PlanSettingsSection showToast={showToast} />
+        <ToastBanner toast={toast} />
+      </div>
+    );
+  }
+
   if (error && (error as Error & { status?: number }).status === 403) {
     return (
       <div className="mx-auto flex w-full min-w-0 max-w-3xl flex-col gap-4">
         {header}
+        {segmented}
         <div className="min-w-0 rounded-2xl border bg-card p-6 text-center shadow-xs">
           <span className="mx-auto flex size-12 items-center justify-center rounded-full bg-rose-500/10 text-rose-700 dark:text-rose-400">
             <ShieldAlert aria-hidden className="size-6" />
@@ -222,6 +560,7 @@ export default function AdminPaymentsPage() {
   return (
     <div className="mx-auto flex w-full min-w-0 max-w-3xl flex-col gap-4">
       {header}
+      {segmented}
 
       <div className="grid min-w-0 grid-cols-2 gap-3 lg:grid-cols-3">
         {kpis.map((k, i) => (

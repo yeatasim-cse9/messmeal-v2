@@ -32,7 +32,16 @@ interface HistoryRow {
   validUntil: string | null;
   createdAt: string | null;
 }
+interface BillingConfig {
+  freeMaxActiveMembers: number;
+  monthly: { amountPaisa: number; durationDays: number; labelBn: string };
+  yearly: { amountPaisa: number; durationDays: number; labelBn: string };
+  bkashNumber: string;
+  nagadNumber: string;
+  paymentNoteBn: string;
+}
 interface BillingResponse {
+  config?: BillingConfig;
   effectivePlan: { plan: "free" | "pro"; isExpired: boolean; daysRemaining: number };
   planExpiresAt: string | null;
   myRole: string;
@@ -184,15 +193,26 @@ export default function BillingPage() {
   const isPro = data.effectivePlan.plan === "pro";
   const isExpired = data.effectivePlan.isExpired;
   const isManager = data.myRole === "manager";
-  const usagePct = Math.min(100, (data.activeMemberCount / data.freeMemberLimit) * 100);
-  const number = method === "bKash" ? data.paymentNumbers.bkash : data.paymentNumbers.nagad;
-  const amountLabel = cycle === "monthly" ? "৳৯৯" : "৳৯৯৯";
-  const durationLabel = cycle === "monthly" ? "৩০ দিন" : "৩৬৫ দিন";
+  // Live plan/payment config (Task 22) with the pre-config fields as fallback.
+  const config = data.config;
+  const freeLimit = config?.freeMaxActiveMembers ?? data.freeMemberLimit;
+  const monthlyPlan = config?.monthly ?? { amountPaisa: 9900, durationDays: 30, labelBn: "প্রো মাসিক" };
+  const yearlyPlan = config?.yearly ?? { amountPaisa: 99900, durationDays: 365, labelBn: "প্রো বার্ষিক" };
+  const selectedPlan = cycle === "monthly" ? monthlyPlan : yearlyPlan;
+  const bkashNumber = config?.bkashNumber ?? data.paymentNumbers.bkash;
+  const nagadNumber = config?.nagadNumber ?? data.paymentNumbers.nagad;
+  const paymentNoteBn = config?.paymentNoteBn?.trim() ?? "";
+  const usagePct = freeLimit > 0
+    ? Math.min(100, (data.activeMemberCount / freeLimit) * 100)
+    : 100;
+  const number = method === "bKash" ? bkashNumber : nagadNumber;
+  const amountLabel = toBnDigits(formatBDT(selectedPlan.amountPaisa));
+  const durationLabel = `${toBnDigits(selectedPlan.durationDays)} দিন`;
 
   const methodRows = [
     {
       key: "bKash" as const,
-      number: data.paymentNumbers.bkash,
+      number: bkashNumber,
       activeSegment: "bg-pink-600 text-white shadow-xs",
       rowSelected: "border-pink-500 bg-pink-500/5",
       copyBtn: "bg-pink-600 text-white",
@@ -200,7 +220,7 @@ export default function BillingPage() {
     },
     {
       key: "Nagad" as const,
-      number: data.paymentNumbers.nagad,
+      number: nagadNumber,
       activeSegment: "bg-orange-500 text-white shadow-xs",
       rowSelected: "border-orange-500 bg-orange-500/5",
       copyBtn: "bg-orange-500 text-white",
@@ -215,7 +235,7 @@ export default function BillingPage() {
     },
     {
       label: "সদস্য সীমা",
-      value: isPro ? "সীমাহীন" : `${toBnDigits(data.freeMemberLimit)} জন`,
+      value: isPro ? "সীমাহীন" : `${toBnDigits(freeLimit)} জন`,
     },
     {
       label: "বাকি মেয়াদ",
@@ -230,7 +250,7 @@ export default function BillingPage() {
   ];
 
   const freeFeatures = [
-    `সর্বোচ্চ ${toBnDigits(data.freeMemberLimit)} জন সক্রিয় সদস্য`,
+    `সর্বোচ্চ ${toBnDigits(freeLimit)} জন সক্রিয় সদস্য`,
     "শেষ ৩ মাসের ইতিহাস",
     "মিল, খরচ, বিল ও জমার সম্পূর্ণ হিসাব",
   ];
@@ -298,7 +318,7 @@ export default function BillingPage() {
             <p className="mt-1.5 text-sm text-emerald-100/90">
               {isExpired
                 ? "প্রো প্ল্যানের মেয়াদ শেষ হয়ে গেছে — আবার আপগ্রেড করলেই সীমাহীন সদস্য ফিরে পাবেন।"
-                : `সক্রিয় সদস্য ${toBnDigits(data.activeMemberCount)} / ${toBnDigits(data.freeMemberLimit)} জন — সীমা পেরোলেই প্রো লাগবে।`}
+                : `সক্রিয় সদস্য ${toBnDigits(data.activeMemberCount)} / ${toBnDigits(freeLimit)} জন — সীমা পেরোলেই প্রো লাগবে।`}
             </p>
             <div
               className="mt-3 h-2 overflow-hidden rounded-full bg-white/20"
@@ -306,7 +326,7 @@ export default function BillingPage() {
               aria-label="ফ্রি প্ল্যানের সদস্য ব্যবহার"
               aria-valuenow={data.activeMemberCount}
               aria-valuemin={0}
-              aria-valuemax={data.freeMemberLimit}
+              aria-valuemax={freeLimit}
             >
               <div
                 className={cn(
@@ -407,9 +427,14 @@ export default function BillingPage() {
                   সুপারিশকৃত
                 </span>
               )}
-              {cycle === "yearly" && (
+              {selectedPlan.labelBn && (
+                <span className="inline-flex min-h-6 items-center rounded-full bg-muted px-2.5 text-xs font-bold text-muted-foreground">
+                  {selectedPlan.labelBn}
+                </span>
+              )}
+              {cycle === "yearly" && yearlyPlan.amountPaisa < monthlyPlan.amountPaisa * 12 && (
                 <span className="inline-flex min-h-6 items-center rounded-full bg-amber-500/10 px-2.5 text-xs font-bold text-amber-700 dark:text-amber-400">
-                  ২ মাস ফ্রি
+                  সাশ্রয়ী
                 </span>
               )}
             </div>
@@ -434,6 +459,23 @@ export default function BillingPage() {
           </div>
         </div>
       </section>
+
+      {paymentNoteBn && (
+        <section
+          aria-label="পেমেন্ট নির্দেশনা"
+          className="flex min-w-0 items-start gap-3 rounded-2xl border border-amber-500/40 bg-amber-500/10 p-4 shadow-xs"
+        >
+          <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-amber-500/15 text-amber-700 dark:text-amber-400">
+            <Receipt aria-hidden className="size-4" />
+          </span>
+          <div className="min-w-0">
+            <h2 className="font-bold">পেমেন্ট নির্দেশনা</h2>
+            <p className="mt-1 whitespace-pre-wrap break-words text-sm text-muted-foreground">
+              {paymentNoteBn}
+            </p>
+          </div>
+        </section>
+      )}
 
       {/* Manual payment */}
       {isManager ? (

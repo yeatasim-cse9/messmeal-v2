@@ -8,7 +8,8 @@
 - `src/app/api/` auth/session+me, health, messes (CRUD/join), messes/[messId]/
   members, meals, expenses(+baki-payments), bills, deposits, summary, audit,
   billing(+request), export, import/legacy-v2, months close/reopen/export,
-  admin/payments(+decision).
+  admin/payments(+decision), admin/config, messes/join/preview (public,
+rate-limited, privacy-safe claim/invite preview, no PII).
 - `src/components/` layout/DashboardShell, providers (AppProviders,
   MessProvider, PwaRegister), ui (Feedback, Skeleton), charts.
 - `src/lib/` auth, firebase-*, db, env, rbac, plans, admin/super-admin,
@@ -17,7 +18,7 @@
   accounting core, zero DB imports in accounting/settlement).
 - `src/models/` 11 Mongoose models (below). `tests/` Vitest + `tests/e2e/`.
 
-## Models (11) + key indexes
+## Models (12) + key indexes
 User (firebaseUid unique), Mess (inviteCode unique), MessMembership
 (partial unique messId+userId, claimCode sparse unique, {messId,status}),
 Month (unique {messId,monthKey}, member snapshot, signed openingBalances),
@@ -26,7 +27,10 @@ Expense ({messId,monthId,isDeleted,date:-1}, baki fields), BakiPayment
 ({messId,monthId,expenseId}), Bill ({messId,monthId,isDeleted}, split list),
 Deposit ({messId,monthId,memberId,isDeleted}, pending/verified/rejected),
 AuditLog (append-only immutable, {messId,createdAt:-1}),
-Subscription ({messId,validUntil:-1}, trxId sparse unique).
+Subscription ({messId,validUntil:-1}, trxId sparse unique),
+PlatformConfig (singleton key "default" unique; super-admin-editable free
+member limit, Pro monthly/yearly amount+days, bKash/Nagad numbers, payment
+note — merged over code/env defaults by lib/platform-config, zero redeploy).
 All money is integer paisa; soft-delete via isDeleted/status, history kept.
 
 ## Auth & RBAC
@@ -40,7 +44,8 @@ PublicUser carries `isSuperAdmin`. Proxy guards dashboard/admin/onboarding.
 Food cost ∝ meals, other/bills equal split, largest-remainder paisa-exact
 allocation, baki created/repaid(shared|personal)/due, cash-in-hand identity,
 reconciliation delta must be 0. Month close locks + carry-forward balances.
-Free plan: max 5 active members, last 3 months; Pro ৳99/mo, ৳999/yr manual
+Free plan: max active members from PlatformConfig (default 5), last 3
+months; Pro price/days from PlatformConfig (default ৳99/mo, ৳999/yr) manual
 bKash/Nagad TrxID → super-admin approve (extends expiry, no lost days).
 
 ## Security

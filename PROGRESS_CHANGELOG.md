@@ -32,7 +32,8 @@
 | 19 | Shared Feedback primitives + meals/expenses/bills 10/10 UI | `0d519d7` | 149 + Playwright 42 |
 | Hotfix 19.1 | Repo docs (AGENTS.md + docs/) + hamburger drawer navigation + solid segmented chips | `38765d7` | 149 + Playwright 42 |
 | 20 | Mobile header avatar fix (compact month pill <sm) + members/summary 10/10 UI | `6435cd1` | 149 + Playwright 42 |
-| 21 | Minimalist navbar + globals header-rule fix + audit/billing/settings/admin 10/10 UI (final milestone) | (this commit) | 149 + Playwright 42 |
+| 21 | Minimalist navbar + globals header-rule fix + audit/billing/settings/admin 10/10 UI (final milestone) | `5de70ed` | 149 + Playwright 42 |
+| 22 | Dynamic PlatformConfig (plan/billing, super-admin editable) + join claim/invite preview + WhatsApp onboarding | (this commit) | 160 + Playwright 42 |
 
 ## Page status (19 routes)
 

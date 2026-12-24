@@ -5,6 +5,7 @@ import { withMongoTransaction } from "@/lib/db";
 import { AppError, handleApiError } from "@/lib/errors";
 import { canSeeInviteCode, serializeMembership } from "@/lib/mess-serialize";
 import { assertCanAddMember } from "@/lib/plans";
+import { getPlatformConfig } from "@/lib/platform-config";
 import { generateCode, requireMessAccess } from "@/lib/rbac";
 import { createMemberSchema } from "@/lib/validators/member";
 import { MessMembership } from "@/models/MessMembership";
@@ -45,12 +46,13 @@ export async function POST(req: Request, ctx: Ctx) {
     if (body.role === "co_manager" && membership.role !== "manager") {
       throw new AppError(403, "INSUFFICIENT_ROLE", "শুধু ম্যানেজার কো-ম্যানেজার বানাতে পারেন");
     }
+    const cfg = await getPlatformConfig();
     const member = await withMongoTransaction(async (session) => {
       const activeCount = await MessMembership.countDocuments(
         { messId, status: "active" },
         { session },
       );
-      assertCanAddMember(mess, activeCount);
+      assertCanAddMember(mess, activeCount, cfg.freeMaxActiveMembers);
       const duplicate = await MessMembership.findOne({
         messId,
         status: "active",
