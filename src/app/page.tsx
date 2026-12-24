@@ -10,6 +10,26 @@ import {
 } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
+import { toBnDigits } from "@/lib/date";
+import { formatBDT } from "@/lib/money";
+import {
+  DEFAULT_PLATFORM_CONFIG,
+  getPlatformConfig,
+  type ResolvedPlatformConfig,
+} from "@/lib/platform-config";
+
+// Landing prices/limits come from the live PlatformConfig (super-admin
+// editable) so they always match /dashboard/billing. ISR keeps the page
+// fast; the try/catch fallback keeps static builds without a DB working.
+export const revalidate = 60;
+
+async function loadConfig(): Promise<ResolvedPlatformConfig> {
+  try {
+    return await getPlatformConfig();
+  } catch {
+    return DEFAULT_PLATFORM_CONFIG;
+  }
+}
 
 const FEATURES = [
   {
@@ -44,10 +64,11 @@ const FEATURES = [
   },
 ];
 
-const FAQ = [
+function buildFaq(cfg: ResolvedPlatformConfig) {
+  return [
   {
     q: "ফ্রি প্ল্যানে কতজন সদস্য রাখা যায়?",
-    a: "ফ্রি প্ল্যানে সর্বোচ্চ ৫ জন সক্রিয় সদস্য রাখা যায়, সব কোর ফিচারসহ। এর বেশি সদস্য বা আনলিমিটেড মাসের ইতিহাস লাগলে Pro নিন।",
+    a: `ফ্রি প্ল্যানে সর্বোচ্চ ${toBnDigits(cfg.freeMaxActiveMembers)} জন সক্রিয় সদস্য রাখা যায়, সব কোর ফিচারসহ। এর বেশি সদস্য বা আনলিমিটেড মাসের ইতিহাস লাগলে Pro নিন।`,
   },
   {
     q: "ফোন হারালে কি হিসাব হারিয়ে যাবে?",
@@ -65,7 +86,8 @@ const FAQ = [
     q: "Pro অ্যাক্টিভ হতে কতক্ষণ লাগে?",
     a: "bKash/Nagad-এ Send Money করে TrxID সাবমিট করুন। যাচাই শেষে অ্যাডমিন Approve করলেই Pro চালু হয়ে যাবে — সাধারণত একই দিনে।",
   },
-];
+  ];
+}
 
 const MEMBERS = [
   { name: "রাহিম", meals: "৭২ মিল", balance: "+৳৪৫০", positive: true },
@@ -82,25 +104,33 @@ function Logo() {
   );
 }
 
-export default function HomePage() {
+export default async function HomePage() {
+  const cfg = await loadConfig();
+  const freeLimitBn = toBnDigits(cfg.freeMaxActiveMembers);
+  const monthlyBn = toBnDigits(formatBDT(cfg.monthly.amountPaisa));
+  const yearlyBn = toBnDigits(formatBDT(cfg.yearly.amountPaisa));
+  const freeMonths = Math.max(
+    0,
+    Math.round(12 - cfg.yearly.amountPaisa / cfg.monthly.amountPaisa),
+  );
   return (
     <div className="min-h-screen overflow-x-hidden bg-background text-foreground">
       {/* Sticky navbar */}
       <header className="sticky top-0 z-40 border-b bg-background/90 backdrop-blur">
         <nav className="mx-auto flex w-full max-w-6xl items-center justify-between gap-3 px-4 py-3 sm:px-6">
-          <Link href="/" aria-label="Messmeal হোম"><Logo /></Link>
+          <Link href="/" aria-label="Messmeal হোম" className="inline-flex min-h-10 items-center"><Logo /></Link>
           <div className="hidden items-center gap-6 text-sm font-medium text-muted-foreground md:flex">
-            <a href="#features" className="hover:text-foreground">ফিচার</a>
-            <a href="#pricing" className="hover:text-foreground">প্ল্যান</a>
-            <a href="#faq" className="hover:text-foreground">জিজ্ঞাসা</a>
+            <a href="#features" className="inline-flex min-h-10 items-center hover:text-foreground">ফিচার</a>
+            <a href="#pricing" className="inline-flex min-h-10 items-center hover:text-foreground">প্ল্যান</a>
+            <a href="#faq" className="inline-flex min-h-10 items-center hover:text-foreground">জিজ্ঞাসা</a>
           </div>
           <div className="flex items-center gap-2">
-            <Link href="/login" className="rounded-lg px-3 py-2 text-sm font-semibold hover:bg-accent">
+            <Link href="/login" className="inline-flex min-h-10 items-center rounded-lg px-3 py-2 text-sm font-semibold hover:bg-accent">
               লগইন
             </Link>
             <Link
               href="/login"
-              className="rounded-lg bg-primary px-3 py-2 text-sm font-semibold text-primary-foreground transition hover:opacity-90 sm:px-4"
+              className="inline-flex min-h-10 items-center rounded-lg bg-primary px-3 py-2 text-sm font-semibold text-primary-foreground transition hover:opacity-90 sm:px-4"
             >
               ফ্রিতে শুরু করুন
             </Link>
@@ -138,7 +168,7 @@ export default function HomePage() {
             </Link>
           </div>
           <p className="mt-4 text-sm text-muted-foreground">
-            ক্রেডিট কার্ড লাগবে না · ৫ জন পর্যন্ত সম্পূর্ণ ফ্রি
+            ক্রেডিট কার্ড লাগবে না · {freeLimitBn} জন পর্যন্ত সম্পূর্ণ ফ্রি
           </p>
         </div>
 
@@ -220,7 +250,7 @@ export default function HomePage() {
             <h3 className="font-bold">ফ্রি</h3>
             <p className="mt-2 text-3xl font-bold tabular-nums">৳০<span className="text-sm font-medium text-muted-foreground">/মাস</span></p>
             <ul className="mt-5 space-y-2.5 text-sm text-muted-foreground">
-              {["সর্বোচ্চ ৫ জন সক্রিয় সদস্য", "সব কোর ফিচার", "অডিট লগ", "CSV ও WhatsApp শেয়ার"].map((f) => (
+              {[`সর্বোচ্চ ${freeLimitBn} জন সক্রিয় সদস্য`, "সব কোর ফিচার", "অডিট লগ", "CSV ও WhatsApp শেয়ার"].map((f) => (
                 <li key={f} className="flex gap-2"><Check className="mt-0.5 size-4 shrink-0 text-primary" />{f}</li>
               ))}
             </ul>
@@ -230,7 +260,7 @@ export default function HomePage() {
           </article>
           <article className="rounded-3xl border-2 border-primary bg-card p-6 shadow-lg">
             <h3 className="font-bold">প্রো মাসিক</h3>
-            <p className="mt-2 text-3xl font-bold tabular-nums">৳৯৯<span className="text-sm font-medium text-muted-foreground">/মাস</span></p>
+            <p className="mt-2 text-3xl font-bold tabular-nums">{monthlyBn}<span className="text-sm font-medium text-muted-foreground">/মাস</span></p>
             <ul className="mt-5 space-y-2.5 text-sm text-muted-foreground">
               {["আনলিমিটেড সদস্য", "আনলিমিটেড মাসের ইতিহাস", "ফুল JSON ব্যাকআপ", "সহজ bKash/Nagad পেমেন্ট"].map((f) => (
                 <li key={f} className="flex gap-2"><Check className="mt-0.5 size-4 shrink-0 text-primary" />{f}</li>
@@ -242,8 +272,12 @@ export default function HomePage() {
           </article>
           <article className="rounded-3xl border bg-card p-6">
             <h3 className="font-bold">প্রো বার্ষিক</h3>
-            <p className="mt-2 text-3xl font-bold tabular-nums">৳৯৯৯<span className="text-sm font-medium text-muted-foreground">/বছর</span></p>
-            <p className="mt-1 text-sm font-semibold text-primary">২ মাস ফ্রি</p>
+            <p className="mt-2 text-3xl font-bold tabular-nums">{yearlyBn}<span className="text-sm font-medium text-muted-foreground">/বছর</span></p>
+            {freeMonths > 0 && (
+              <p className="mt-1 text-sm font-semibold text-primary">
+                {toBnDigits(freeMonths)} মাস ফ্রি
+              </p>
+            )}
             <ul className="mt-4 space-y-2.5 text-sm text-muted-foreground">
               {["আনলিমিটেড সদস্য", "আনলিমিটেড মাসের ইতিহাস", "ফুল JSON ব্যাকআপ", "সহজ bKash/Nagad পেমেন্ট"].map((f) => (
                 <li key={f} className="flex gap-2"><Check className="mt-0.5 size-4 shrink-0 text-primary" />{f}</li>
@@ -261,7 +295,7 @@ export default function HomePage() {
         <div className="mx-auto w-full max-w-3xl px-4 py-16 sm:px-6">
           <h2 className="text-center text-3xl font-bold tracking-tight">সাধারণ জিজ্ঞাসা</h2>
           <div className="mt-10 space-y-3">
-            {FAQ.map(({ q, a }) => (
+            {buildFaq(cfg).map(({ q, a }) => (
               <details key={q} className="group rounded-2xl border bg-card px-5 py-4">
                 <summary className="flex cursor-pointer list-none items-center justify-between gap-3 font-semibold [&::-webkit-details-marker]:hidden">
                   {q}

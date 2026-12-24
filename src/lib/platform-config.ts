@@ -117,6 +117,14 @@ export function mergePlatformConfig(
   };
 }
 
+/**
+ * Code/env defaults with no DB document — safe fallback for static
+ * builds and pages that must render even when MongoDB is unreachable
+ * (e.g. the landing page).
+ */
+export const DEFAULT_PLATFORM_CONFIG: ResolvedPlatformConfig =
+  mergePlatformConfig(null);
+
 /** Load the singleton config from MongoDB, merged over the defaults. */
 export async function getPlatformConfig(): Promise<ResolvedPlatformConfig> {
   await connectDB();

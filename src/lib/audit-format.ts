@@ -24,6 +24,8 @@ export interface AuditMeta {
 const META: Record<string, AuditMeta> = {
   MESS_CREATED: { labelBn: "মেস তৈরি হয়েছে", category: "mess", tone: "positive" },
   MESS_UPDATED: { labelBn: "মেসের তথ্য বদলানো হয়েছে", category: "mess", tone: "neutral" },
+  INVITE_CODE_ROTATED: { labelBn: "ইনভাইট লিংক নতুন করা হয়েছে", category: "mess", tone: "warning" },
+  MESS_ARCHIVED: { labelBn: "মেস আর্কাইভ করা হয়েছে", category: "mess", tone: "danger" },
   MEMBER_ADDED: { labelBn: "সদস্য যোগ করা হয়েছে", category: "member", tone: "positive" },
   MEMBER_JOINED: { labelBn: "সদস্য মেসে যোগ দিয়েছেন", category: "member", tone: "positive" },
   MEMBERSHIP_CLAIMED: { labelBn: "সদস্যের অ্যাকাউন্ট লিংক হয়েছে", category: "member", tone: "positive" },

@@ -81,7 +81,7 @@ describe("mergePlatformConfig + patch schema", () => {
 describe("join preview", () => {
   it("claim preview returns only safe fields", async () => {
     claimFindOne.mockReturnValue(lean({ messId: "m1", displayName: "রাহিম", role: "member", phone: "01x" }));
-    messFindById.mockReturnValue(lean({ name: "আদর্শ মেস" }));
+    messFindOne.mockReturnValue(lean({ name: "আদর্শ মেস" }));
     const res = await previewGET(req("http://x/api/messes/join/preview?code=ABC123"));
     expect(res.status).toBe(200);
     const body = await res.json();

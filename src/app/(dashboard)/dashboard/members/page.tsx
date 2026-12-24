@@ -4,7 +4,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
-  Check, ChevronDown, Crown, Link2, MessageCircle, Pencil, Plus,
+  Check, ChevronDown, Crown, Link2, MessageCircle, Pencil, Plus, RefreshCw,
   Search, Undo2, UserCheck, UserMinus, Users, X,
 } from "lucide-react";
 import { useMess } from "@/components/providers/MessProvider";
@@ -94,6 +94,7 @@ export default function MembersPage() {
   const [formOpen, setFormOpen] = useState(false);
   const [inviteCopied, setInviteCopied] = useState(false);
   const [confirm, setConfirm] = useState<{ kind: "transfer" | "remove"; member: PublicMembership } | null>(null);
+  const [rotateConfirm, setRotateConfirm] = useState(false);
   const [editing, setEditing] = useState<PublicMembership | null>(null);
   const formRef = useRef<HTMLDivElement>(null);
 
@@ -140,6 +141,20 @@ export default function MembersPage() {
         method: "PATCH", body: JSON.stringify(vars.body),
       }),
     onSuccess: () => { invalidate(); setConfirm(null); setEditing(null); showToast("সংরক্ষিত হয়েছে"); },
+    onError: (e: Error) => showToast(e.message, "error"),
+  });
+
+  const rotateInvite = useMutation({
+    mutationFn: () =>
+      api<{ inviteCode: string }>(`/api/messes/${activeMessId}/invite/rotate`, {
+        method: "POST",
+      }),
+    onSuccess: () => {
+      setRotateConfirm(false);
+      setInviteCopied(false);
+      invalidate();
+      showToast("নতুন ইনভাইট লিংক তৈরি হয়েছে — পুরোনো লিংক আর কাজ করবে না");
+    },
     onError: (e: Error) => showToast(e.message, "error"),
   });
 
@@ -304,6 +319,11 @@ export default function MembersPage() {
               className="inline-flex min-h-10 items-center gap-1.5 rounded-full border px-4 text-sm font-semibold hover:bg-accent">
               <MessageCircle aria-hidden className="size-4" /> WhatsApp-এ পাঠান
             </a>
+            <button type="button" onClick={() => setRotateConfirm(true)}
+              disabled={rotateInvite.isPending}
+              className="inline-flex min-h-10 items-center gap-1.5 rounded-full border px-4 text-sm font-semibold text-destructive hover:bg-destructive/10 disabled:opacity-50">
+              <RefreshCw aria-hidden className="size-4" /> নতুন লিংক তৈরি করুন
+            </button>
           </div>
         </div>
       )}
@@ -478,6 +498,17 @@ export default function MembersPage() {
             confirm.kind === "transfer"
               ? patchMember.mutate({ id: confirm.member.id, body: { action: "transfer_manager" } })
               : removeMember.mutate(confirm.member.id)}
+        />
+      )}
+
+      {rotateConfirm && (
+        <ConfirmDialog
+          title="নতুন ইনভাইট লিংক তৈরি করবেন?"
+          body="নতুন লিংক তৈরি হলে পুরোনো ইনভাইট লিংক সাথে সাথে কাজ করা বন্ধ করে দেবে। যাদের পুরোনো লিংক দিয়েছেন, তাদের নতুন লিংকটি পাঠাতে হবে।"
+          confirmLabel="হ্যাঁ, নতুন লিংক তৈরি করুন"
+          busy={rotateInvite.isPending}
+          onCancel={() => setRotateConfirm(false)}
+          onConfirm={() => rotateInvite.mutate()}
         />
       )}
 

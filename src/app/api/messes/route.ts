@@ -6,6 +6,11 @@ import { getDhakaMonthKey } from "@/lib/date";
 import { connectDB, withMongoTransaction } from "@/lib/db";
 import { handleApiError } from "@/lib/errors";
 import { canSeeInviteCode, serializeMembership, serializeMess } from "@/lib/mess-serialize";
+import {
+  MAX_MANAGED_MESSES,
+  assertMessCreationCap,
+} from "@/lib/mess-lifecycle";
+import { rateLimitResponse } from "@/lib/rate-limit";
 import { generateCode, getOrCreateMonth } from "@/lib/rbac";
 import { Mess } from "@/models/Mess";
 import { MessMembership } from "@/models/MessMembership";
@@ -17,7 +22,7 @@ export async function GET(req: Request) {
     const memberships = await MessMembership.find({ userId: user._id, status: "active" });
     const messIds = memberships.map((m) => m.messId);
     const [messes, counts] = await Promise.all([
-      Mess.find({ _id: { $in: messIds } }),
+      Mess.find({ _id: { $in: messIds }, archivedAt: null }),
       MessMembership.aggregate<{ _id: unknown; count: number }>([
         { $match: { messId: { $in: messIds }, status: "active" } },
         { $group: { _id: "$messId", count: { $sum: 1 } } },
@@ -47,8 +52,23 @@ const createSchema = z.object({
 
 export async function POST(req: Request) {
   try {
+    const limited = rateLimitResponse(req, "messes/create", 10);
+    if (limited) return limited;
     const user = await requireAuth(req);
     const body = createSchema.parse(await req.json());
+    // Anti-spam cap: at most MAX_MANAGED_MESSES active (non-archived)
+    // messes per manager, protecting the free Atlas cluster.
+    await connectDB();
+    const managed = await MessMembership.find({
+      userId: user._id, role: "manager", status: "active",
+    }).select("messId");
+    if (managed.length >= MAX_MANAGED_MESSES) {
+      const activeManaged = await Mess.countDocuments({
+        _id: { $in: managed.map((m) => m.messId) },
+        archivedAt: null,
+      });
+      assertMessCreationCap(activeManaged);
+    }
     const result = await withMongoTransaction(async (session) => {
       const [mess] = await Mess.create(
         [{

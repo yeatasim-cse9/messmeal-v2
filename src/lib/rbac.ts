@@ -42,7 +42,8 @@ export async function requireMessAccess(
   await connectDB();
   const [membership, mess] = await Promise.all([
     MessMembership.findOne({ messId, userId: user._id, status: "active" }),
-    Mess.findById(messId),
+    // Archived messes are inaccessible (same 403, no existence leak).
+    Mess.findOne({ _id: messId, archivedAt: null }),
   ]);
   if (!membership || !mess) {
     // Never leak whether the mess exists.

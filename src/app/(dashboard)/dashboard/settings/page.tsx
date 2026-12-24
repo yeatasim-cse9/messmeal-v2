@@ -2,6 +2,7 @@
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 import {
   Copy,
@@ -10,10 +11,13 @@ import {
   FileSpreadsheet,
   FileUp,
   MessageCircle,
+  LogOut,
   Printer,
   RefreshCw,
   Settings2,
   ShieldCheck,
+  Trash2,
+  TriangleAlert,
 } from "lucide-react";
 import { useMess } from "@/components/providers/MessProvider";
 import { ConfirmDialog, ToastBanner, useToast } from "@/components/ui/Feedback";
@@ -80,7 +84,8 @@ function SectionTitle({
 }
 
 export default function SettingsPage() {
-  const { activeMess, activeMessId, selectedMonth } = useMess();
+  const { activeMess, activeMessId, messes, setActiveMessId, selectedMonth } = useMess();
+  const router = useRouter();
   const queryClient = useQueryClient();
   const { toast, showToast } = useToast();
   const isManager = activeMess?.role === "manager";
@@ -92,7 +97,7 @@ export default function SettingsPage() {
   const setName = (value: string) => setNameEdit({ id: activeMessId ?? "", value });
   const setCutoff = (value: number) => setCutoffEdit({ id: activeMessId ?? "", value });
   const [submitted, setSubmitted] = useState(false);
-  const [confirm, setConfirm] = useState<"regen" | "import" | null>(null);
+  const [confirm, setConfirm] = useState<"regen" | "import" | "leave" | "archive" | null>(null);
   const [importText, setImportText] = useState<string | null>(null);
   const [preview, setPreview] = useState<ImportPreview | null>(null);
   const [importError, setImportError] = useState<string | null>(null);
@@ -117,6 +122,58 @@ export default function SettingsPage() {
       if (!res.ok) throw await apiError(res, "হিসাব লোড হয়নি");
       return (await res.json()) as MonthSummary;
     },
+  });
+
+  // Sole-manager detection for the danger zone (leave is blocked then).
+  const { data: membersData } = useQuery({
+    queryKey: ["members", activeMessId],
+    enabled: !!activeMessId,
+    queryFn: async (): Promise<{
+      members: { role: string; status: string }[];
+    }> => {
+      const res = await fetch(
+        `/api/messes/${activeMessId}/members?includeLeft=true`,
+        { credentials: "same-origin" },
+      );
+      if (!res.ok) throw await apiError(res, "সদস্য তালিকা লোড হয়নি");
+      return (await res.json()) as {
+        members: { role: string; status: string }[];
+      };
+    },
+  });
+  const activeManagerCount = (membersData?.members ?? []).filter(
+    (m) => m.role === "manager" && m.status === "active",
+  ).length;
+  const isSoleManager = isManager && activeManagerCount <= 1;
+
+  const lifecycleMutation = useMutation({
+    mutationFn: async (kind: "leave" | "archive") => {
+      const res = await fetch(
+        kind === "leave"
+          ? `/api/messes/${activeMessId}/leave`
+          : `/api/messes/${activeMessId}`,
+        {
+          method: kind === "leave" ? "POST" : "DELETE",
+          credentials: "same-origin",
+          headers: { "Content-Type": "application/json" },
+        },
+      );
+      if (!res.ok) throw await apiError(res, "কাজটি করা যায়নি");
+      return kind;
+    },
+    onSuccess: (kind) => {
+      setConfirm(null);
+      const remaining = messes.filter((m) => m.id !== activeMessId).length;
+      setActiveMessId(null);
+      void queryClient.invalidateQueries({ queryKey: ["messes"] });
+      showToast(
+        kind === "leave"
+          ? "আপনি মেস ত্যাগ করেছেন — আগের হিসাব অক্ষত আছে"
+          : "মেস আর্কাইভ হয়েছে — সব হিসাব ও ইতিহাস সংরক্ষিত আছে",
+      );
+      router.push(remaining > 0 ? "/dashboard" : "/onboarding");
+    },
+    onError: (e: Error) => showToast(e.message, "error"),
   });
 
   const shareText =
@@ -503,6 +560,44 @@ export default function SettingsPage() {
         </div>
       </section>
 
+      <section className="min-w-0 rounded-2xl border border-destructive/30 bg-card p-5 shadow-xs">
+        <SectionTitle
+          icon={<TriangleAlert aria-hidden className="size-4" />}
+          title="ডেঞ্জার জোন"
+          subtitle="মেস ত্যাগ বা আর্কাইভ — আগের হিসাব ও অডিট ইতিহাস কখনো মুছবে না"
+        />
+        <div className="flex flex-wrap gap-2">
+          {!isSoleManager && (
+            <button
+              type="button"
+              className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-full border border-destructive/40 px-4 text-sm font-semibold text-destructive hover:bg-destructive/10 disabled:opacity-50"
+              disabled={lifecycleMutation.isPending}
+              onClick={() => setConfirm("leave")}
+            >
+              <LogOut aria-hidden className="size-4" />
+              মেস ত্যাগ করুন
+            </button>
+          )}
+          {isManager && (
+            <button
+              type="button"
+              className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-full bg-destructive px-4 text-sm font-semibold text-white shadow-xs hover:opacity-90 disabled:opacity-50"
+              disabled={lifecycleMutation.isPending}
+              onClick={() => setConfirm("archive")}
+            >
+              <Trash2 aria-hidden className="size-4" />
+              মেস আর্কাইভ / মুছে ফেলুন
+            </button>
+          )}
+        </div>
+        {isSoleManager && (
+          <p className="mt-3 text-sm text-muted-foreground">
+            আপনি এই মেসের একমাত্র ম্যানেজার, তাই মেস ত্যাগ করা যাবে না — আগে
+            অন্য কাউকে ম্যানেজার বানান, অথবা মেসটি আর্কাইভ করুন।
+          </p>
+        )}
+      </section>
+
       {confirm === "regen" && (
         <ConfirmDialog
           title="নতুন ইনভাইট কোড তৈরি করবেন?"
@@ -523,6 +618,26 @@ export default function SettingsPage() {
           onConfirm={() =>
             importText && importMutation.mutate({ dryRun: false, text: importText })
           }
+        />
+      )}
+      {confirm === "leave" && (
+        <ConfirmDialog
+          title="মেস ত্যাগ করবেন?"
+          body="আপনি আর এই মেসের সক্রিয় সদস্য থাকবেন না এবং ড্যাশবোর্ডে মেসটি দেখতে পাবেন না। আগের মাসগুলোর হিসাব পুরোপুরি অক্ষত থাকবে। আবার যোগ দিতে ইনভাইট লিংক লাগবে।"
+          confirmLabel="হ্যাঁ, মেস ত্যাগ করুন"
+          busy={lifecycleMutation.isPending}
+          onCancel={() => setConfirm(null)}
+          onConfirm={() => lifecycleMutation.mutate("leave")}
+        />
+      )}
+      {confirm === "archive" && (
+        <ConfirmDialog
+          title="মেস আর্কাইভ করবেন?"
+          body="মেসটি সবার তালিকা থেকে সরে যাবে এবং ইনভাইট লিংক আর কাজ করবে না। সব হিসাব, সদস্য ও অডিট ইতিহাস ডেটাবেসে সংরক্ষিত থাকবে — কিছুই স্থায়ীভাবে মুছবে না।"
+          confirmLabel="হ্যাঁ, আর্কাইভ করুন"
+          busy={lifecycleMutation.isPending}
+          onCancel={() => setConfirm(null)}
+          onConfirm={() => lifecycleMutation.mutate("archive")}
         />
       )}
       <ToastBanner toast={toast} />

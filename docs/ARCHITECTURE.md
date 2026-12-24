@@ -8,7 +8,9 @@
 - `src/app/api/` auth/session+me, health, messes (CRUD/join), messes/[messId]/
   members, meals, expenses(+baki-payments), bills, deposits, summary, audit,
   billing(+request), export, import/legacy-v2, months close/reopen/export,
-  admin/payments(+decision), admin/config, messes/join/preview (public,
+  admin/payments(+decision), admin/config, messes/[messId]/invite/rotate,
+  messes/[messId]/leave, DELETE messes/[messId] (soft-archive),
+  messes/join/preview (public,
 rate-limited, privacy-safe claim/invite preview, no PII).
 - `src/components/` layout/DashboardShell, providers (AppProviders,
   MessProvider, PwaRegister), ui (Feedback, Skeleton), charts.
@@ -19,7 +21,8 @@ rate-limited, privacy-safe claim/invite preview, no PII).
 - `src/models/` 11 Mongoose models (below). `tests/` Vitest + `tests/e2e/`.
 
 ## Models (12) + key indexes
-User (firebaseUid unique), Mess (inviteCode unique), MessMembership
+User (firebaseUid unique), Mess (inviteCode unique, archivedAt soft-archive
+— filtered out of list/requireMessAccess/join/preview), MessMembership
 (partial unique messId+userId, claimCode sparse unique, {messId,status}),
 Month (unique {messId,monthKey}, member snapshot, signed openingBalances),
 MealEntry (unique mess/month/member/date, B/L/D 0–5 guest 0–20),
@@ -49,7 +52,11 @@ months; Pro price/days from PlatformConfig (default ৳99/mo, ৳999/yr) manual
 bKash/Nagad TrxID → super-admin approve (extends expiry, no lost days).
 
 ## Security
-Rate limits (auth/session 20, join 15, billing/request 10, import 5 per min),
+Rate limits (auth/session 20, join 15, join/preview 20, billing/request 10,
+import 5, messes/create 10, invite-rotate 10, archive 10 per min); mess
+creation capped at 10 active managed messes per user (Atlas M0 guard);
+landing `/` reads live PlatformConfig pricing (ISR 60s, defaults fallback);
+Bengali not-found/error/global-error + robots.ts/sitemap.ts (public only),
 CSP Firebase/Google-compatible + COOP same-origin-allow-popups, formula-safe
 CSV, strict legacy-import validation (proto-pollution, bounds, dry-run),
 audit log immutable (GET-only API), SW never caches /api/*, secrets only in

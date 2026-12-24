@@ -37,7 +37,9 @@ export async function GET(req: Request) {
       .select("messId displayName role")
       .lean();
     if (claim) {
-      const mess = await Mess.findById(claim.messId).select("name").lean();
+      const mess = await Mess.findOne({ _id: claim.messId, archivedAt: null })
+        .select("name")
+        .lean();
       if (!mess) {
         throw new AppError(404, "INVALID_CODE", INVALID_CODE_MESSAGE);
       }
@@ -50,7 +52,7 @@ export async function GET(req: Request) {
     }
 
     // 2) Mess invite code.
-    const mess = await Mess.findOne({ inviteCode: code })
+    const mess = await Mess.findOne({ inviteCode: code, archivedAt: null })
       .select("name")
       .lean();
     if (mess) {

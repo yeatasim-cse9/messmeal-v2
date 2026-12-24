@@ -17,6 +17,11 @@
   ALL 19/19 routes Done.
 - Task 22: dynamic PlatformConfig plan/billing config (super-admin
   editable, no redeploy) + join claim/invite preview + WhatsApp onboarding.
+  Hotfix 22.1: sidebar/drawer scroll glitch fix.
+- Task 23: production hardening & lifecycle polish — landing live
+  PlatformConfig pricing, Bengali 404/error/global-error, robots/sitemap,
+  invite rotation, leave/archive mess (soft, audit kept), settings danger
+  zone, anti-spam mess-creation cap (10 managed) + rate limits.
 - Backlog: rename product before selling (name taken), custom domain,
   hostel-owner B2B motion, first paying customers, owner login/first-mess
   real-world test, monitoring/backups review, Playwright logged-in flows.

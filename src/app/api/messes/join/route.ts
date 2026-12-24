@@ -43,7 +43,7 @@ export async function POST(req: Request) {
           claim.claimStatus = "claimed";
           claim.claimCode = undefined;
           await claim.save({ session });
-          const mess = await Mess.findById(claim.messId).session(session);
+          const mess = await Mess.findOne({ _id: claim.messId, archivedAt: null }).session(session);
           if (!mess) throw new AppError(404, "INVALID_CODE", "কোডটি সঠিক নয় বা মেয়াদ শেষ হয়ে গেছে");
           await Month.updateOne(
             { messId: mess._id, monthKey: getDhakaMonthKey(), status: "open" },
@@ -63,7 +63,7 @@ export async function POST(req: Request) {
       }
 
       // 2) Mess invite code.
-      const mess = await Mess.findOne({ inviteCode: code }).session(session);
+      const mess = await Mess.findOne({ inviteCode: code, archivedAt: null }).session(session);
       if (!mess) {
         throw new AppError(404, "INVALID_CODE", "কোডটি সঠিক নয় বা মেয়াদ শেষ হয়ে গেছে");
       }

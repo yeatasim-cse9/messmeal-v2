@@ -20,7 +20,12 @@ for (const vp of VIEWPORTS) {
       const consoleErrors: string[] = [];
       const pageErrors: string[] = [];
       page.on("console", (msg) => {
-        if (msg.type() === "error") consoleErrors.push(msg.text());
+        if (msg.type() !== "error") return;
+        // Expected: AppProviders probes /api/auth/me on public pages and
+        // the unauthenticated session check correctly returns 401 (the
+        // browser logs it as a resource error). Anything else fails.
+        if (/Failed to load resource:.*401/.test(msg.text())) return;
+        consoleErrors.push(msg.text());
       });
       page.on("pageerror", (err) => pageErrors.push(String(err)));
 

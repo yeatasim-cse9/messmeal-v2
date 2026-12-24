@@ -15,7 +15,7 @@ vi.mock("@/models/MessMembership", () => ({
   MessMembership: { findOne: vi.fn(async () => state.membership), find: vi.fn(() => ({ select: () => ({ session: async () => [] }) })) },
 }));
 vi.mock("@/models/Mess", () => ({
-  Mess: { findById: vi.fn(async () => state.mess) },
+  Mess: { findOne: vi.fn(async () => state.mess) },
 }));
 vi.mock("@/models/Month", () => ({
   Month: { findOne: vi.fn(() => ({ session: async () => null })), findOneAndUpdate: vi.fn(async () => null) },
