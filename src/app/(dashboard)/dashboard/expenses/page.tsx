@@ -347,7 +347,7 @@ export default function ExpensesPage() {
   );
 
   return (
-    <div className="min-w-0 space-y-4 pb-24">
+    <div className="min-w-0 space-y-4 pb-8">
       <header className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h1 className="text-2xl font-bold">খরচ ও বাকি</h1>
@@ -472,13 +472,14 @@ function ChipGroup<T extends string>({ label, value, options, onChange }: {
     <div className="min-w-0">
       <span id={labelId} className="text-sm font-medium">{label}</span>
       <div role="radiogroup" aria-labelledby={labelId}
-        className="no-scrollbar mt-1.5 flex w-full min-w-0 gap-2 overflow-x-auto pb-1">
+        className={cn("mt-1.5 grid w-full min-w-0 gap-1 rounded-xl bg-muted/70 p-1",
+          options.length === 3 ? "grid-cols-3" : "grid-cols-2")}>
         {options.map(([v, text]) => (
           <button key={v} type="button" role="radio" aria-checked={value === v}
             onClick={() => onChange(v)}
             className={cn(
-              "min-h-10 shrink-0 rounded-full border bg-background px-4 text-sm font-semibold shadow-xs",
-              value === v && "border-emerald-600 bg-emerald-500/10 text-emerald-700 ring-2 ring-emerald-600/40 dark:text-emerald-300",
+              "min-h-10 min-w-0 rounded-lg px-2 text-xs font-semibold text-foreground hover:bg-card/80 sm:text-sm",
+              value === v && "bg-emerald-600 text-white shadow-xs hover:bg-emerald-600",
             )}>
             {text}
           </button>
@@ -576,12 +577,12 @@ function ExpenseForm({ monthKey, members, editing, saving, onCancel, onSave }: {
             onChange={(e) => setAmount(e.target.value)} onBlur={() => blur("amount")}
             className={cn(inputCls, "tabular-nums")} />
           {show("amount") && <p id="exp-amount-err" className={errCls}>{show("amount")}</p>}
-          <div className="no-scrollbar mt-2 flex w-full min-w-0 gap-2 overflow-x-auto pb-1">
+          <div className="mt-2 flex w-full min-w-0 flex-wrap gap-2">
             {PRESETS.map((v) => (
               <button key={v} type="button" onClick={() => setAmount(String(v))}
                 className={cn(
                   "min-h-10 shrink-0 rounded-full border bg-background px-3.5 text-sm font-semibold tabular-nums shadow-xs",
-                  amountNum === v && "border-emerald-600 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300",
+                  amountNum === v && "border-emerald-600 bg-emerald-600 text-white",
                 )}>
                 ৳{toBnDigits(v.toLocaleString("en-IN"))}
               </button>

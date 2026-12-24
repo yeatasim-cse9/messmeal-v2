@@ -42,7 +42,7 @@ export function ToastBanner({ toast }: { toast: ToastState | null }) {
       role="status"
       aria-live="polite"
       className={cn(
-        "fixed bottom-20 left-1/2 z-50 flex max-w-[calc(100vw-2rem)] -translate-x-1/2 items-center gap-2 rounded-full px-4 py-2.5 text-sm font-medium text-white shadow-lg md:bottom-6",
+        "fixed bottom-4 left-1/2 z-50 flex max-w-[calc(100vw-2rem)] -translate-x-1/2 items-center gap-2 rounded-full px-4 py-2.5 text-sm font-medium text-white shadow-lg md:bottom-6",
         toast.tone === "success" ? "bg-emerald-700" : "bg-destructive",
       )}
     >

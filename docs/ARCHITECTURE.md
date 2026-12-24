@@ -1,0 +1,60 @@
+# Architecture
+
+## Folder map
+- `src/app/(public)/` login, join(+[code]), onboarding is under dashboard
+  group; privacy, terms, offline. `src/app/page.tsx` landing, `manifest.ts` PWA.
+- `src/app/(dashboard)/dashboard/` home, meals, expenses, bills, deposits,
+  members, summary, audit, billing, settings; `(dashboard)/admin/payments`.
+- `src/app/api/` auth/session+me, health, messes (CRUD/join), messes/[messId]/
+  members, meals, expenses(+baki-payments), bills, deposits, summary, audit,
+  billing(+request), export, import/legacy-v2, months close/reopen/export,
+  admin/payments(+decision).
+- `src/components/` layout/DashboardShell, providers (AppProviders,
+  MessProvider, PwaRegister), ui (Feedback, Skeleton), charts.
+- `src/lib/` auth, firebase-*, db, env, rbac, plans, admin/super-admin,
+  rate-limit, errors, money, date, audit(-format), export, validators/*.
+- `src/services/` accounting, settlement, month-summary, month-close (pure
+  accounting core, zero DB imports in accounting/settlement).
+- `src/models/` 11 Mongoose models (below). `tests/` Vitest + `tests/e2e/`.
+
+## Models (11) + key indexes
+User (firebaseUid unique), Mess (inviteCode unique), MessMembership
+(partial unique messId+userId, claimCode sparse unique, {messId,status}),
+Month (unique {messId,monthKey}, member snapshot, signed openingBalances),
+MealEntry (unique mess/month/member/date, B/L/D 0–5 guest 0–20),
+Expense ({messId,monthId,isDeleted,date:-1}, baki fields), BakiPayment
+({messId,monthId,expenseId}), Bill ({messId,monthId,isDeleted}, split list),
+Deposit ({messId,monthId,memberId,isDeleted}, pending/verified/rejected),
+AuditLog (append-only immutable, {messId,createdAt:-1}),
+Subscription ({messId,validUntil:-1}, trxId sparse unique).
+All money is integer paisa; soft-delete via isDeleted/status, history kept.
+
+## Auth & RBAC
+Firebase Google + Email/Password → ID token → POST /api/auth/session →
+7-day HttpOnly session cookie (Admin SDK verify, revocation check).
+`requireAuth`, `requireMessAccess(messId, roles?)` (manager/co_manager/
+member; 403 without existence leak), `requireSuperAdmin` (SUPER_ADMIN_EMAILS).
+PublicUser carries `isSuperAdmin`. Proxy guards dashboard/admin/onboarding.
+
+## Accounting invariants
+Food cost ∝ meals, other/bills equal split, largest-remainder paisa-exact
+allocation, baki created/repaid(shared|personal)/due, cash-in-hand identity,
+reconciliation delta must be 0. Month close locks + carry-forward balances.
+Free plan: max 5 active members, last 3 months; Pro ৳99/mo, ৳999/yr manual
+bKash/Nagad TrxID → super-admin approve (extends expiry, no lost days).
+
+## Security
+Rate limits (auth/session 20, join 15, billing/request 10, import 5 per min),
+CSP Firebase/Google-compatible + COOP same-origin-allow-popups, formula-safe
+CSV, strict legacy-import validation (proto-pollution, bounds, dry-run),
+audit log immutable (GET-only API), SW never caches /api/*, secrets only in
+Vercel env. Env names: MONGODB_URI, FIREBASE_PROJECT_ID, FIREBASE_CLIENT_EMAIL,
+FIREBASE_PRIVATE_KEY, NEXT_PUBLIC_FIREBASE_API_KEY/AUTH_DOMAIN/PROJECT_ID,
+NEXT_PUBLIC_APP_URL, SUPER_ADMIN_EMAILS, NEXT_PUBLIC_PAYMENT_BKASH_NUMBER,
+NEXT_PUBLIC_PAYMENT_NAGAD_NUMBER.
+
+## Infra
+Vercel (project messmeal-v2, production branch v3-saas), MongoDB Atlas free
+Cluster0 / DB messmeal_prod / user messmeal_app, Firebase project
+winter-donation-350e1 renamed "messmeal" (quota), Google+Email auth,
+authorized domain messmeal-v2.vercel.app. CI: GitHub Actions on v3-saas/main.

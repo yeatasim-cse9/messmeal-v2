@@ -5,7 +5,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
 import {
   BarChart3, ChevronDown, ChevronLeft, ChevronRight, Crown, History, Home,
-  LogOut, Moon, Plus, Settings, ShieldCheck, ShoppingBasket, Sun,
+  LogOut, Menu, Moon, Plus, Settings, ShieldCheck, ShoppingBasket, Sun,
   Users, UtensilsCrossed, Wallet, X, Zap,
 } from "lucide-react";
 import { useAuth } from "@/components/providers/AppProviders";
@@ -31,22 +31,13 @@ const NAV = [
   { href: "/dashboard/expenses", label: "খরচ", icon: ShoppingBasket },
   { href: "/dashboard/summary", label: "সারাংশ", icon: BarChart3 },
 ];
-const MOBILE_MORE = [
+const DESKTOP_MORE = [
   { href: "/dashboard/members", label: "সদস্য", icon: Users },
-  { href: "/dashboard/expenses", label: "খরচ", icon: ShoppingBasket },
   { href: "/dashboard/bills", label: "বিল", icon: Zap },
   { href: "/dashboard/deposits", label: "জমা", icon: Wallet },
   { href: "/dashboard/audit", label: "অডিট লগ", icon: History },
   { href: "/dashboard/billing", label: "প্ল্যান ও বিলিং", icon: Crown },
   { href: "/dashboard/settings", label: "সেটিংস", icon: Settings },
-];
-// Desktop sidebar NAV already contains খরচ — never duplicate it there.
-const DESKTOP_MORE = MOBILE_MORE.filter((n) => n.href !== "/dashboard/expenses");
-const QUICK_ADD = [
-  { href: "/dashboard/meals", label: "আজকের মিল", icon: UtensilsCrossed, chip: "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400" },
-  { href: "/dashboard/expenses", label: "বাজার / খরচ", icon: ShoppingBasket, chip: "bg-amber-500/10 text-amber-600 dark:text-amber-400" },
-  { href: "/dashboard/deposits", label: "জমা যোগ", icon: Wallet, chip: "bg-sky-500/10 text-sky-600 dark:text-sky-400" },
-  { href: "/dashboard/bills", label: "ইউটিলিটি বিল", icon: Zap, chip: "bg-violet-500/10 text-violet-600 dark:text-violet-400" },
 ];
 
 function Sheet({
@@ -91,7 +82,7 @@ export default function DashboardShell({ children }: { children: ReactNode }) {
   const router = useRouter();
   const { user, logout } = useAuth();
   const { messes, activeMess, setActiveMessId, selectedMonth, setSelectedMonth } = useMess();
-  const [sheet, setSheet] = useState<null | "more" | "quick" | "account" | "mess">(null);
+  const [sheet, setSheet] = useState<null | "account" | "mess">(null);
   const [dark, setDark] = useState(() => {
     if (typeof window === "undefined") return false;
     try {
@@ -101,17 +92,18 @@ export default function DashboardShell({ children }: { children: ReactNode }) {
     } catch { return false; }
   });
   const [monthOpen, setMonthOpen] = useState(false);
+  const [drawerOpen, setDrawerOpen] = useState(false);
   const [pickerYear, setPickerYear] = useState(() => Number(selectedMonth.slice(0, 4)));
 
   // Escape closes any open sheet/popover.
   useEffect(() => {
-    if (!sheet && !monthOpen) return;
+    if (!sheet && !monthOpen && !drawerOpen) return;
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") { setSheet(null); setMonthOpen(false); }
+      if (e.key === "Escape") { setSheet(null); setMonthOpen(false); setDrawerOpen(false); }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [sheet, monthOpen]);
+  }, [sheet, monthOpen, drawerOpen]);
 
   const toggleTheme = () => {
     const next = !dark;
@@ -129,7 +121,7 @@ export default function DashboardShell({ children }: { children: ReactNode }) {
   const roleDot = activeMess?.role === "member" ? "bg-amber-500" : "bg-emerald-500";
 
   const sideLink = (href: string, label: string, Icon: typeof Home) => (
-    <Link key={href + label} href={href}
+    <Link key={href + label} href={href} onClick={() => setDrawerOpen(false)}
       className={cn(
         "flex min-h-11 items-center gap-3 rounded-full px-3.5 text-sm font-medium hover:bg-accent",
         pathname === href && "bg-emerald-600 text-white shadow-xs hover:bg-emerald-600",
@@ -166,6 +158,10 @@ export default function DashboardShell({ children }: { children: ReactNode }) {
         {/* Single-row 56px mobile topbar / desktop bar */}
         <header className="sticky top-0 z-20 border-b bg-background/90 backdrop-blur print:hidden">
           <div className="mx-auto flex h-14 w-full max-w-6xl items-center gap-2 px-3 md:px-4">
+          <button type="button" onClick={() => setDrawerOpen(true)} aria-label="মেনু খুলুন" aria-haspopup="dialog" aria-expanded={drawerOpen}
+            className="flex min-h-10 min-w-10 shrink-0 items-center justify-center rounded-full border bg-card shadow-xs hover:bg-accent md:hidden">
+            <Menu className="size-5" />
+          </button>
           <button type="button" onClick={() => setSheet("mess")} aria-label="মেস বেছে নিন" aria-haspopup="dialog" aria-expanded={sheet === "mess"}
             className="flex min-h-10 max-w-[155px] items-center gap-1.5 rounded-full border bg-card px-3 text-sm font-semibold shadow-xs md:max-w-56">
             <span aria-hidden className={cn("size-2 shrink-0 rounded-full", roleDot)} />
@@ -238,73 +234,38 @@ export default function DashboardShell({ children }: { children: ReactNode }) {
           </div>
         </header>
 
-        <main className="mx-auto w-full min-w-0 max-w-6xl px-4 pb-28 pt-5 md:pb-10 print:max-w-none print:pb-0">{children}</main>
+        <main className="mx-auto w-full min-w-0 max-w-6xl px-4 pb-10 pt-5 print:max-w-none print:pb-0">{children}</main>
       </div>
 
-      {/* Mobile bottom navigation with center FAB */}
-      <nav className="fixed inset-x-0 bottom-0 z-20 grid grid-cols-5 border-t bg-card/85 pb-[env(safe-area-inset-bottom)] shadow-[0_-4px_24px_rgba(0,0,0,0.06)] backdrop-blur-xl md:hidden print:hidden">
-        {[
-          { href: "/dashboard", label: "হোম", icon: Home },
-          { href: "/dashboard/meals", label: "মিল", icon: UtensilsCrossed },
-        ].map(({ href, label, icon: Icon }) => (
-          <Link key={href} href={href}
-            className={cn("flex min-h-14 flex-col items-center justify-center gap-0.5 text-[11px] font-medium",
-              pathname === href ? "text-emerald-600 dark:text-emerald-400" : "text-muted-foreground")}>
-            <Icon className="size-5" />{label}
-          </Link>
-        ))}
-        <div className="relative flex items-start justify-center">
-          <button type="button" aria-label="দ্রুত যোগ করুন" aria-haspopup="dialog" aria-expanded={sheet === "quick"} onClick={() => setSheet("quick")}
-            className="absolute -top-6 flex size-14 items-center justify-center rounded-full bg-emerald-600 text-white shadow-lg shadow-emerald-600/30 ring-4 ring-background">
-            <Plus className="size-7" />
-          </button>
-          <span className="pt-10 text-[11px] font-medium text-muted-foreground">যোগ</span>
+      {drawerOpen && (
+        <div className="fixed inset-0 z-40 bg-black/40 backdrop-blur-sm md:hidden print:hidden" onClick={() => setDrawerOpen(false)}>
+          <aside role="dialog" aria-modal="true" aria-label="নেভিগেশন মেনু"
+            onClick={(e) => e.stopPropagation()}
+            className="flex h-full w-72 max-w-[85vw] flex-col overflow-y-auto bg-card p-4 shadow-xl">
+            <div className="mb-6 flex items-center gap-2.5">
+              <span aria-hidden className="flex size-9 items-center justify-center rounded-xl bg-emerald-600 font-bold text-white shadow-xs">M</span>
+              <span className="flex-1 text-xl font-bold">Messmeal</span>
+              <button type="button" aria-label="মেনু বন্ধ করুন" onClick={() => setDrawerOpen(false)}
+                className="flex min-h-10 min-w-10 items-center justify-center rounded-full hover:bg-accent">
+                <X className="size-5" />
+              </button>
+            </div>
+            <nav className="flex flex-col gap-1">
+              {NAV.map((n) => sideLink(n.href, n.label, n.icon))}
+              <div className="mt-4 px-3.5 text-xs font-semibold text-muted-foreground">আরও</div>
+              {DESKTOP_MORE.map((n) => sideLink(n.href, n.label, n.icon))}
+            </nav>
+            <button type="button" onClick={() => { setDrawerOpen(false); setSheet("mess"); }}
+              aria-haspopup="dialog" aria-expanded={sheet === "mess"}
+              className="mt-auto min-h-11 rounded-2xl border bg-background p-3.5 text-left shadow-xs hover:bg-accent">
+              <p className="truncate text-sm font-semibold">{activeMess?.name ?? "কোনো মেস নেই"}</p>
+              <p className="mt-0.5 text-xs text-muted-foreground">
+                {formatMonthLabelBn(selectedMonth)}
+                {activeMess?.role ? ` · ${ROLE_LABEL[activeMess.role]}` : ""}
+              </p>
+            </button>
+          </aside>
         </div>
-        <Link href="/dashboard/summary"
-          className={cn("flex min-h-14 flex-col items-center justify-center gap-0.5 text-[11px] font-medium",
-            pathname === "/dashboard/summary" ? "text-emerald-600 dark:text-emerald-400" : "text-muted-foreground")}>
-          <BarChart3 className="size-5" />সারাংশ
-        </Link>
-        <button type="button" onClick={() => setSheet("more")}
-          aria-haspopup="dialog" aria-expanded={sheet === "more"}
-          className={cn("relative flex min-h-14 flex-col items-center justify-center gap-0.5 text-[11px] font-medium",
-            MOBILE_MORE.some((n) => n.href === pathname)
-              ? "text-emerald-600 dark:text-emerald-400" : "text-muted-foreground")}>
-          <Settings className="size-5" />আরও
-          {MOBILE_MORE.some((n) => n.href === pathname) && (
-            <span aria-hidden className="absolute bottom-1 size-1.5 rounded-full bg-emerald-600 dark:bg-emerald-400" />
-          )}
-        </button>
-      </nav>
-
-      {sheet === "quick" && (
-        <Sheet title="দ্রুত যোগ করুন" onClose={() => setSheet(null)}>
-          <div className="grid grid-cols-2 gap-3 pb-2">
-            {QUICK_ADD.map(({ href, label, icon: Icon, chip }) => (
-              <Link key={href + label} href={href} onClick={() => setSheet(null)}
-                className="flex min-h-24 flex-col items-start justify-between rounded-2xl border bg-background p-4 shadow-xs">
-                <span className={cn("flex size-11 items-center justify-center rounded-full", chip)}>
-                  <Icon className="size-5" />
-                </span>
-                <span className="font-semibold">{label}</span>
-              </Link>
-            ))}
-          </div>
-        </Sheet>
-      )}
-
-      {sheet === "more" && (
-        <Sheet title="আরও" onClose={() => setSheet(null)}>
-          <div className="flex flex-col pb-1">
-            {MOBILE_MORE.map(({ href, label, icon: Icon }) => (
-              <Link key={href + label} href={href} onClick={() => setSheet(null)}
-                className={cn("flex min-h-12 items-center gap-3 rounded-xl px-3 text-sm font-medium hover:bg-accent",
-                  pathname === href && "bg-accent text-accent-foreground")}>
-                <Icon className="size-5 text-emerald-600 dark:text-emerald-400" />{label}
-              </Link>
-            ))}
-          </div>
-        </Sheet>
       )}
 
       {sheet === "mess" && (

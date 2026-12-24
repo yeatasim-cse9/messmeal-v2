@@ -4,6 +4,7 @@
 > (task row, page status, test counts) in the same commit as the task.
 > Branch: `v3-saas` (never touch `main` / GitHub Pages prototype).
 > Live: https://messmeal-v2.vercel.app
+> Docs: `AGENTS.md` (read first) · `docs/ARCHITECTURE.md` · `docs/DESIGN_SYSTEM.md` · `docs/ROADMAP.md`
 
 ## Completed tasks
 
@@ -28,7 +29,8 @@
 | 17 | Mobile-first fintech UI/UX overhaul | `aae89ad` | 147 + Playwright 24 |
 | 18 | DashboardShell + deposits 10/10 UI overhaul | `4dfe78d` | 149 + Playwright 42 |
 | 18.1 | Overflow hotfix (min-w-0 / overflow-x-clip) — shipped inside Task 19 | (Task 19 commit) | 149 |
-| 19 | Shared Feedback primitives + meals/expenses/bills 10/10 UI | (this commit) | 149 + Playwright 42 |
+| 19 | Shared Feedback primitives + meals/expenses/bills 10/10 UI | `0d519d7` | 149 + Playwright 42 |
+| Hotfix 19.1 | Repo docs (AGENTS.md + docs/) + hamburger drawer navigation + solid segmented chips | (this commit) | 149 + Playwright 42 |
 
 ## Page status (19 routes)
 
@@ -81,5 +83,13 @@
   3-KPI row, sticky 2-column desktop layout (`lg:grid-cols-[400px_1fr]`),
   layout-matched skeletons instead of "লোড হচ্ছে…" text, accessible inline
   Bengali validation (`htmlFor`/`aria-invalid`/`aria-describedby`).
+- **Mobile navigation:** hamburger slide-over drawer matching the desktop
+  sidebar (brand + NAV + আরও/DESKTOP_MORE + mess card, Escape/backdrop/link
+  close). NO mobile bottom nav bar, NO center FAB, NO quick/more sheets.
+- **Chips & segmented controls:** NEVER `ring-2 ring-offset-1` inside
+  scrollers (clips). 2–3 options = segmented control
+  (`grid grid-cols-2/3 gap-1 rounded-xl bg-muted/70 p-1`, active
+  `bg-emerald-600 text-white shadow-xs`); 4+ options = `flex flex-wrap gap-2`
+  solid-fill pills (brand fills for payment methods).
 - **Never break:** API contracts, accounting math, auth, existing unit tests.
   Verify every task: typecheck + lint + unit tests + build + Playwright.

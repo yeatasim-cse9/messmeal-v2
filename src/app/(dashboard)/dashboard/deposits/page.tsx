@@ -42,6 +42,13 @@ async function api<T>(url: string, init?: RequestInit): Promise<T> {
 const METHOD_LABEL: Record<Method, string> = {
   bKash: "bKash", Nagad: "Nagad", Rocket: "Rocket", cash: "নগদ", bank: "ব্যাংক",
 };
+const METHOD_SOLID: Record<Method, string> = {
+  bKash: "border-pink-600 bg-pink-600 text-white",
+  Nagad: "border-orange-600 bg-orange-600 text-white",
+  Rocket: "border-violet-600 bg-violet-600 text-white",
+  cash: "border-emerald-600 bg-emerald-600 text-white",
+  bank: "border-sky-600 bg-sky-600 text-white",
+};
 const METHOD_RING: Record<Method, string> = {
   bKash: "border-pink-500 bg-pink-500/10 text-pink-700 dark:text-pink-300",
   Nagad: "border-orange-500 bg-orange-500/10 text-orange-700 dark:text-orange-300",
@@ -361,7 +368,7 @@ export default function DepositsPage() {
   );
 
   return (
-    <div className="min-w-0 space-y-4 pb-24">
+    <div className="min-w-0 space-y-4 pb-8">
       <header className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h1 className="text-2xl font-bold">জমা</h1>
@@ -562,12 +569,12 @@ function DepositForm({ monthKey, members, privileged, editing, saving, onCancel,
             onChange={(e) => setAmount(e.target.value)} onBlur={() => blur("amount")}
             className={cn(inputCls, "tabular-nums")} />
           {show("amount") && <p id="dep-amount-err" className={errCls}>{show("amount")}</p>}
-          <div className="no-scrollbar mt-2 flex w-full min-w-0 gap-2 overflow-x-auto pb-1">
+          <div className="mt-2 flex w-full min-w-0 flex-wrap gap-2">
             {PRESETS.map((v) => (
               <button key={v} type="button" onClick={() => setAmount(String(v))}
                 className={cn(
                   "min-h-10 shrink-0 rounded-full border bg-background px-3.5 text-sm font-semibold tabular-nums shadow-xs",
-                  amountNum === v && "border-emerald-600 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300",
+                  amountNum === v && "border-emerald-600 bg-emerald-600 text-white",
                 )}>
                 ৳{toBnDigits(v.toLocaleString("en-IN"))}
               </button>
@@ -577,13 +584,13 @@ function DepositForm({ monthKey, members, privileged, editing, saving, onCancel,
         <div className="min-w-0 sm:col-span-2 lg:col-span-1 xl:col-span-2">
           <span id="dep-method-label" className="text-sm font-medium">মাধ্যম</span>
           <div role="radiogroup" aria-labelledby="dep-method-label"
-            className="no-scrollbar mt-1.5 flex w-full min-w-0 gap-2 overflow-x-auto pb-1">
+            className="mt-1.5 flex w-full min-w-0 flex-wrap gap-2">
             {(Object.keys(METHOD_LABEL) as Method[]).map((m) => (
               <button key={m} type="button" role="radio" aria-checked={method === m}
                 onClick={() => setMethod(m)}
                 className={cn(
                   "min-h-10 shrink-0 rounded-full border bg-background px-4 text-sm font-semibold shadow-xs",
-                  method === m && cn("ring-2 ring-offset-1 ring-offset-card", METHOD_RING[m]),
+                  method === m && METHOD_SOLID[m],
                 )}>
                 {METHOD_LABEL[m]}
               </button>

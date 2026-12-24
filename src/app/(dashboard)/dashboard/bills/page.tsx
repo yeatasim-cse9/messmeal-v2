@@ -222,7 +222,7 @@ export default function BillsPage() {
   );
 
   return (
-    <div className="min-w-0 space-y-4 pb-24">
+    <div className="min-w-0 space-y-4 pb-8">
       <header className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
           <h1 className="text-2xl font-bold">ইউটিলিটি বিল</h1>
@@ -380,13 +380,13 @@ function BillForm({ monthKey, members, editing, saving, onCancel, onSave }: {
           {show("name") && <p id="bill-name-err" className={errCls}>{show("name")}</p>}
         </div>
         <div className="min-w-0 sm:col-span-2 lg:col-span-1 xl:col-span-2">
-          <div className="flex w-full min-w-0 gap-2 overflow-x-auto pb-1">
+          <div className="flex w-full min-w-0 flex-wrap gap-2">
             {CHIPS.map((chip) => (
               <button key={chip} type="button" onClick={() => setName(chip)}
                 aria-pressed={name === chip}
                 className={cn(
                   "min-h-10 shrink-0 rounded-full border bg-background px-4 text-sm font-semibold shadow-xs",
-                  name === chip && "border-emerald-600 bg-emerald-500/10 text-emerald-700 ring-2 ring-emerald-600/40 dark:text-emerald-300",
+                  name === chip && "border-emerald-600 bg-emerald-600 text-white",
                 )}>
                 {chip}
               </button>
@@ -416,7 +416,7 @@ function BillForm({ monthKey, members, editing, saving, onCancel, onSave }: {
         <div className="min-w-0 sm:col-span-2 lg:col-span-1 xl:col-span-2">
           <span id="bill-split-label" className="text-sm font-medium">কার মধ্যে ভাগ হবে</span>
           <div role="radiogroup" aria-labelledby="bill-split-label"
-            className="mt-1.5 flex w-full min-w-0 gap-2">
+            className="mt-1.5 grid w-full min-w-0 grid-cols-2 gap-1 rounded-xl bg-muted/70 p-1">
             {([
               [false, "সব সদস্য"],
               [true, "নির্দিষ্ট সদস্য বেছে নিন"],
@@ -424,8 +424,8 @@ function BillForm({ monthKey, members, editing, saving, onCancel, onSave }: {
               <button key={label} type="button" role="radio" aria-checked={customSplit === v}
                 onClick={() => setCustomSplit(v)}
                 className={cn(
-                  "min-h-10 min-w-0 flex-1 rounded-full border bg-background px-3 text-sm font-semibold shadow-xs",
-                  customSplit === v && "border-emerald-600 bg-emerald-500/10 text-emerald-700 ring-2 ring-emerald-600/40 dark:text-emerald-300",
+                  "min-h-10 min-w-0 rounded-lg px-2 text-xs font-semibold text-foreground hover:bg-card/80 sm:text-sm",
+                  customSplit === v && "bg-emerald-600 text-white shadow-xs hover:bg-emerald-600",
                 )}>
                 {label}
               </button>

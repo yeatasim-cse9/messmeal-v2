@@ -347,7 +347,7 @@ function MatrixTab({ date, monthKey, members, entries, locked, saving, onDateCha
         )}
       </div>
 
-      <div className="fixed inset-x-3 bottom-20 z-40 md:left-56 md:right-0 md:bottom-4 lg:left-64">
+      <div className="fixed inset-x-3 bottom-4 z-40 md:left-56 md:right-0 md:bottom-4 lg:left-64">
         <div className="mx-auto flex max-w-4xl items-center justify-between gap-3 rounded-2xl border bg-card/95 px-4 py-3 shadow-lg backdrop-blur">
           <span className="flex flex-wrap items-center gap-2 tabular-nums">
             <span>দিনের মোট মিল: <strong>{fmt(dailyTotal)}</strong></span>
