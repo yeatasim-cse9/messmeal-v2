@@ -139,7 +139,7 @@ export default function DashboardShell({ children }: { children: ReactNode }) {
   );
 
   return (
-    <div className="min-h-screen bg-background text-foreground">
+    <div className="min-h-screen overflow-x-clip bg-background text-foreground">
       {/* Desktop sidebar */}
       <aside className="fixed inset-y-0 left-0 hidden w-56 flex-col lg:w-64 border-r bg-card p-4 md:flex print:hidden">
         <div className="mb-6 flex items-center gap-2.5">
@@ -238,7 +238,7 @@ export default function DashboardShell({ children }: { children: ReactNode }) {
           </div>
         </header>
 
-        <main className="mx-auto w-full max-w-6xl px-4 pb-28 pt-5 md:pb-10 print:max-w-none print:pb-0">{children}</main>
+        <main className="mx-auto w-full min-w-0 max-w-6xl px-4 pb-28 pt-5 md:pb-10 print:max-w-none print:pb-0">{children}</main>
       </div>
 
       {/* Mobile bottom navigation with center FAB */}
@@ -255,10 +255,10 @@ export default function DashboardShell({ children }: { children: ReactNode }) {
         ))}
         <div className="relative flex items-start justify-center">
           <button type="button" aria-label="দ্রুত যোগ করুন" aria-haspopup="dialog" aria-expanded={sheet === "quick"} onClick={() => setSheet("quick")}
-            className="absolute -top-5 flex size-14 items-center justify-center rounded-full bg-emerald-600 text-white shadow-lg shadow-emerald-600/30 ring-4 ring-background">
+            className="absolute -top-6 flex size-14 items-center justify-center rounded-full bg-emerald-600 text-white shadow-lg shadow-emerald-600/30 ring-4 ring-background">
             <Plus className="size-7" />
           </button>
-          <span className="pt-9 text-[11px] font-medium text-muted-foreground">যোগ</span>
+          <span className="pt-10 text-[11px] font-medium text-muted-foreground">যোগ</span>
         </div>
         <Link href="/dashboard/summary"
           className={cn("flex min-h-14 flex-col items-center justify-center gap-0.5 text-[11px] font-medium",

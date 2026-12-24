@@ -1,0 +1,85 @@
+# Messmeal v3 — Progress Changelog
+
+> **Rule for every future task:** read this file before starting, and update it
+> (task row, page status, test counts) in the same commit as the task.
+> Branch: `v3-saas` (never touch `main` / GitHub Pages prototype).
+> Live: https://messmeal-v2.vercel.app
+
+## Completed tasks
+
+| Task | Scope | Pushed commit | Tests |
+| --- | --- | --- | --- |
+| 1–2 | Next.js foundation, design tokens, MongoDB models | `f67eb94` | — |
+| 3 | Firebase Auth (client + admin session) | `67a6e64` | — |
+| 4 | RBAC, mess CRUD, invite/claim, dashboard shell | `8283f21` | — |
+| 5 | Accounting engine (paisa-exact ledger + settlement) | `f67f007` | — |
+| 6 | Members management | `6868ead` | — |
+| 7 | Meals (matrix, self-service cutoff, log) | `ae050f5` | — |
+| 8 | Expenses + baki ledger | `09c99e5` | — |
+| 9 | Bills + deposits | `93113e9` | — |
+| 10 | Dashboard + summary UI | `b066d43` | — |
+| 11 | Month close/lock/reopen/carry-forward | `40070b2` | 106 |
+| 12 | Immutable audit log API + diff timeline UI | `cc1f8a8` | 113 |
+| 13 | Settings, formula-safe CSV, JSON backup, legacy v2 importer, WhatsApp share | `4c75dcb` | 123 |
+| 14 | Manual bKash/Nagad Pro billing + super admin panel | `f24ab8a` | 134 |
+| 15 | Bengali landing, PWA manifest/SW, legal pages | `df2f531` | 141 |
+| 16 | Security hardening, CI, Playwright audit, production deploy | `3df3b17` | 144 + Playwright 24 |
+| Hotfix | firebase-admin serverless ESM fix (`jose` override) + COOP header | `232f019` | 147 |
+| 17 | Mobile-first fintech UI/UX overhaul | `aae89ad` | 147 + Playwright 24 |
+| 18 | DashboardShell + deposits 10/10 UI overhaul | `4dfe78d` | 149 + Playwright 42 |
+| 18.1 | Overflow hotfix (min-w-0 / overflow-x-clip) — shipped inside Task 19 | (Task 19 commit) | 149 |
+| 19 | Shared Feedback primitives + meals/expenses/bills 10/10 UI | (this commit) | 149 + Playwright 42 |
+
+## Page status (19 routes)
+
+| Route | Status |
+| --- | --- |
+| `/` (landing) | ✅ Done (Task 15/17) |
+| `/login` | ✅ Done (Task 17) |
+| `/join` | ✅ Done |
+| `/join/[code]` | ✅ Done |
+| `/privacy` | ✅ Done (Task 15) |
+| `/terms` | ✅ Done (Task 15) |
+| `/offline` | ✅ Done (Task 15) |
+| `/onboarding` | ✅ Done (Task 17 polish) |
+| `/dashboard` | ✅ Done (Task 17 hero) |
+| `/dashboard/meals` | ✅ Done (Task 19) |
+| `/dashboard/expenses` | ✅ Done (Task 19) |
+| `/dashboard/bills` | ✅ Done (Task 19) |
+| `/dashboard/deposits` | ✅ Done (Task 18 + 18.1 + shared Feedback in 19) |
+| `/dashboard/members` | ⏳ Pending (Task 20) |
+| `/dashboard/summary` | ⏳ Pending (Task 20) |
+| `/dashboard/audit` | ⏳ Pending (Task 21) |
+| `/dashboard/billing` | ⏳ Pending (Task 21) |
+| `/dashboard/settings` | ⏳ Pending (Task 21) |
+| `/admin/payments` | ⏳ Pending (Task 21) |
+
+## Guardrails (apply to every UI task)
+
+- **Overflow:** every grid/flex item holding an `overflow-x-auto` scroller
+  MUST have `min-w-0`; forms `min-w-0 overflow-hidden`; date/select inputs
+  `min-w-0 max-w-full`; no `-mx-1` chip scrollers (use `w-full min-w-0`);
+  shell outer `overflow-x-clip`, `main` `min-w-0`. Zero horizontal overflow
+  at 360/375/390/768/1280/1440/1920.
+- **No data loss:** form fields reset ONLY in mutation `onSuccess`
+  (via `formResetKey`), never synchronously in `onSubmit`; API errors
+  preserve all typed inputs.
+- **Dates:** every month-scoped date input gets both
+  `min={`${monthKey}-01`}` and `max={lastDayOfMonth(monthKey)}`
+  (import from `@/lib/date`, never duplicate the helper).
+- **Zero `window.confirm`** — use shared `ConfirmDialog` from
+  `@/components/ui/Feedback` (`role="alertdialog"`, Escape + backdrop close).
+- **Toasts:** shared `useToast` + `ToastBanner` (tone success/error,
+  `role="status"`, timer-ref cleared).
+- **Touch targets:** interactive elements `min-h-10`/`min-h-11` (≥40px).
+- **Copy:** pure Bengali, zero Banglish (no "Save/Edit/Update/Mess Fund" —
+  use সংরক্ষণ/সম্পাদনা/মেস ফান্ড). Brand names (bKash/Nagad/Rocket/TrxID) stay.
+- **Search:** case-insensitive (lowercase both haystack and query),
+  `Search` icon + clear `X` button, `min-h-11`.
+- **Design system:** `rounded-2xl` cards, `shadow-xs`, `tabular-nums`,
+  fintech page header (title + subtitle + month pill + role badge),
+  3-KPI row, sticky 2-column desktop layout (`lg:grid-cols-[400px_1fr]`),
+  layout-matched skeletons instead of "লোড হচ্ছে…" text, accessible inline
+  Bengali validation (`htmlFor`/`aria-invalid`/`aria-describedby`).
+- **Never break:** API contracts, accounting math, auth, existing unit tests.
+  Verify every task: typecheck + lint + unit tests + build + Playwright.

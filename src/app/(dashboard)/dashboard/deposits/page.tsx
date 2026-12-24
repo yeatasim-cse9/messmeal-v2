@@ -3,10 +3,11 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useMemo, useRef, useState } from "react";
 import {
-  AlertCircle, Check, CheckCircle2, ChevronDown, Clock, Copy, Lock,
+  Check, CheckCircle2, ChevronDown, Clock, Copy, Lock,
   Plus, Search, Users, Wallet, X,
 } from "lucide-react";
 import { useMess } from "@/components/providers/MessProvider";
+import { ConfirmDialog, ToastBanner, useToast } from "@/components/ui/Feedback";
 import { DepositsSkeleton } from "@/components/ui/Skeleton";
 import { formatMonthLabelBn, lastDayOfMonth, toBnDigits } from "@/lib/date";
 import { formatBDT, paisaToTaka } from "@/lib/money";
@@ -25,7 +26,6 @@ interface DepositsResponse {
   members: Member[]; deposits: DepositRow[];
   verifiedTotalPaisa: number; pendingTotalPaisa: number;
 }
-type Toast = { message: string; tone: "success" | "error" };
 type StatusFilter = "all" | DepositRow["status"];
 
 async function api<T>(url: string, init?: RequestInit): Promise<T> {
@@ -105,35 +105,10 @@ function TrxPill({ trxId }: { trxId: string }) {
   );
 }
 
-function ConfirmDialog({ title, body, confirmLabel, busy, onCancel, onConfirm }: {
-  title: string; body: string; confirmLabel: string; busy: boolean;
-  onCancel: () => void; onConfirm: () => void;
-}) {
-  return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 backdrop-blur-sm sm:items-center" onClick={onCancel}>
-      <div role="alertdialog" aria-modal="true" aria-label={title}
-        className="w-full max-w-sm rounded-t-3xl bg-card p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] shadow-xl sm:rounded-3xl sm:pb-5"
-        onClick={(e) => e.stopPropagation()}>
-        <h2 className="text-lg font-bold">{title}</h2>
-        <p className="mt-2 text-sm text-muted-foreground">{body}</p>
-        <div className="mt-5 grid grid-cols-2 gap-2">
-          <button type="button" onClick={onCancel}
-            className="min-h-11 rounded-full border font-semibold hover:bg-accent">ফিরে যান</button>
-          <button type="button" onClick={onConfirm} disabled={busy}
-            className="min-h-11 rounded-full bg-destructive font-semibold text-white disabled:opacity-50">
-            {confirmLabel}
-          </button>
-        </div>
-      </div>
-    </div>
-  );
-}
-
 export default function DepositsPage() {
   const { activeMessId, selectedMonth } = useMess();
   const queryClient = useQueryClient();
-  const [toast, setToast] = useState<Toast | null>(null);
-  const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const { toast, showToast } = useToast();
   const [editing, setEditing] = useState<DepositRow | null>(null);
   const [formExpanded, setFormExpanded] = useState(false);
   const [formResetKey, setFormResetKey] = useState(0);
@@ -151,11 +126,6 @@ export default function DepositsPage() {
     queryFn: () => api<DepositsResponse>(`${base}/deposits`),
   });
 
-  const showToast = (message: string, tone: Toast["tone"] = "success") => {
-    if (toastTimer.current) clearTimeout(toastTimer.current);
-    setToast({ message, tone });
-    toastTimer.current = setTimeout(() => setToast(null), 3200);
-  };
   const invalidate = () => {
     void queryClient.invalidateQueries({ queryKey: ["deposits"] });
     void queryClient.invalidateQueries({ queryKey: ["summary"] });
@@ -239,7 +209,7 @@ export default function DepositsPage() {
   const startEdit = (d: DepositRow) => { setEditing(d); setFormExpanded(true); scrollToForm(); };
 
   const pendingQueue = privileged && !locked && pending.length > 0 && (
-    <section aria-label="যাচাইয়ের অপেক্ষায়" className="order-1 space-y-3 lg:order-none">
+    <section aria-label="যাচাইয়ের অপেক্ষায়" className="order-1 min-w-0 space-y-3 lg:order-none">
       <h2 className="font-bold">যাচাইয়ের অপেক্ষায় ({toBnDigits(pending.length)})</h2>
       {pending.map((d) => (
         <article key={d.id} className="rounded-2xl border bg-card p-4 shadow-xs">
@@ -273,7 +243,7 @@ export default function DepositsPage() {
   );
 
   const formCard = !locked && (
-    <div ref={formRef} className={cn("order-2 scroll-mt-20 lg:order-none", !formVisible && "hidden lg:block")}>
+    <div ref={formRef} className={cn("order-2 min-w-0 scroll-mt-20 lg:order-none", !formVisible && "hidden lg:block")}>
       <DepositForm
         key={editing?.id ?? `new-${selectedMonth}-${data.myRole}-${formResetKey}`}
         monthKey={selectedMonth}
@@ -288,7 +258,7 @@ export default function DepositsPage() {
   );
 
   const ledger = (
-    <section aria-label="জমার লেজার" className="order-3 space-y-3 lg:order-none">
+    <section aria-label="জমার লেজার" className="order-3 min-w-0 space-y-3 lg:order-none">
       <div className="flex flex-col gap-2">
         <div className="relative">
           <Search aria-hidden className="absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
@@ -302,7 +272,7 @@ export default function DepositsPage() {
             </button>
           )}
         </div>
-        <div className="no-scrollbar -mx-1 flex gap-2 overflow-x-auto px-1 pb-1" role="tablist" aria-label="অবস্থা অনুযায়ী ছাঁকুন">
+        <div className="no-scrollbar flex w-full min-w-0 gap-2 overflow-x-auto pb-1" role="tablist" aria-label="অবস্থা অনুযায়ী ছাঁকুন">
           {([
             ["all", "সব"], ["verified", "ভেরিফায়েড"],
             ["pending", "পেন্ডিং"], ["rejected", "বাতিল"],
@@ -391,7 +361,7 @@ export default function DepositsPage() {
   );
 
   return (
-    <div className="space-y-4 pb-24">
+    <div className="min-w-0 space-y-4 pb-24">
       <header className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h1 className="text-2xl font-bold">জমা</h1>
@@ -424,8 +394,8 @@ export default function DepositsPage() {
         </div>
       )}
 
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-3">
-        <div className="rounded-2xl border bg-card p-4 shadow-xs">
+      <div className="grid min-w-0 grid-cols-2 gap-3 lg:grid-cols-3">
+        <div className="min-w-0 rounded-2xl border bg-card p-4 shadow-xs">
           <span className="flex size-10 items-center justify-center rounded-full bg-emerald-500/10 text-emerald-600 dark:text-emerald-400">
             <CheckCircle2 className="size-5" />
           </span>
@@ -433,7 +403,7 @@ export default function DepositsPage() {
           <p className="text-2xl font-bold tabular-nums sm:text-3xl">{formatBDT(data.verifiedTotalPaisa)}</p>
           <p className="text-xs text-muted-foreground">{toBnDigits(verified.length)}টি জমা</p>
         </div>
-        <div className="rounded-2xl border bg-card p-4 shadow-xs">
+        <div className="min-w-0 rounded-2xl border bg-card p-4 shadow-xs">
           <span className={cn("flex size-10 items-center justify-center rounded-full",
             pending.length > 0
               ? "bg-amber-500/10 text-amber-600 dark:text-amber-400"
@@ -444,7 +414,7 @@ export default function DepositsPage() {
           <p className="text-2xl font-bold tabular-nums sm:text-3xl">{formatBDT(data.pendingTotalPaisa)}</p>
           <p className="text-xs text-muted-foreground">{toBnDigits(pending.length)}টি অপেক্ষমাণ</p>
         </div>
-        <div className="col-span-2 rounded-2xl border bg-card p-4 shadow-xs lg:col-span-1">
+        <div className="col-span-2 min-w-0 rounded-2xl border bg-card p-4 shadow-xs lg:col-span-1">
           <span className="flex size-10 items-center justify-center rounded-full bg-sky-500/10 text-sky-600 dark:text-sky-400">
             {privileged ? <Users className="size-5" /> : <Wallet className="size-5" />}
           </span>
@@ -472,7 +442,7 @@ export default function DepositsPage() {
 
       {/* One form instance: mobile order pending > form > ledger via
           flex order + `contents`; desktop sticky form left, ledger right. */}
-      <div className="flex flex-col gap-4 lg:grid lg:grid-cols-[400px_1fr] lg:items-start lg:gap-6">
+      <div className="flex min-w-0 flex-col gap-4 lg:grid lg:grid-cols-[400px_1fr] lg:items-start lg:gap-6">
         {!locked && !formVisible && (
           <button type="button" onClick={openForm} aria-expanded={false}
             className="order-2 flex min-h-12 w-full items-center justify-between rounded-2xl border bg-card px-4 font-semibold shadow-xs lg:hidden">
@@ -480,8 +450,8 @@ export default function DepositsPage() {
             <ChevronDown className="size-5 text-muted-foreground" />
           </button>
         )}
-        <div className="contents lg:block lg:sticky lg:top-20">{formCard}</div>
-        <div className="contents lg:block lg:space-y-4">
+        <div className="contents lg:block lg:min-w-0 lg:sticky lg:top-20">{formCard}</div>
+        <div className="contents lg:block lg:min-w-0 lg:space-y-4">
           {pendingQueue}
           {ledger}
         </div>
@@ -501,18 +471,7 @@ export default function DepositsPage() {
         />
       )}
 
-      {toast && (
-        <div role="status" aria-live="polite"
-          className={cn(
-            "fixed bottom-20 left-1/2 z-50 flex -translate-x-1/2 items-center gap-2 rounded-full px-4 py-2.5 text-sm font-medium text-white shadow-lg md:bottom-6",
-            toast.tone === "success" ? "bg-emerald-700" : "bg-destructive",
-          )}>
-          {toast.tone === "success"
-            ? <CheckCircle2 aria-hidden className="size-4 shrink-0" />
-            : <AlertCircle aria-hidden className="size-4 shrink-0" />}
-          {toast.message}
-        </div>
-      )}
+      <ToastBanner toast={toast} />
     </div>
   );
 }
@@ -546,11 +505,11 @@ function DepositForm({ monthKey, members, privileged, editing, saving, onCancel,
   const show = (field: keyof typeof errors) =>
     (submitted || touched[field]) && errors[field] ? errors[field] : "";
   const blur = (field: string) => setTouched((t) => ({ ...t, [field]: true }));
-  const inputCls = "mt-1 min-h-11 w-full rounded-xl border bg-background px-3 shadow-xs outline-none focus:border-emerald-500";
+  const inputCls = "mt-1 min-h-11 w-full min-w-0 max-w-full rounded-xl border bg-background px-3 shadow-xs outline-none focus:border-emerald-500";
   const errCls = "mt-1 text-xs font-medium text-destructive";
 
   return (
-    <form noValidate className="rounded-2xl border bg-card p-4 shadow-xs"
+    <form noValidate className="min-w-0 overflow-hidden rounded-2xl border bg-card p-4 shadow-xs"
       onSubmit={(ev) => {
         ev.preventDefault();
         setSubmitted(true);
@@ -570,8 +529,8 @@ function DepositForm({ monthKey, members, privileged, editing, saving, onCancel,
           জমা সাবমিটের পর ম্যানেজার যাচাই করলেই টাকাটি আপনার ব্যালেন্সে যোগ হবে।
         </p>
       )}
-      <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2">
-        <div>
+      <div className="mt-3 grid min-w-0 gap-3 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2">
+        <div className="min-w-0">
           <label htmlFor="dep-date" className="text-sm font-medium">তারিখ</label>
           <input id="dep-date" type="date" value={date}
             min={`${monthKey}-01`} max={lastDayOfMonth(monthKey)}
@@ -581,7 +540,7 @@ function DepositForm({ monthKey, members, privileged, editing, saving, onCancel,
           {show("date") && <p id="dep-date-err" className={errCls}>{show("date")}</p>}
         </div>
         {privileged && (
-          <div>
+          <div className="min-w-0">
             <label htmlFor="dep-member" className="text-sm font-medium">সদস্য</label>
             <select id="dep-member" value={memberId}
               aria-invalid={!!show("member")} aria-describedby={show("member") ? "dep-member-err" : undefined}
@@ -595,7 +554,7 @@ function DepositForm({ monthKey, members, privileged, editing, saving, onCancel,
             {show("member") && <p id="dep-member-err" className={errCls}>{show("member")}</p>}
           </div>
         )}
-        <div className="sm:col-span-2 lg:col-span-1 xl:col-span-2">
+        <div className="min-w-0 sm:col-span-2 lg:col-span-1 xl:col-span-2">
           <label htmlFor="dep-amount" className="text-sm font-medium">টাকা (৳)</label>
           <input id="dep-amount" type="number" inputMode="decimal" min="0" step="0.01"
             value={amount} placeholder="যেমন: ২০০০"
@@ -603,7 +562,7 @@ function DepositForm({ monthKey, members, privileged, editing, saving, onCancel,
             onChange={(e) => setAmount(e.target.value)} onBlur={() => blur("amount")}
             className={cn(inputCls, "tabular-nums")} />
           {show("amount") && <p id="dep-amount-err" className={errCls}>{show("amount")}</p>}
-          <div className="no-scrollbar -mx-1 mt-2 flex gap-2 overflow-x-auto px-1 pb-1">
+          <div className="no-scrollbar mt-2 flex w-full min-w-0 gap-2 overflow-x-auto pb-1">
             {PRESETS.map((v) => (
               <button key={v} type="button" onClick={() => setAmount(String(v))}
                 className={cn(
@@ -615,10 +574,10 @@ function DepositForm({ monthKey, members, privileged, editing, saving, onCancel,
             ))}
           </div>
         </div>
-        <div className="sm:col-span-2 lg:col-span-1 xl:col-span-2">
+        <div className="min-w-0 sm:col-span-2 lg:col-span-1 xl:col-span-2">
           <span id="dep-method-label" className="text-sm font-medium">মাধ্যম</span>
           <div role="radiogroup" aria-labelledby="dep-method-label"
-            className="no-scrollbar -mx-1 mt-1.5 flex gap-2 overflow-x-auto px-1 pb-1">
+            className="no-scrollbar mt-1.5 flex w-full min-w-0 gap-2 overflow-x-auto pb-1">
             {(Object.keys(METHOD_LABEL) as Method[]).map((m) => (
               <button key={m} type="button" role="radio" aria-checked={method === m}
                 onClick={() => setMethod(m)}
@@ -631,7 +590,7 @@ function DepositForm({ monthKey, members, privileged, editing, saving, onCancel,
             ))}
           </div>
         </div>
-        <div className="sm:col-span-2 lg:col-span-1 xl:col-span-2">
+        <div className="min-w-0 sm:col-span-2 lg:col-span-1 xl:col-span-2">
           <label htmlFor="dep-trx" className={cn("text-sm font-medium", trxRequired && "text-emerald-700 dark:text-emerald-300")}>
             TrxID{trxRequired ? " (অবশ্যই, কমপক্ষে ৪ অক্ষর)" : " (ঐচ্ছিক)"}
           </label>

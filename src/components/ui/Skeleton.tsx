@@ -72,3 +72,76 @@ export function DepositsSkeleton() {
     </div>
   );
 }
+
+function HeaderKpiSkeleton() {
+  return (
+    <>
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="space-y-2">
+          <Skeleton className="h-8 w-40" />
+          <Skeleton className="h-4 w-72 max-w-full" />
+          <div className="flex gap-2">
+            <Skeleton className="h-6 w-24 rounded-full" />
+            <Skeleton className="h-6 w-20 rounded-full" />
+          </div>
+        </div>
+        <Skeleton className="h-11 w-36 rounded-full" />
+      </div>
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-3">
+        <Skeleton className="h-28 rounded-2xl" />
+        <Skeleton className="h-28 rounded-2xl" />
+        <Skeleton className="col-span-2 h-28 rounded-2xl lg:col-span-1" />
+      </div>
+    </>
+  );
+}
+
+/** Meals page skeleton: header + 3 KPI + tab bar + member grid. */
+export function MealsSkeleton() {
+  return (
+    <div className="space-y-4" role="status" aria-label="লোড হচ্ছে">
+      <HeaderKpiSkeleton />
+      <Skeleton className="h-11 rounded-full" />
+      <div className="grid grid-cols-1 gap-3 xl:grid-cols-2">
+        {Array.from({ length: 4 }).map((_, i) => (
+          <Skeleton key={i} className="h-36 rounded-2xl" />
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/** Expenses page skeleton: header + 3 KPI + sticky form/ledger columns. */
+export function ExpensesSkeleton() {
+  return (
+    <div className="space-y-4" role="status" aria-label="লোড হচ্ছে">
+      <HeaderKpiSkeleton />
+      <div className="grid gap-6 lg:grid-cols-[400px_1fr] lg:items-start">
+        <Skeleton className="h-[28rem] rounded-2xl" />
+        <div className="space-y-3">
+          <Skeleton className="h-11 rounded-full" />
+          <Skeleton className="h-32 rounded-2xl" />
+          <Skeleton className="h-32 rounded-2xl" />
+          <Skeleton className="h-32 rounded-2xl" />
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/** Bills page skeleton: header + 3 KPI + sticky form/cards columns. */
+export function BillsSkeleton() {
+  return (
+    <div className="space-y-4" role="status" aria-label="লোড হচ্ছে">
+      <HeaderKpiSkeleton />
+      <div className="grid gap-6 lg:grid-cols-[400px_1fr] lg:items-start">
+        <Skeleton className="h-96 rounded-2xl" />
+        <div className="space-y-3">
+          <Skeleton className="h-11 rounded-full" />
+          <Skeleton className="h-32 rounded-2xl" />
+          <Skeleton className="h-32 rounded-2xl" />
+        </div>
+      </div>
+    </div>
+  );
+}
