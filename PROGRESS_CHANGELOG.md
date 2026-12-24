@@ -2,7 +2,8 @@
 
 > **Rule for every future task:** read this file before starting, and update it
 > (task row, page status, test counts) in the same commit as the task.
-> Branch: `v3-saas` (never touch `main` / GitHub Pages prototype).
+> Branch: `main` is the production SaaS branch (promoted from `v3-saas` in
+> Task 24, 2026-12-24). `legacy-v2` preserves the original v2 prototype.
 > Live: https://messmeal-v2.vercel.app
 > Docs: `AGENTS.md` (read first) · `docs/ARCHITECTURE.md` · `docs/DESIGN_SYSTEM.md` · `docs/ROADMAP.md`
 
@@ -36,6 +37,7 @@
 | 22 | Dynamic PlatformConfig (plan/billing, super-admin editable) + join claim/invite preview + WhatsApp onboarding | `648af17` | 160 + Playwright 42 |
 | Hotfix 22.1 | Sidebar & mobile drawer scroll glitch (body scroll lock, pinned header/footer, nav-only scroll, no drawer backdrop-blur) | `d9c890e` | 160 + Playwright 42 |
 | 23 | Production hardening & lifecycle: landing live PlatformConfig pricing (ISR 60s + defaults fallback), Bengali 404/error/global-error, robots/sitemap SEO, invite rotation, leave mess (sole-manager 409), soft-archive mess (archivedAt filtered from list/access/join/preview), settings danger zone, mess-creation cap 10 + rate limit; fixed pre-existing Playwright failures (landing header touch targets <40px after Task 21 header-CSS removal, expected unauthenticated /api/auth/me 401 console noise filtered in spec) | (this commit) | 173 + Playwright 42 |
+| 24 | Promote `v3-saas` to `main` (`legacy-v2` backup, Vercel production branch switch) | — | 173 + Playwright 42 |
 
 ## Page status (19 routes)
 

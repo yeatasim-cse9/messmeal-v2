@@ -7,8 +7,10 @@ changelog (and these docs if structure/rules change) in the same commit.
 - Product: Messmeal — multi-tenant bachelor-mess meal & expense SaaS for
   Bangladesh. Bengali-first UI, manual bKash/Nagad Pro billing.
 - Live: https://messmeal-v2.vercel.app · Repo: yeatasim-cse9/messmeal-v2
-- Branch: work ONLY on `v3-saas`. NEVER touch `main` (legacy GitHub Pages
-  prototype in `legacy/v2-prototype/`). Owner/super admin:
+- Branch: `main` is now the production SaaS branch (promoted from `v3-saas`
+  in Task 24). The original v2 HTML prototype is preserved forever on the
+  `legacy-v2` backup branch (and in `legacy/v2-prototype/`). Work on `main`
+  unless Yeatasim names another branch. Owner/super admin:
   yeatasim.cse9.bu@gmail.com.
 - Note: "MessMeal" name is taken by another product — rename before selling.
 
@@ -24,7 +26,7 @@ do not remove the override.
 2. Execute ONLY the named task; preserve API contracts, accounting math, auth.
 3. Verify: `npm run typecheck && npm run lint && npm test && npm run build`
    and Playwright responsive audit. Report exact counts.
-4. Update `PROGRESS_CHANGELOG.md` in the same commit; commit on `v3-saas`
+4. Update `PROGRESS_CHANGELOG.md` in the same commit; commit on `main`
    with the task's exact message; push; verify live 200s after Vercel deploy.
 5. Never commit secrets/`.env.local`/zips. Env var NAMES only in docs.
 
