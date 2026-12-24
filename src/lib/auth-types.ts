@@ -6,4 +6,5 @@ export interface PublicUser {
   phone?: string;
   avatar?: string;
   lastLoginAt?: string | null;
+  isSuperAdmin: boolean;
 }

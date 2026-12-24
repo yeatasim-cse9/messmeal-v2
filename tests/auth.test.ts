@@ -18,7 +18,8 @@ vi.mock("@/models/User", () => ({
   User: { findOne: vi.fn(async () => null), findOneAndUpdate: vi.fn(async () => null) },
 }));
 
-import { createSessionFromIdToken, requireAuth, sanitizeRedirectPath } from "@/lib/auth";
+import { createSessionFromIdToken, requireAuth, sanitizeRedirectPath, serializeUser } from "@/lib/auth";
+import { lastDayOfMonth } from "@/lib/date";
 import { GET as authMe } from "@/app/api/auth/me/route";
 import { AppError, handleApiError } from "@/lib/errors";
 import { mapFirebaseAuthError } from "@/lib/firebase-errors";
@@ -118,5 +119,25 @@ describe("hotfix: auth 401s, never 500", () => {
     expect(spy).toHaveBeenCalled();
     expect(JSON.stringify(await res.json())).not.toContain("root cause");
     spy.mockRestore();
+  });
+});
+
+describe("serializeUser isSuperAdmin", () => {
+  it("flags only listed super admin emails", () => {
+    process.env.SUPER_ADMIN_EMAILS = "admin@example.com";
+    const base = { _id: "u1", firebaseUid: "f1", name: "A", lastLoginAt: null };
+    expect(serializeUser({ ...base, email: "Admin@Example.com" } as never).isSuperAdmin).toBe(true);
+    expect(serializeUser({ ...base, email: "user@example.com" } as never).isSuperAdmin).toBe(false);
+    expect(serializeUser({ ...base, email: undefined } as never).isSuperAdmin).toBe(false);
+    delete process.env.SUPER_ADMIN_EMAILS;
+  });
+});
+
+describe("lastDayOfMonth", () => {
+  it("handles 28/29/30/31-day months", () => {
+    expect(lastDayOfMonth("2026-02")).toBe("2026-02-28");
+    expect(lastDayOfMonth("2028-02")).toBe("2028-02-29");
+    expect(lastDayOfMonth("2026-04")).toBe("2026-04-30");
+    expect(lastDayOfMonth("2026-12")).toBe("2026-12-31");
   });
 });

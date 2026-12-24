@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import {
   BarChart3, ChevronDown, ChevronLeft, ChevronRight, Crown, History, Home,
   LogOut, Moon, Plus, Settings, ShieldCheck, ShoppingBasket, Sun,
@@ -31,7 +31,7 @@ const NAV = [
   { href: "/dashboard/expenses", label: "খরচ", icon: ShoppingBasket },
   { href: "/dashboard/summary", label: "সারাংশ", icon: BarChart3 },
 ];
-const MORE = [
+const MOBILE_MORE = [
   { href: "/dashboard/members", label: "সদস্য", icon: Users },
   { href: "/dashboard/expenses", label: "খরচ", icon: ShoppingBasket },
   { href: "/dashboard/bills", label: "বিল", icon: Zap },
@@ -40,6 +40,8 @@ const MORE = [
   { href: "/dashboard/billing", label: "প্ল্যান ও বিলিং", icon: Crown },
   { href: "/dashboard/settings", label: "সেটিংস", icon: Settings },
 ];
+// Desktop sidebar NAV already contains খরচ — never duplicate it there.
+const DESKTOP_MORE = MOBILE_MORE.filter((n) => n.href !== "/dashboard/expenses");
 const QUICK_ADD = [
   { href: "/dashboard/meals", label: "আজকের মিল", icon: UtensilsCrossed, chip: "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400" },
   { href: "/dashboard/expenses", label: "বাজার / খরচ", icon: ShoppingBasket, chip: "bg-amber-500/10 text-amber-600 dark:text-amber-400" },
@@ -48,16 +50,29 @@ const QUICK_ADD = [
 ];
 
 function Sheet({
-  title, onClose, children,
-}: { title: string; onClose: () => void; children: ReactNode }) {
+  title, onClose, children, variant = "bottom",
+}: {
+  title: string; onClose: () => void; children: ReactNode;
+  /** "bottom" = mobile-only bottom sheet; "responsive" = bottom sheet on
+   * mobile, header-anchored popover dialog on md+ (no dead clicks). */
+  variant?: "bottom" | "responsive";
+}) {
+  const responsive = variant === "responsive";
   return (
-    <div className="fixed inset-0 z-40 bg-black/40 backdrop-blur-sm md:hidden" onClick={onClose}>
+    <div
+      className={cn("fixed inset-0 z-40 bg-black/40 backdrop-blur-sm", !responsive && "md:hidden")}
+      onClick={onClose}
+    >
       <div
-        className="absolute inset-x-0 bottom-0 rounded-t-3xl bg-card px-4 pt-2 pb-[calc(1rem+env(safe-area-inset-bottom))] shadow-xl"
+        role="dialog" aria-modal="true" aria-label={title}
         onClick={(e) => e.stopPropagation()}
-        role="dialog" aria-label={title}
+        className={cn(
+          "absolute inset-x-0 bottom-0 rounded-t-3xl bg-card px-4 pt-2 pb-[calc(1rem+env(safe-area-inset-bottom))] shadow-xl",
+          responsive &&
+            "md:inset-x-auto md:right-4 md:top-16 md:bottom-auto md:w-80 md:rounded-2xl md:border md:pb-4 md:pt-3",
+        )}
       >
-        <div aria-hidden className="mx-auto mb-3 h-1.5 w-10 rounded-full bg-muted-foreground/30" />
+        <div aria-hidden className={cn("mx-auto mb-3 h-1.5 w-10 rounded-full bg-muted-foreground/30", responsive && "md:hidden")} />
         <div className="mb-2 flex items-center justify-between">
           <span className="font-semibold">{title}</span>
           <button type="button" aria-label="বন্ধ করুন" onClick={onClose}
@@ -77,7 +92,26 @@ export default function DashboardShell({ children }: { children: ReactNode }) {
   const { user, logout } = useAuth();
   const { messes, activeMess, setActiveMessId, selectedMonth, setSelectedMonth } = useMess();
   const [sheet, setSheet] = useState<null | "more" | "quick" | "account" | "mess">(null);
-  const [dark, setDark] = useState(false);
+  const [dark, setDark] = useState(() => {
+    if (typeof window === "undefined") return false;
+    try {
+      const saved = localStorage.getItem("messmeal-theme");
+      return saved ? saved === "dark"
+        : document.documentElement.classList.contains("dark");
+    } catch { return false; }
+  });
+  const [monthOpen, setMonthOpen] = useState(false);
+  const [pickerYear, setPickerYear] = useState(() => Number(selectedMonth.slice(0, 4)));
+
+  // Escape closes any open sheet/popover.
+  useEffect(() => {
+    if (!sheet && !monthOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") { setSheet(null); setMonthOpen(false); }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [sheet, monthOpen]);
 
   const toggleTheme = () => {
     const next = !dark;
@@ -107,7 +141,7 @@ export default function DashboardShell({ children }: { children: ReactNode }) {
   return (
     <div className="min-h-screen bg-background text-foreground">
       {/* Desktop sidebar */}
-      <aside className="fixed inset-y-0 left-0 hidden w-60 flex-col border-r bg-card p-4 md:flex print:hidden">
+      <aside className="fixed inset-y-0 left-0 hidden w-56 flex-col lg:w-64 border-r bg-card p-4 md:flex print:hidden">
         <div className="mb-6 flex items-center gap-2.5">
           <span aria-hidden className="flex size-9 items-center justify-center rounded-xl bg-emerald-600 font-bold text-white shadow-xs">M</span>
           <span className="text-xl font-bold">Messmeal</span>
@@ -115,21 +149,24 @@ export default function DashboardShell({ children }: { children: ReactNode }) {
         <nav className="flex flex-col gap-1">
           {NAV.map((n) => sideLink(n.href, n.label, n.icon))}
           <div className="mt-4 px-3.5 text-xs font-semibold text-muted-foreground">আরও</div>
-          {MORE.map((n) => sideLink(n.href, n.label, n.icon))}
+          {DESKTOP_MORE.map((n) => sideLink(n.href, n.label, n.icon))}
         </nav>
-        <div className="mt-auto rounded-2xl border bg-background p-3.5 shadow-xs">
+        <button type="button" onClick={() => setSheet("mess")}
+          aria-haspopup="dialog" aria-expanded={sheet === "mess"}
+          className="mt-auto min-h-11 rounded-2xl border bg-background p-3.5 text-left shadow-xs hover:bg-accent">
           <p className="truncate text-sm font-semibold">{activeMess?.name ?? "কোনো মেস নেই"}</p>
           <p className="mt-0.5 text-xs text-muted-foreground">
             {formatMonthLabelBn(selectedMonth)}
             {activeMess?.role ? ` · ${ROLE_LABEL[activeMess.role]}` : ""}
           </p>
-        </div>
+        </button>
       </aside>
 
-      <div className="md:pl-60 print:pl-0">
+      <div className="md:pl-56 lg:pl-64 print:pl-0">
         {/* Single-row 56px mobile topbar / desktop bar */}
-        <header className="sticky top-0 z-20 flex h-14 print:hidden items-center gap-2 border-b bg-background/90 px-3 backdrop-blur md:px-4">
-          <button type="button" onClick={() => setSheet("mess")} aria-label="মেস বেছে নিন"
+        <header className="sticky top-0 z-20 border-b bg-background/90 backdrop-blur print:hidden">
+          <div className="mx-auto flex h-14 w-full max-w-6xl items-center gap-2 px-3 md:px-4">
+          <button type="button" onClick={() => setSheet("mess")} aria-label="মেস বেছে নিন" aria-haspopup="dialog" aria-expanded={sheet === "mess"}
             className="flex min-h-10 max-w-[155px] items-center gap-1.5 rounded-full border bg-card px-3 text-sm font-semibold shadow-xs md:max-w-56">
             <span aria-hidden className={cn("size-2 shrink-0 rounded-full", roleDot)} />
             <span className="truncate">{activeMess?.name ?? "কোনো মেস নেই"}</span>
@@ -137,32 +174,71 @@ export default function DashboardShell({ children }: { children: ReactNode }) {
           </button>
 
           <div className="ml-auto flex items-center gap-1.5">
-            <div className="flex min-h-10 items-center rounded-full border bg-card shadow-xs" aria-label="মাস বেছে নিন">
-              <button type="button" aria-label="আগের মাস"
-                onClick={() => setSelectedMonth(getPrevMonthKey(selectedMonth))}
-                className="flex min-h-10 min-w-8 items-center justify-center rounded-l-full hover:bg-accent">
-                <ChevronLeft className="size-4" />
-              </button>
-              <span className="min-w-16 text-center text-sm font-semibold tabular-nums">
-                {monthShortBn(selectedMonth)}
-              </span>
-              <button type="button" aria-label="পরের মাস"
-                onClick={() => setSelectedMonth(getNextMonthKey(selectedMonth))}
-                className="flex min-h-10 min-w-8 items-center justify-center rounded-r-full hover:bg-accent">
-                <ChevronRight className="size-4" />
-              </button>
+            <div className="relative">
+              <div className="flex min-h-10 items-center rounded-full border bg-card shadow-xs" aria-label="মাস বেছে নিন">
+                <button type="button" aria-label="আগের মাস"
+                  onClick={() => setSelectedMonth(getPrevMonthKey(selectedMonth))}
+                  className="flex min-h-10 min-w-10 items-center justify-center rounded-l-full hover:bg-accent">
+                  <ChevronLeft className="size-4" />
+                </button>
+                <button type="button" aria-haspopup="dialog" aria-expanded={monthOpen}
+                  aria-label={`${formatMonthLabelBn(selectedMonth)} — মাস বেছে নিন`}
+                  onClick={() => { setPickerYear(Number(selectedMonth.slice(0, 4))); setMonthOpen((v) => !v); }}
+                  className="min-h-10 min-w-16 px-1 text-center text-sm font-semibold tabular-nums hover:bg-accent">
+                  {monthShortBn(selectedMonth)}
+                </button>
+                <button type="button" aria-label="পরের মাস"
+                  onClick={() => setSelectedMonth(getNextMonthKey(selectedMonth))}
+                  className="flex min-h-10 min-w-10 items-center justify-center rounded-r-full hover:bg-accent">
+                  <ChevronRight className="size-4" />
+                </button>
+              </div>
+              {monthOpen && (
+                <>
+                  <button type="button" aria-hidden tabIndex={-1}
+                    className="fixed inset-0 z-10 cursor-default"
+                    onClick={() => setMonthOpen(false)} />
+                  <div role="dialog" aria-modal="true" aria-label="মাস ও বছর বেছে নিন"
+                    className="absolute right-0 top-full z-20 mt-2 w-64 rounded-2xl border bg-card p-3 shadow-xl">
+                    <div className="mb-2 flex items-center justify-between">
+                      <button type="button" aria-label="আগের বছর"
+                        onClick={() => setPickerYear((y) => y - 1)}
+                        className="flex min-h-10 min-w-10 items-center justify-center rounded-full hover:bg-accent">
+                        <ChevronLeft className="size-4" />
+                      </button>
+                      <span className="font-semibold tabular-nums">{toBnDigits(pickerYear)}</span>
+                      <button type="button" aria-label="পরের বছর"
+                        onClick={() => setPickerYear((y) => y + 1)}
+                        className="flex min-h-10 min-w-10 items-center justify-center rounded-full hover:bg-accent">
+                        <ChevronRight className="size-4" />
+                      </button>
+                    </div>
+                    <div className="grid grid-cols-3 gap-1.5">
+                      {MONTH_SHORT.map((label, i) => {
+                        const key = `${pickerYear}-${String(i + 1).padStart(2, "0")}`;
+                        return (
+                          <button key={key} type="button"
+                            onClick={() => { setSelectedMonth(key); setMonthOpen(false); }}
+                            className={cn("min-h-10 rounded-full text-sm font-medium hover:bg-accent",
+                              key === selectedMonth && "bg-emerald-600 text-white hover:bg-emerald-600")}>
+                            {label}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                </>
+              )}
             </div>
-            <input type="month" aria-label="মাস বেছে নিন (ডেস্কটপ)" value={selectedMonth}
-              onChange={(e) => e.target.value && setSelectedMonth(e.target.value)}
-              className="hidden min-h-10 rounded-full border bg-card px-3 text-sm shadow-xs lg:block" />
-            <button type="button" onClick={() => setSheet("account")} aria-label="অ্যাকাউন্ট"
+            <button type="button" onClick={() => setSheet("account")} aria-label="অ্যাকাউন্ট" aria-haspopup="dialog" aria-expanded={sheet === "account"}
               className="flex size-10 shrink-0 items-center justify-center rounded-full bg-emerald-600 text-sm font-bold text-white shadow-xs">
               {initials}
             </button>
           </div>
+          </div>
         </header>
 
-        <main className="mx-auto w-full max-w-5xl px-4 pb-28 pt-5 md:pb-10 print:max-w-none print:pb-0">{children}</main>
+        <main className="mx-auto w-full max-w-6xl px-4 pb-28 pt-5 md:pb-10 print:max-w-none print:pb-0">{children}</main>
       </div>
 
       {/* Mobile bottom navigation with center FAB */}
@@ -178,7 +254,7 @@ export default function DashboardShell({ children }: { children: ReactNode }) {
           </Link>
         ))}
         <div className="relative flex items-start justify-center">
-          <button type="button" aria-label="দ্রুত যোগ করুন" onClick={() => setSheet("quick")}
+          <button type="button" aria-label="দ্রুত যোগ করুন" aria-haspopup="dialog" aria-expanded={sheet === "quick"} onClick={() => setSheet("quick")}
             className="absolute -top-5 flex size-14 items-center justify-center rounded-full bg-emerald-600 text-white shadow-lg shadow-emerald-600/30 ring-4 ring-background">
             <Plus className="size-7" />
           </button>
@@ -190,8 +266,14 @@ export default function DashboardShell({ children }: { children: ReactNode }) {
           <BarChart3 className="size-5" />সারাংশ
         </Link>
         <button type="button" onClick={() => setSheet("more")}
-          className="flex min-h-14 flex-col items-center justify-center gap-0.5 text-[11px] font-medium text-muted-foreground">
+          aria-haspopup="dialog" aria-expanded={sheet === "more"}
+          className={cn("relative flex min-h-14 flex-col items-center justify-center gap-0.5 text-[11px] font-medium",
+            MOBILE_MORE.some((n) => n.href === pathname)
+              ? "text-emerald-600 dark:text-emerald-400" : "text-muted-foreground")}>
           <Settings className="size-5" />আরও
+          {MOBILE_MORE.some((n) => n.href === pathname) && (
+            <span aria-hidden className="absolute bottom-1 size-1.5 rounded-full bg-emerald-600 dark:bg-emerald-400" />
+          )}
         </button>
       </nav>
 
@@ -214,7 +296,7 @@ export default function DashboardShell({ children }: { children: ReactNode }) {
       {sheet === "more" && (
         <Sheet title="আরও" onClose={() => setSheet(null)}>
           <div className="flex flex-col pb-1">
-            {MORE.map(({ href, label, icon: Icon }) => (
+            {MOBILE_MORE.map(({ href, label, icon: Icon }) => (
               <Link key={href + label} href={href} onClick={() => setSheet(null)}
                 className={cn("flex min-h-12 items-center gap-3 rounded-xl px-3 text-sm font-medium hover:bg-accent",
                   pathname === href && "bg-accent text-accent-foreground")}>
@@ -226,7 +308,7 @@ export default function DashboardShell({ children }: { children: ReactNode }) {
       )}
 
       {sheet === "mess" && (
-        <Sheet title="মেস বেছে নিন" onClose={() => setSheet(null)}>
+        <Sheet title="মেস বেছে নিন" variant="responsive" onClose={() => setSheet(null)}>
           <div className="flex flex-col pb-1">
             {messes.map((m) => (
               <button key={m.id} type="button"
@@ -248,7 +330,7 @@ export default function DashboardShell({ children }: { children: ReactNode }) {
       )}
 
       {sheet === "account" && (
-        <Sheet title="অ্যাকাউন্ট" onClose={() => setSheet(null)}>
+        <Sheet title="অ্যাকাউন্ট" variant="responsive" onClose={() => setSheet(null)}>
           <div className="pb-1">
             <div className="mb-3 flex items-center gap-3 rounded-2xl border bg-background p-3.5 shadow-xs">
               <span className="flex size-11 items-center justify-center rounded-full bg-emerald-600 font-bold text-white">{initials}</span>
@@ -267,10 +349,12 @@ export default function DashboardShell({ children }: { children: ReactNode }) {
               {dark ? <Sun className="size-5" /> : <Moon className="size-5" />}
               {dark ? "লাইট মোড" : "ডার্ক মোড"}
             </button>
-            <Link href="/admin/payments" onClick={() => setSheet(null)}
-              className="flex min-h-12 items-center gap-3 rounded-xl px-3 text-sm font-medium hover:bg-accent">
-              <ShieldCheck className="size-5" /> Super Admin
-            </Link>
+            {user?.isSuperAdmin === true && (
+              <Link href="/admin/payments" onClick={() => setSheet(null)}
+                className="flex min-h-12 items-center gap-3 rounded-xl px-3 text-sm font-medium hover:bg-accent">
+                <ShieldCheck className="size-5" /> Super Admin
+              </Link>
+            )}
             <button type="button" onClick={doLogout}
               className="flex min-h-12 w-full items-center gap-3 rounded-xl px-3 text-sm font-medium text-destructive hover:bg-destructive/10">
               <LogOut className="size-5" /> লগআউট

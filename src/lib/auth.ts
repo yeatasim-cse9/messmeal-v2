@@ -14,6 +14,7 @@ export type UserDocument = HydratedDocument<IUser>;
 
 export type { PublicUser } from "./auth-types";
 import type { PublicUser } from "./auth-types";
+import { isSuperAdminEmail } from "./super-admin";
 
 export function serializeUser(user: UserDocument): PublicUser {
   return {
@@ -24,6 +25,7 @@ export function serializeUser(user: UserDocument): PublicUser {
     phone: user.phone,
     avatar: user.avatar,
     lastLoginAt: user.lastLoginAt ? new Date(user.lastLoginAt).toISOString() : null,
+    isSuperAdmin: isSuperAdminEmail(user.email),
   };
 }
 

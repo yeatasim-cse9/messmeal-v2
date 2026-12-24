@@ -2,9 +2,12 @@ import { expect, test } from "@playwright/test";
 
 const VIEWPORTS = [
   { name: "small-android-360", width: 360, height: 800 },
+  { name: "mobile-375", width: 375, height: 812 },
   { name: "iphone-390", width: 390, height: 844 },
   { name: "tablet-768", width: 768, height: 1024 },
+  { name: "laptop-1280", width: 1280, height: 800 },
   { name: "desktop-1440", width: 1440, height: 900 },
+  { name: "large-desktop-1920", width: 1920, height: 1080 },
 ] as const;
 
 const PAGES = ["/", "/login", "/join", "/privacy", "/terms", "/offline"] as const;

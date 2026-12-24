@@ -42,3 +42,10 @@ export function formatMonthLabelBn(monthKey: string): string {
   const name = MONTHS_BN[Number(month) - 1] ?? month;
   return `${name} ${toBnDigits(year)}`;
 }
+
+/** Last calendar day of a YYYY-MM month key as YYYY-MM-DD (28/29/30/31 safe). */
+export function lastDayOfMonth(monthKey: string): string {
+  const [y = 0, m = 1] = monthKey.split("-").map(Number);
+  const day = new Date(Date.UTC(y, m, 0)).getUTCDate();
+  return `${monthKey}-${String(day).padStart(2, "0")}`;
+}

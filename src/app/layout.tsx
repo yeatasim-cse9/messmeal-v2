@@ -69,8 +69,11 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="bn" className={`${hindSiliguri.variable} ${inter.variable}`}>
-      <body><AppProviders>{children}</AppProviders></body>
+    <html lang="bn" suppressHydrationWarning className={`${hindSiliguri.variable} ${inter.variable}`}>
+      <body>
+        <script dangerouslySetInnerHTML={{ __html: "try{if(localStorage.getItem('messmeal-theme')==='dark')document.documentElement.classList.add('dark')}catch(e){}" }} />
+        <AppProviders>{children}</AppProviders>
+      </body>
     </html>
   );
 }

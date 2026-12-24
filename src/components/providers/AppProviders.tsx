@@ -5,6 +5,7 @@ import {
   createContext,
   useCallback,
   useContext,
+  useEffect,
   useState,
   type ReactNode,
 } from "react";
@@ -62,6 +63,15 @@ function AuthProvider({ children }: { children: ReactNode }) {
 
 export default function AppProviders({ children }: { children: ReactNode }) {
   const [queryClient] = useState(() => new QueryClient());
+  // Restore saved theme on every load so dark mode survives reloads.
+  useEffect(() => {
+    try {
+      const saved = localStorage.getItem("messmeal-theme");
+      if (saved === "dark" || saved === "light") {
+        document.documentElement.classList.toggle("dark", saved === "dark");
+      }
+    } catch { /* ignore */ }
+  }, []);
   return (
     <QueryClientProvider client={queryClient}>
       <AuthProvider><PwaRegister />{children}</AuthProvider>
