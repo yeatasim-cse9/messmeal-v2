@@ -187,3 +187,77 @@ export function SummarySkeleton() {
     </div>
   );
 }
+
+/** Audit page skeleton: header + filter bar + timeline cards. */
+export function AuditSkeleton() {
+  return (
+    <div className="space-y-4" role="status" aria-label="লোড হচ্ছে">
+      <div className="space-y-2">
+        <Skeleton className="h-8 w-36" />
+        <Skeleton className="h-4 w-80 max-w-full" />
+        <Skeleton className="h-6 w-28 rounded-full" />
+      </div>
+      <Skeleton className="h-24 rounded-2xl" />
+      <Skeleton className="h-11 rounded-full" />
+      {Array.from({ length: 4 }).map((_, i) => (
+        <Skeleton key={i} className="h-28 rounded-2xl" />
+      ))}
+    </div>
+  );
+}
+
+/** Billing page skeleton: header + hero + plan cards + payment form. */
+export function BillingSkeleton() {
+  return (
+    <div className="space-y-4" role="status" aria-label="লোড হচ্ছে">
+      <div className="space-y-2">
+        <Skeleton className="h-8 w-44" />
+        <Skeleton className="h-4 w-80 max-w-full" />
+      </div>
+      <Skeleton className="h-32 rounded-2xl" />
+      <Skeleton className="h-11 rounded-xl" />
+      <div className="grid gap-3 md:grid-cols-2">
+        <Skeleton className="h-48 rounded-2xl" />
+        <Skeleton className="h-48 rounded-2xl" />
+      </div>
+      <Skeleton className="h-72 rounded-2xl" />
+      <Skeleton className="h-32 rounded-2xl" />
+    </div>
+  );
+}
+
+/** Settings page skeleton: header + section cards. */
+export function SettingsSkeleton() {
+  return (
+    <div className="space-y-4" role="status" aria-label="লোড হচ্ছে">
+      <div className="space-y-2">
+        <Skeleton className="h-8 w-52" />
+        <Skeleton className="h-4 w-80 max-w-full" />
+      </div>
+      {Array.from({ length: 4 }).map((_, i) => (
+        <Skeleton key={i} className="h-44 rounded-2xl" />
+      ))}
+    </div>
+  );
+}
+
+/** Admin payments skeleton: header + 3 KPI + tabs + request cards. */
+export function AdminSkeleton() {
+  return (
+    <div className="space-y-4" role="status" aria-label="লোড হচ্ছে">
+      <div className="space-y-2">
+        <Skeleton className="h-8 w-64 max-w-full" />
+        <Skeleton className="h-4 w-80 max-w-full" />
+      </div>
+      <div className="grid grid-cols-3 gap-3">
+        {Array.from({ length: 3 }).map((_, i) => (
+          <Skeleton key={i} className="h-24 rounded-2xl" />
+        ))}
+      </div>
+      <Skeleton className="h-11 rounded-xl" />
+      {Array.from({ length: 3 }).map((_, i) => (
+        <Skeleton key={i} className="h-36 rounded-2xl" />
+      ))}
+    </div>
+  );
+}

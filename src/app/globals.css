@@ -97,14 +97,9 @@
     }
   }
 
-/* Touch-friendly primary targets (Playwright responsive audit, Task 16):
-   header nav links/buttons are at least 40px tall; primary buttons/nav/form controls use explicit min-h-10/min-h-11. */
-header a,
-header button {
-  display: inline-flex;
-  align-items: center;
-  min-height: 2.5rem;
-}
+/* NOTE: never add unlayered `header a/button` rules here — they override
+   Tailwind utilities (hidden, justify-center). Buttons carry explicit
+   min-h-10/min-h-11 + flex utilities in DashboardShell. */
 
 /* Clean horizontal chip scrollers */
 .no-scrollbar { scrollbar-width: none; -ms-overflow-style: none; }

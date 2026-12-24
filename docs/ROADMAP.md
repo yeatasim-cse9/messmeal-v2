@@ -10,9 +10,11 @@
   Task 19: shared Feedback + meals/expenses/bills 10/10.
 - Hotfix 19.1: repo docs single source of truth (AGENTS.md + docs/),
   hamburger drawer navigation, solid segmented chips.
-- Task 20 (this): mobile header avatar fix (compact month pill) +
+- Task 20: mobile header avatar fix (compact month pill) +
   members + summary 10/10 overhaul.
-- Task 21: audit + billing + settings + admin/payments 10/10 overhaul.
+- Task 21 (final UI milestone, this): minimalist borderless navbar +
+  globals.css header-rule fix + audit/billing/settings/admin 10/10.
+  ALL 19/19 routes Done.
 - Backlog: rename product before selling (name taken), custom domain,
   hostel-owner B2B motion, first paying customers, owner login/first-mess
   real-world test, monitoring/backups review, Playwright logged-in flows.

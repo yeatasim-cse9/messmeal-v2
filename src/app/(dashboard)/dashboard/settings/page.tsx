@@ -2,21 +2,41 @@
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
-import { useState } from "react";
+import { useRef, useState } from "react";
+import {
+  Copy,
+  DatabaseBackup,
+  Download,
+  FileSpreadsheet,
+  FileUp,
+  MessageCircle,
+  Printer,
+  RefreshCw,
+  Settings2,
+  ShieldCheck,
+} from "lucide-react";
 import { useMess } from "@/components/providers/MessProvider";
-import { formatMonthLabelBn } from "@/lib/date";
+import { ConfirmDialog, ToastBanner, useToast } from "@/components/ui/Feedback";
+import { SettingsSkeleton } from "@/components/ui/Skeleton";
+import { formatMonthLabelBn, toBnDigits } from "@/lib/date";
 import { buildWhatsAppShareUrl } from "@/lib/export";
 import { buildSettlementShareText } from "@/lib/summary-format";
+import { cn } from "@/lib/utils";
 import type { MonthSummary } from "@/services/month-summary.service";
 
-const card =
-  "rounded-xl border bg-card p-4 text-card-foreground shadow-sm tabular-nums";
-const input =
-  "w-full rounded-lg border bg-background px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-ring disabled:opacity-60";
-const btn =
-  "inline-flex items-center justify-center rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground disabled:opacity-50";
-const btnGhost =
-  "inline-flex items-center justify-center rounded-lg border px-4 py-2 text-sm font-medium disabled:opacity-50";
+const cardCls = "min-w-0 rounded-2xl border bg-card p-4 shadow-xs";
+const inputCls =
+  "mt-1 block min-h-11 w-full min-w-0 max-w-full rounded-xl border bg-background px-3 text-sm outline-none focus:ring-2 focus:ring-ring disabled:opacity-60";
+const primaryBtn =
+  "inline-flex min-h-11 items-center justify-center gap-1.5 rounded-full bg-emerald-600 px-4 text-sm font-semibold text-white shadow-xs disabled:opacity-50";
+const ghostBtn =
+  "inline-flex min-h-11 items-center justify-center gap-1.5 rounded-full border bg-card px-4 text-sm font-semibold hover:bg-accent disabled:opacity-50";
+
+const ROLE_LABEL: Record<string, string> = {
+  manager: "ম্যানেজার",
+  co_manager: "কো-ম্যানেজার",
+  member: "সদস্য",
+};
 
 interface ImportPreview {
   membersToAdd: number;
@@ -35,11 +55,35 @@ async function apiError(res: Response, fallback: string): Promise<Error> {
   return new Error(data.error?.message ?? fallback);
 }
 
+function SectionTitle({
+  icon,
+  title,
+  subtitle,
+}: {
+  icon: React.ReactNode;
+  title: string;
+  subtitle?: string;
+}) {
+  return (
+    <div className="mb-3 flex min-w-0 items-start gap-3">
+      <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-emerald-500/10 text-emerald-700 dark:text-emerald-400">
+        {icon}
+      </span>
+      <div className="min-w-0">
+        <h2 className="font-semibold">{title}</h2>
+        {subtitle && (
+          <p className="mt-0.5 text-sm text-muted-foreground">{subtitle}</p>
+        )}
+      </div>
+    </div>
+  );
+}
+
 export default function SettingsPage() {
   const { activeMess, activeMessId, selectedMonth } = useMess();
   const queryClient = useQueryClient();
+  const { toast, showToast } = useToast();
   const isManager = activeMess?.role === "manager";
-  const [toast, setToast] = useState<string | null>(null);
   const [nameEdit, setNameEdit] = useState<{ id: string; value: string } | null>(null);
   const [cutoffEdit, setCutoffEdit] = useState<{ id: string; value: number } | null>(null);
   const name = nameEdit?.id === activeMessId ? nameEdit.value : (activeMess?.name ?? "");
@@ -47,14 +91,20 @@ export default function SettingsPage() {
     cutoffEdit?.id === activeMessId ? cutoffEdit.value : (activeMess?.mealCutoffHour ?? 22);
   const setName = (value: string) => setNameEdit({ id: activeMessId ?? "", value });
   const setCutoff = (value: number) => setCutoffEdit({ id: activeMessId ?? "", value });
-  const [confirmRegen, setConfirmRegen] = useState(false);
+  const [submitted, setSubmitted] = useState(false);
+  const [confirm, setConfirm] = useState<"regen" | "import" | null>(null);
   const [importText, setImportText] = useState<string | null>(null);
   const [preview, setPreview] = useState<ImportPreview | null>(null);
+  const [importError, setImportError] = useState<string | null>(null);
+  const fileRef = useRef<HTMLInputElement>(null);
 
-  const showToast = (msg: string) => {
-    setToast(msg);
-    setTimeout(() => setToast(null), 3200);
-  };
+  const nameError =
+    submitted && !name.trim() ? "মেসের নাম লিখুন।" : null;
+  const cutoffError =
+    submitted &&
+    (!Number.isInteger(cutoff) || cutoff < 0 || cutoff > 23)
+      ? "কাটঅফ সময় ০ থেকে ২৩-এর মধ্যে পূর্ণ সংখ্যা হতে হবে।"
+      : null;
 
   const { data: summary } = useQuery({
     queryKey: ["summary", activeMessId, selectedMonth],
@@ -95,15 +145,20 @@ export default function SettingsPage() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(body),
       });
-      if (!res.ok) throw await apiError(res, "সেটিংস সেভ হয়নি");
+      if (!res.ok) throw await apiError(res, "সেটিংস সংরক্ষণ হয়নি");
       return res.json();
     },
-    onSuccess: () => {
+    onSuccess: (_data, body) => {
       queryClient.invalidateQueries({ queryKey: ["messes"] });
-      setConfirmRegen(false);
-      showToast("সেটিংস সেভ হয়েছে");
+      setConfirm(null);
+      setSubmitted(false);
+      showToast(
+        body.regenerateInviteCode
+          ? "নতুন ইনভাইট কোড তৈরি হয়েছে"
+          : "সেটিংস সংরক্ষণ হয়েছে",
+      );
     },
-    onError: (e: Error) => showToast(e.message),
+    onError: (e: Error) => showToast(e.message, "error"),
   });
 
   const importMutation = useMutation({
@@ -117,180 +172,249 @@ export default function SettingsPage() {
           body: text,
         },
       );
-      if (!res.ok) throw await apiError(res, "ইম্পোর্ট হয়নি");
+      if (!res.ok) throw await apiError(res, "ইমপোর্ট হয়নি");
       return (await res.json()) as {
         preview: ImportPreview;
         result?: { skippedMonths?: string[] };
       };
     },
     onSuccess: (data, { dryRun }) => {
+      setImportError(null);
       if (dryRun) {
         setPreview(data.preview);
       } else {
         setPreview(null);
         setImportText(null);
+        setConfirm(null);
+        if (fileRef.current) fileRef.current.value = "";
         queryClient.invalidateQueries();
         const skipped = data.result?.skippedMonths ?? [];
         showToast(
           skipped.length
-            ? `ইম্পোর্ট হয়েছে। লক করা মাস বাদ গেছে: ${skipped.join(", ")}`
-            : "ইম্পোর্ট সফল হয়েছে",
+            ? `ইমপোর্ট হয়েছে। লক করা মাস বাদ গেছে: ${skipped.join(", ")}`
+            : "ইমপোর্ট সফল হয়েছে",
         );
       }
     },
-    onError: (e: Error) => showToast(e.message),
+    onError: (e: Error) => {
+      setImportError(e.message);
+      showToast(e.message, "error");
+    },
   });
 
-  if (!activeMess) {
-    return <p className="text-sm text-muted-foreground">মেস লোড হচ্ছে…</p>;
-  }
+  const copyText = async (text: string, label: string) => {
+    try {
+      await navigator.clipboard.writeText(text);
+      showToast(`${label} কপি হয়েছে`);
+    } catch {
+      showToast("কপি করা যায়নি", "error");
+    }
+  };
+
+  if (!activeMess) return <SettingsSkeleton />;
+
+  const previewStats = preview
+    ? [
+        { label: "নতুন সদস্য যোগ হবে", value: `${toBnDigits(preview.membersToAdd)} জন` },
+        { label: "আগের সদস্যের সাথে মিলেছে", value: `${toBnDigits(preview.existingMembersMatched)} জন` },
+        { label: "মাস", value: `${toBnDigits(preview.monthsCount)}টি` },
+        { label: "মিল এন্ট্রি", value: `${toBnDigits(preview.mealsCount)}টি` },
+        { label: "খরচ", value: `${toBnDigits(preview.expensesCount)}টি` },
+        { label: "বিল", value: `${toBnDigits(preview.billsCount)}টি` },
+        { label: "জমা", value: `${toBnDigits(preview.depositsCount)}টি` },
+      ]
+    : [];
 
   return (
-    <div className="mx-auto flex w-full max-w-3xl flex-col gap-4">
-      <h1 className="text-xl font-semibold">সেটিংস ও ডেটা</h1>
-      {toast && (
-        <div className="rounded-lg border border-emerald-300 bg-emerald-50 px-3 py-2 text-sm text-emerald-900 dark:bg-emerald-950 dark:text-emerald-100">
-          {toast}
+    <div className="mx-auto flex w-full min-w-0 max-w-3xl flex-col gap-4">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="min-w-0">
+          <h1 className="text-2xl font-bold">সেটিংস ও ডেটা হাব</h1>
+          <p className="mt-1 text-sm text-muted-foreground">
+            মেসের নিয়ম, কাটঅফ সময়, ব্যাকআপ, CSV এক্সপোর্ট ও ইমপোর্ট
+          </p>
+          {activeMess.role && ROLE_LABEL[activeMess.role] && (
+            <span className="mt-2 inline-block rounded-full bg-emerald-500/10 px-2.5 py-1 text-xs font-semibold text-emerald-700 dark:text-emerald-400">
+              {ROLE_LABEL[activeMess.role]}
+            </span>
+          )}
         </div>
-      )}
+        <span className="shrink-0 rounded-full border bg-card px-3 py-1.5 text-xs font-semibold shadow-xs">
+          {formatMonthLabelBn(selectedMonth)}
+        </span>
+      </div>
 
-      <section className={card}>
-        <h2 className="mb-3 font-semibold">মেস সেটিংস</h2>
-        <div className="grid gap-3 sm:grid-cols-2">
-          <label className="text-sm">
-            মেসের নাম
+      <section className={cardCls}>
+        <SectionTitle
+          icon={<Settings2 aria-hidden className="size-4" />}
+          title="মেস সেটিংস"
+          subtitle="মেসের নাম ও মিল বন্ধের কাটঅফ সময়"
+        />
+        <div className="grid min-w-0 gap-3 sm:grid-cols-2">
+          <div className="min-w-0">
+            <label htmlFor="settings-name" className="text-sm font-medium">
+              মেসের নাম
+            </label>
             <input
-              className={input}
+              id="settings-name"
+              className={cn(inputCls, nameError && "border-destructive")}
               value={name}
               disabled={!isManager}
+              aria-invalid={!!nameError}
+              aria-describedby={nameError ? "settings-name-error" : undefined}
               onChange={(e) => setName(e.target.value)}
             />
-          </label>
-          <label className="text-sm">
-            মিল Cutoff Hour (০–২৩)
+            {nameError && (
+              <p id="settings-name-error" className="mt-1 text-xs text-destructive">
+                {nameError}
+              </p>
+            )}
+          </div>
+          <div className="min-w-0">
+            <label htmlFor="settings-cutoff" className="text-sm font-medium">
+              মিলের কাটঅফ সময় (ঘণ্টা, ০–২৩)
+            </label>
             <input
-              className={input}
+              id="settings-cutoff"
+              className={cn(inputCls, cutoffError && "border-destructive")}
               type="number"
               min={0}
               max={23}
-              value={cutoff}
+              step={1}
+              value={Number.isNaN(cutoff) ? "" : cutoff}
               disabled={!isManager}
-              onChange={(e) => setCutoff(Number(e.target.value))}
-            />
-          </label>
-        </div>
-        {isManager ? (
-          <div className="mt-3 flex flex-wrap gap-2">
-            <button
-              className={btn}
-              disabled={settingsMutation.isPending}
-              onClick={() =>
-                settingsMutation.mutate({ name, mealCutoffHour: cutoff })
+              aria-invalid={!!cutoffError}
+              aria-describedby={
+                cutoffError ? "settings-cutoff-error" : "settings-cutoff-hint"
               }
-            >
-              সেভ করুন
-            </button>
-            {confirmRegen ? (
-              <>
-                <span className="self-center text-sm">
-                  পুরোনো ইনভাইট কোড আর কাজ করবে না। নিশ্চিত?
-                </span>
-                <button
-                  className={btn}
-                  disabled={settingsMutation.isPending}
-                  onClick={() =>
-                    settingsMutation.mutate({ regenerateInviteCode: true })
-                  }
-                >
-                  হ্যাঁ, নতুন কোড তৈরি করুন
-                </button>
-                <button
-                  className={btnGhost}
-                  onClick={() => setConfirmRegen(false)}
-                >
-                  বাতিল
-                </button>
-              </>
+              onChange={(e) =>
+                setCutoff(e.target.value === "" ? NaN : Number(e.target.value))
+              }
+            />
+            {cutoffError ? (
+              <p id="settings-cutoff-error" className="mt-1 text-xs text-destructive">
+                {cutoffError}
+              </p>
             ) : (
-              <button
-                className={btnGhost}
-                onClick={() => setConfirmRegen(true)}
-              >
-                নতুন ইনভাইট কোড তৈরি করুন
-              </button>
+              <p id="settings-cutoff-hint" className="mt-1 text-xs text-muted-foreground">
+                এই সময়ের পর সদস্যরা নিজের মিল বদলাতে পারবেন না।
+              </p>
             )}
           </div>
+        </div>
+        {activeMess.inviteCode && (
+          <div className="mt-3 flex min-w-0 flex-wrap items-center gap-2 rounded-xl bg-muted/60 px-3 py-2 text-sm">
+            <span className="text-muted-foreground">বর্তমান ইনভাইট কোড:</span>
+            <span className="min-w-0 break-all font-mono font-semibold">
+              {activeMess.inviteCode}
+            </span>
+            <button
+              type="button"
+              className="inline-flex min-h-10 items-center gap-1 rounded-full border bg-card px-3 text-xs font-semibold hover:bg-accent"
+              onClick={() => void copyText(activeMess.inviteCode!, "ইনভাইট কোড")}
+            >
+              <Copy aria-hidden className="size-3.5" /> কপি করুন
+            </button>
+          </div>
+        )}
+        {isManager ? (
+          <div className="mt-4 flex flex-wrap gap-2">
+            <button
+              type="button"
+              className={primaryBtn}
+              disabled={settingsMutation.isPending}
+              onClick={() => {
+                setSubmitted(true);
+                if (!name.trim() || !Number.isInteger(cutoff) || cutoff < 0 || cutoff > 23)
+                  return;
+                settingsMutation.mutate({ name: name.trim(), mealCutoffHour: cutoff });
+              }}
+            >
+              সংরক্ষণ করুন
+            </button>
+            <button
+              type="button"
+              className={ghostBtn}
+              disabled={settingsMutation.isPending}
+              onClick={() => setConfirm("regen")}
+            >
+              <RefreshCw aria-hidden className="size-4" />
+              নতুন ইনভাইট কোড তৈরি করুন
+            </button>
+          </div>
         ) : (
-          <p className="mt-2 text-sm text-muted-foreground">
+          <p className="mt-3 text-sm text-muted-foreground">
             শুধু ম্যানেজার সেটিংস বদলাতে পারবেন।
           </p>
         )}
       </section>
 
-      <section className={card}>
-        <h2 className="mb-1 font-semibold">Export ও Share</h2>
-        <p className="mb-3 text-sm text-muted-foreground">
-          {formatMonthLabelBn(selectedMonth)} মাসের হিসাব
-        </p>
+      <section className={cardCls}>
+        <SectionTitle
+          icon={<DatabaseBackup aria-hidden className="size-4" />}
+          title="ব্যাকআপ ও এক্সপোর্ট"
+          subtitle={`${formatMonthLabelBn(selectedMonth)} মাসের হিসাব ও পূর্ণ ব্যাকআপ`}
+        />
         <div className="flex flex-wrap gap-2">
           <a
-            className={btn}
+            className={primaryBtn}
             href={`/api/messes/${activeMessId}/months/${selectedMonth}/export/csv`}
           >
+            <FileSpreadsheet aria-hidden className="size-4" />
             মাসিক CSV ডাউনলোড
           </a>
-          <Link className={btnGhost} href="/dashboard/summary">
-            Print / PDF রিপোর্ট
+          <Link className={ghostBtn} href="/dashboard/summary">
+            <Printer aria-hidden className="size-4" />
+            ছাপা / পিডিএফ রিপোর্ট
           </Link>
-          <a
-            className={btnGhost}
-            href={shareText ? buildWhatsAppShareUrl(shareText) : undefined}
-            target="_blank"
-            rel="noreferrer"
-            aria-disabled={!shareText}
-          >
-            WhatsApp-এ মাসিক হিসাব শেয়ার করুন
-          </a>
-          <button
-            className={btnGhost}
-            disabled={!shareText}
-            onClick={async () => {
-              await navigator.clipboard.writeText(shareText);
-              showToast("শেয়ার টেক্সট কপি হয়েছে");
-            }}
-          >
-            শেয়ার টেক্সট কপি করুন
-          </button>
           {isManager && (
-            <a
-              className={btnGhost}
-              href={`/api/messes/${activeMessId}/export/json`}
-            >
-              Full JSON Backup ডাউনলোড
+            <a className={ghostBtn} href={`/api/messes/${activeMessId}/export/json`}>
+              <Download aria-hidden className="size-4" />
+              পূর্ণ JSON ব্যাকআপ ডাউনলোড
             </a>
           )}
         </div>
+        <p className="mt-3 flex min-w-0 items-start gap-2 text-sm text-muted-foreground">
+          <ShieldCheck aria-hidden className="mt-0.5 size-4 shrink-0 text-emerald-600" />
+          <span className="min-w-0">
+            সব হিসাব সার্ভারের ডেটাবেসে সংরক্ষিত থাকে — ফোন বদলালে বা ব্রাউজার
+            পরিষ্কার করলেও ডেটা হারাবে না। প্রতিটি পরিবর্তন অডিট লগে লেখা থাকে
+            এবং কেউ তা মুছতে বা বদলাতে পারে না। তবুও নিয়মিত JSON ব্যাকআপ
+            ডাউনলোড করে রাখা ভালো।
+          </span>
+        </p>
       </section>
 
       {isManager && (
-        <section className={card}>
-          <h2 className="mb-1 font-semibold">
-            পুরোনো Messmeal (v2) Backup ইম্পোর্ট
-          </h2>
+        <section className={cardCls}>
+          <SectionTitle
+            icon={<FileUp aria-hidden className="size-4" />}
+            title="পুরনো ডেটা ইমপোর্ট"
+            subtitle="আগের একক-ফাইল অ্যাপের JSON ব্যাকআপ (.json, সর্বোচ্চ ২ MB)"
+          />
           <p className="mb-3 text-sm text-muted-foreground">
-            আগের single-file অ্যাপের JSON backup (.json, সর্বোচ্চ ২ MB) বেছে
-            নিন। আগে preview দেখানো হবে, তারপর নিশ্চিত করলেই ইম্পোর্ট হবে।
+            ফাইল বেছে নিলে আগে প্রিভিউ দেখানো হবে; নিশ্চিত করলেই কেবল ইমপোর্ট
+            হবে। লক করা মাসে কিছু লেখা হবে না।
           </p>
+          <label htmlFor="settings-import-file" className="text-sm font-medium">
+            ব্যাকআপ ফাইল বেছে নিন
+          </label>
           <input
+            ref={fileRef}
+            id="settings-import-file"
             type="file"
             accept=".json,application/json"
-            className="text-sm"
+            aria-invalid={!!importError}
+            aria-describedby={importError ? "settings-import-error" : undefined}
+            className="mt-1 block min-h-11 w-full min-w-0 max-w-full rounded-xl border bg-background px-3 py-2 text-sm file:mr-3 file:rounded-full file:border-0 file:bg-emerald-600 file:px-3 file:py-1.5 file:text-sm file:font-semibold file:text-white"
             onChange={async (e) => {
               const file = e.target.files?.[0];
               setPreview(null);
+              setImportError(null);
               if (!file) return;
               if (file.size > 2 * 1024 * 1024) {
-                showToast("ফাইলটি ২ MB-এর বেশি বড়");
+                setImportError("ফাইলটি ২ MB-এর বেশি বড়। ছোট ফাইল বেছে নিন।");
+                e.target.value = "";
                 return;
               }
               const text = await file.text();
@@ -298,42 +422,110 @@ export default function SettingsPage() {
               importMutation.mutate({ dryRun: true, text });
             }}
           />
-          {importMutation.isPending && (
-            <p className="mt-2 text-sm text-muted-foreground">যাচাই হচ্ছে…</p>
+          {importError && (
+            <p id="settings-import-error" className="mt-1 text-xs text-destructive">
+              {importError}
+            </p>
+          )}
+          {importMutation.isPending && !preview && (
+            <p className="mt-2 text-sm text-muted-foreground" role="status">
+              ফাইল যাচাই হচ্ছে…
+            </p>
           )}
           {preview && (
-            <div className="mt-3 rounded-lg border p-3 text-sm">
-              <p className="mb-2 font-medium">ইম্পোর্ট Preview</p>
-              <ul className="grid gap-1 sm:grid-cols-2">
-                <li>নতুন সদস্য যোগ হবে: {preview.membersToAdd} জন</li>
-                <li>আগের সদস্যের সাথে মিলেছে: {preview.existingMembersMatched} জন</li>
-                <li>মাস: {preview.monthsCount}টি</li>
-                <li>মিল এন্ট্রি: {preview.mealsCount}টি</li>
-                <li>খরচ: {preview.expensesCount}টি</li>
-                <li>বিল: {preview.billsCount}টি</li>
-                <li>জমা: {preview.depositsCount}টি</li>
+            <div className="mt-3 min-w-0 rounded-2xl border bg-muted/40 p-3">
+              <p className="mb-2 text-sm font-semibold">ইমপোর্ট প্রিভিউ</p>
+              <ul className="grid min-w-0 grid-cols-2 gap-2 lg:grid-cols-3">
+                {previewStats.map((s) => (
+                  <li
+                    key={s.label}
+                    className="min-w-0 rounded-xl border bg-card px-3 py-2 shadow-xs"
+                  >
+                    <span className="block text-xs text-muted-foreground">{s.label}</span>
+                    <span className="block text-base font-bold tabular-nums">{s.value}</span>
+                  </li>
+                ))}
               </ul>
               <button
-                className={`${btn} mt-3`}
+                type="button"
+                className={cn(primaryBtn, "mt-3")}
                 disabled={importMutation.isPending}
-                onClick={() => importText && importMutation.mutate({ dryRun: false, text: importText })}
+                onClick={() => setConfirm("import")}
               >
-                নিশ্চিত করে ইম্পোর্ট করুন
+                নিশ্চিত করে ইমপোর্ট করুন
               </button>
             </div>
           )}
         </section>
       )}
 
-      <section className={card}>
-        <h2 className="mb-1 font-semibold">ডেটা সুরক্ষা</h2>
-        <p className="text-sm text-muted-foreground">
-          সব হিসাব এখন সার্ভারের MongoDB ডেটাবেসে সংরক্ষিত থাকে — ফোন বদলালে
-          বা browser clear করলেও data হারাবে না। প্রতিটি পরিবর্তন Audit
-          Log-এ লেখা থাকে এবং কেউ তা মুছতে বা বদলাতে পারে না। তবুও নিয়মিত
-          JSON Backup ডাউনলোড করে রাখা ভালো।
-        </p>
+      <section className={cardCls}>
+        <SectionTitle
+          icon={<MessageCircle aria-hidden className="size-4" />}
+          title="হোয়াটসঅ্যাপ শেয়ার"
+          subtitle={`${formatMonthLabelBn(selectedMonth)} মাসের হিসাবের সারাংশ পাঠান`}
+        />
+        {shareText ? (
+          <pre className="max-h-48 min-w-0 overflow-auto whitespace-pre-wrap break-words rounded-xl bg-muted/60 p-3 font-sans text-sm">
+            {shareText}
+          </pre>
+        ) : (
+          <p className="rounded-xl bg-muted/60 p-3 text-sm text-muted-foreground">
+            এই মাসের হিসাব তৈরি হলে শেয়ার করা যাবে।
+          </p>
+        )}
+        <div className="mt-3 flex flex-wrap gap-2">
+          {shareText ? (
+            <a
+              className={primaryBtn}
+              href={buildWhatsAppShareUrl(shareText)}
+              target="_blank"
+              rel="noreferrer"
+            >
+              <MessageCircle aria-hidden className="size-4" />
+              হোয়াটসঅ্যাপে মাসিক হিসাব শেয়ার করুন
+            </a>
+          ) : (
+            <button type="button" className={primaryBtn} disabled>
+              <MessageCircle aria-hidden className="size-4" />
+              হোয়াটসঅ্যাপে মাসিক হিসাব শেয়ার করুন
+            </button>
+          )}
+          <button
+            type="button"
+            className={ghostBtn}
+            disabled={!shareText}
+            onClick={() => void copyText(shareText, "শেয়ার টেক্সট")}
+          >
+            <Copy aria-hidden className="size-4" />
+            শেয়ার টেক্সট কপি করুন
+          </button>
+        </div>
       </section>
+
+      {confirm === "regen" && (
+        <ConfirmDialog
+          title="নতুন ইনভাইট কোড তৈরি করবেন?"
+          body="নতুন কোড তৈরি হলে পুরোনো ইনভাইট কোড আর কাজ করবে না। যাদের পুরোনো কোড দিয়েছেন, তাদের নতুন কোডটি জানাতে হবে।"
+          confirmLabel="হ্যাঁ, নতুন কোড তৈরি করুন"
+          busy={settingsMutation.isPending}
+          onCancel={() => setConfirm(null)}
+          onConfirm={() => settingsMutation.mutate({ regenerateInviteCode: true })}
+        />
+      )}
+      {confirm === "import" && (
+        <ConfirmDialog
+          title="পুরনো ডেটা ইমপোর্ট করবেন?"
+          body="প্রিভিউতে দেখানো সদস্য, মিল, খরচ, বিল ও জমা এই মেসে যোগ হবে। একই মাসের আগের হিসাবের সাথে মিলে যেতে পারে, তবে লক করা মাসে কিছু লেখা হবে না। এই কাজ ফিরিয়ে নেওয়া যাবে না।"
+          confirmLabel="হ্যাঁ, ইমপোর্ট করুন"
+          busy={importMutation.isPending}
+          onCancel={() => setConfirm(null)}
+          onConfirm={() =>
+            importText && importMutation.mutate({ dryRun: false, text: importText })
+          }
+        />
+      )}
+      <ToastBanner toast={toast} />
     </div>
   );
 }

@@ -3,23 +3,32 @@
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import {
+  AlertCircle,
   CalendarClock,
+  CalendarDays,
+  ChevronDown,
+  Clock,
   HandCoins,
+  History,
   Receipt,
+  RefreshCw,
+  Search,
   ShieldCheck,
   ShoppingBasket,
   Store,
   Users,
   UtensilsCrossed,
+  X,
 } from "lucide-react";
 import { useMess } from "@/components/providers/MessProvider";
+import { AuditSkeleton } from "@/components/ui/Skeleton";
 import {
   extractChangedFields,
   formatDhakaDateTime,
   type AuditCategory,
   type AuditTone,
 } from "@/lib/audit-format";
-import { formatMonthLabelBn } from "@/lib/date";
+import { formatMonthLabelBn, toBnDigits } from "@/lib/date";
 import { cn } from "@/lib/utils";
 
 interface AuditItem {
@@ -69,11 +78,28 @@ const CATEGORY_ICON: Record<string, typeof Receipt> = {
   mess: Store,
 };
 
-const TONE_CLASS: Record<AuditTone, string> = {
+const CATEGORY_LABEL: Record<string, string> = {
+  meal: "মিল",
+  expense: "খরচ ও বাকি",
+  bill: "বিল",
+  deposit: "জমা",
+  member: "সদস্য",
+  month: "মাস",
+  mess: "মেস",
+};
+
+const TONE_TEXT: Record<AuditTone, string> = {
   neutral: "text-foreground",
   positive: "text-emerald-600 dark:text-emerald-400",
   warning: "text-amber-600 dark:text-amber-400",
   danger: "text-rose-600 dark:text-rose-400",
+};
+
+const TONE_ICON: Record<AuditTone, string> = {
+  neutral: "bg-muted text-muted-foreground",
+  positive: "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400",
+  warning: "bg-amber-500/10 text-amber-600 dark:text-amber-400",
+  danger: "bg-rose-500/10 text-rose-600 dark:text-rose-400",
 };
 
 export default function AuditPage() {
@@ -99,32 +125,90 @@ export default function AuditPage() {
     getNextPageParam: (last) => last.nextCursor ?? undefined,
   });
 
-  const items = (query.data?.pages.flatMap((p) => p.items) ?? []).filter(
-    (i) => pill !== "month_mess" || i.category === "month" || i.category === "mess",
-  );
+  // Server `q` already matches action/entityType case-insensitively; this
+  // client pass (same fields plus Bengali label and actor) keeps the visible
+  // list consistent with the typed query without changing the API contract.
+  const q = search.trim().toLowerCase();
+  const items = (query.data?.pages.flatMap((p) => p.items) ?? [])
+    .filter(
+      (i) => pill !== "month_mess" || i.category === "month" || i.category === "mess",
+    )
+    .filter(
+      (i) =>
+        !q ||
+        [i.labelBn, i.action, i.entityType, i.actor?.name ?? "", i.actor?.email ?? ""].some(
+          (v) => v.toLowerCase().includes(q),
+        ),
+    );
+
+  const hasFilters = pill !== "all" || q !== "" || !scopeMonth;
+  const clearFilters = () => {
+    setPill("all");
+    setSearch("");
+    setScopeMonth(true);
+  };
 
   return (
-    <div className="mx-auto w-full max-w-3xl space-y-4 p-4">
-      <h1 className="text-xl font-semibold">অডিট লগ</h1>
+    <div className="w-full min-w-0 space-y-4">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="min-w-0">
+          <h1 className="text-2xl font-bold">অডিট লগ</h1>
+          <p className="mt-1 text-sm text-muted-foreground">
+            প্রতিটি পরিবর্তন, সময় ও আগে-পরের পার্থক্য — অপরিবর্তনীয় রেকর্ড
+          </p>
+        </div>
+        <span className="inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-full border bg-card px-3.5 text-sm font-semibold shadow-xs">
+          <CalendarDays aria-hidden className="size-4 text-emerald-600 dark:text-emerald-400" />
+          {formatMonthLabelBn(selectedMonth)}
+        </span>
+      </div>
 
-      <div className="flex items-start gap-3 rounded-xl border border-emerald-500/40 bg-emerald-500/10 p-4">
-        <ShieldCheck className="mt-0.5 h-5 w-5 shrink-0 text-emerald-600 dark:text-emerald-400" />
-        <p className="text-sm">
-          সার্ভার-সুরক্ষিত Audit Log — কোনো সদস্য বা ম্যানেজার এই ইতিহাস মুছতে বা
+      <div className="flex min-w-0 items-start gap-3 rounded-2xl border border-emerald-500/40 bg-emerald-500/10 p-4 shadow-xs">
+        <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-emerald-500/15 text-emerald-600 dark:text-emerald-400">
+          <ShieldCheck aria-hidden className="size-4" />
+        </span>
+        <p className="min-w-0 text-sm">
+          সার্ভার-সুরক্ষিত রেকর্ড — কোনো সদস্য বা ম্যানেজার এই ইতিহাস মুছতে বা
           বদলাতে পারবেন না।
         </p>
       </div>
 
-      <div className="flex flex-wrap gap-2">
+      <div className="relative min-w-0">
+        <Search
+          aria-hidden
+          className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
+        />
+        <input
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+          placeholder="পরিবর্তন বা সদস্যের নাম খুঁজুন…"
+          aria-label="অডিট লগ খুঁজুন"
+          className="min-h-11 w-full min-w-0 rounded-full border bg-card pl-10 pr-11 text-sm shadow-xs"
+        />
+        {search && (
+          <button
+            type="button"
+            aria-label="খোঁজা মুছুন"
+            onClick={() => setSearch("")}
+            className="absolute right-1 top-1/2 flex min-h-10 min-w-10 -translate-y-1/2 items-center justify-center rounded-full hover:bg-accent"
+          >
+            <X aria-hidden className="size-4" />
+          </button>
+        )}
+      </div>
+
+      <div className="flex flex-wrap gap-2" role="group" aria-label="পরিবর্তনের ধরন">
         {PILLS.map((p) => (
           <button
             key={p.key}
+            type="button"
+            aria-pressed={pill === p.key}
             onClick={() => setPill(p.key)}
             className={cn(
-              "rounded-full border px-3 py-1 text-sm",
+              "min-h-10 rounded-full px-4 text-sm font-semibold shadow-xs",
               pill === p.key
-                ? "bg-primary text-primary-foreground"
-                : "bg-background hover:bg-muted",
+                ? "bg-emerald-600 text-white"
+                : "border bg-card hover:bg-accent",
             )}
           >
             {p.label}
@@ -132,104 +216,185 @@ export default function AuditPage() {
         ))}
       </div>
 
-      <div className="flex flex-wrap items-center gap-2">
-        <button
-          onClick={() => setScopeMonth(true)}
-          className={cn(
-            "rounded-lg border px-3 py-1.5 text-sm",
-            scopeMonth ? "bg-primary text-primary-foreground" : "hover:bg-muted",
-          )}
-        >
-          শুধু {formatMonthLabelBn(selectedMonth)}
-        </button>
-        <button
-          onClick={() => setScopeMonth(false)}
-          className={cn(
-            "rounded-lg border px-3 py-1.5 text-sm",
-            !scopeMonth ? "bg-primary text-primary-foreground" : "hover:bg-muted",
-          )}
-        >
-          সব সময়ের ইতিহাস
-        </button>
-        <input
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-          placeholder="খুঁজুন…"
-          className="min-w-40 flex-1 rounded-lg border bg-background px-3 py-1.5 text-sm"
-        />
+      <div
+        className="grid grid-cols-2 gap-1 rounded-xl bg-muted/70 p-1 sm:max-w-md"
+        role="radiogroup"
+        aria-label="সময়ের পরিধি"
+      >
+        {(
+          [
+            { value: true, label: `শুধু ${formatMonthLabelBn(selectedMonth)}` },
+            { value: false, label: "সব সময়ের ইতিহাস" },
+          ] as const
+        ).map((option) => (
+          <button
+            key={String(option.value)}
+            type="button"
+            role="radio"
+            aria-checked={scopeMonth === option.value}
+            onClick={() => setScopeMonth(option.value)}
+            className={cn(
+              "min-h-10 min-w-0 truncate rounded-lg px-2 text-sm font-semibold",
+              scopeMonth === option.value
+                ? "bg-emerald-600 text-white shadow-xs"
+                : "text-foreground hover:bg-card/80",
+            )}
+          >
+            {option.label}
+          </button>
+        ))}
       </div>
 
       {query.isLoading ? (
-        <p className="text-sm text-muted-foreground">লোড হচ্ছে…</p>
+        <AuditSkeleton />
       ) : query.isError ? (
-        <p className="text-sm text-rose-600">{(query.error as Error).message}</p>
+        <div className="min-w-0 rounded-2xl border border-rose-500/40 bg-rose-500/10 p-5 text-center shadow-xs">
+          <span className="mx-auto flex size-11 items-center justify-center rounded-full bg-rose-500/15 text-rose-600 dark:text-rose-400">
+            <AlertCircle aria-hidden className="size-5" />
+          </span>
+          <p className="mt-3 font-semibold">ইতিহাস আনা যায়নি</p>
+          <p className="mt-1 text-sm text-muted-foreground">
+            {(query.error as Error).message}
+          </p>
+          <button
+            type="button"
+            onClick={() => void query.refetch()}
+            className="mt-4 inline-flex min-h-11 items-center gap-1.5 rounded-full bg-emerald-600 px-5 text-sm font-semibold text-white shadow-xs"
+          >
+            <RefreshCw aria-hidden className="size-4" />
+            আবার চেষ্টা করুন
+          </button>
+        </div>
       ) : items.length === 0 ? (
-        <p className="text-sm text-muted-foreground">কোনো ইতিহাস পাওয়া যায়নি।</p>
+        <div className="min-w-0 rounded-2xl border border-dashed bg-card p-8 text-center shadow-xs">
+          <span className="mx-auto flex size-12 items-center justify-center rounded-full bg-emerald-500/10 text-emerald-600 dark:text-emerald-400">
+            <History aria-hidden className="size-6" />
+          </span>
+          <p className="mt-3 font-semibold">কোনো ইতিহাস পাওয়া যায়নি</p>
+          <p className="mx-auto mt-1 max-w-sm text-sm text-muted-foreground">
+            {q
+              ? "খোঁজার সঙ্গে মিলিয়ে কোনো রেকর্ড নেই। অন্য শব্দে খুঁজে দেখুন বা ফিল্টার মুছে ফেলুন।"
+              : scopeMonth
+                ? "এই মাসে এখনো কোনো পরিবর্তন রেকর্ড হয়নি। মিল, খরচ বা জমায় পরিবর্তন হলেই এখানে দেখা যাবে।"
+                : "এখনো কোনো পরিবর্তন রেকর্ড হয়নি। মেসে কোনো পরিবর্তন হলেই এখানে দেখা যাবে।"}
+          </p>
+          {hasFilters && (
+            <button
+              type="button"
+              onClick={clearFilters}
+              className="mt-4 min-h-11 rounded-full border bg-card px-5 text-sm font-semibold shadow-xs hover:bg-accent"
+            >
+              ফিল্টার মুছুন
+            </button>
+          )}
+        </div>
       ) : (
-        <ol className="space-y-3">
-          {items.map((item) => {
-            const Icon = CATEGORY_ICON[item.category] ?? Receipt;
-            const diffs = extractChangedFields(item.before, item.after);
-            const open = openId === item.id;
-            return (
-              <li key={item.id} className="rounded-xl border bg-card p-4">
-                <div className="flex items-start gap-3">
-                  <span className="rounded-lg bg-muted p-2">
-                    <Icon className="h-4 w-4" />
-                  </span>
-                  <div className="min-w-0 flex-1">
-                    <p className={cn("font-medium", TONE_CLASS[item.tone])}>
-                      {item.labelBn}
-                    </p>
-                    <p className="mt-1 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
-                      <span className="rounded-full bg-muted px-2 py-0.5">
-                        কে করেছেন: {item.actor?.name ?? "অজানা"}
-                      </span>
-                      <span>{formatDhakaDateTime(item.createdAt)}</span>
-                    </p>
-                    {diffs.length > 0 && (
-                      <button
-                        onClick={() => setOpenId(open ? null : item.id)}
-                        className="mt-2 text-sm text-primary underline-offset-2 hover:underline"
-                      >
-                        পরিবর্তন দেখুন {open ? "▲" : "▼"}
-                      </button>
-                    )}
-                    {open && diffs.length > 0 && (
-                      <table className="mt-2 w-full text-sm">
-                        <thead>
-                          <tr className="text-left text-xs text-muted-foreground">
-                            <th className="py-1 pr-2">ক্ষেত্র</th>
-                            <th className="py-1 pr-2">আগে</th>
-                            <th className="py-1">পরে</th>
-                          </tr>
-                        </thead>
-                        <tbody>
-                          {diffs.map((d) => (
-                            <tr key={d.field} className="border-t">
-                              <td className="py-1 pr-2 font-mono text-xs">{d.field}</td>
-                              <td className="py-1 pr-2 tabular-nums">{d.beforeText}</td>
-                              <td className="py-1 tabular-nums">→ {d.afterText}</td>
-                            </tr>
-                          ))}
-                        </tbody>
-                      </table>
-                    )}
+        <>
+          <p className="text-xs font-medium text-muted-foreground">
+            {toBnDigits(items.length)}টি রেকর্ড দেখানো হচ্ছে
+            {scopeMonth
+              ? ` · ${formatMonthLabelBn(selectedMonth)}`
+              : " · সব সময়ের ইতিহাস"}
+          </p>
+          <ol className="min-w-0 space-y-3">
+            {items.map((item) => {
+              const Icon = CATEGORY_ICON[item.category] ?? Receipt;
+              const diffs = extractChangedFields(item.before, item.after);
+              const open = openId === item.id;
+              return (
+                <li
+                  key={item.id}
+                  className="min-w-0 rounded-2xl border bg-card p-4 shadow-xs"
+                >
+                  <div className="flex min-w-0 items-start gap-3">
+                    <span
+                      className={cn(
+                        "flex size-10 shrink-0 items-center justify-center rounded-full",
+                        TONE_ICON[item.tone],
+                      )}
+                    >
+                      <Icon aria-hidden className="size-4" />
+                    </span>
+                    <div className="min-w-0 flex-1">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <p className={cn("min-w-0 font-semibold", TONE_TEXT[item.tone])}>
+                          {item.labelBn}
+                        </p>
+                        <span className="inline-flex min-h-6 shrink-0 items-center rounded-full bg-muted px-2.5 text-xs font-semibold text-muted-foreground">
+                          {CATEGORY_LABEL[item.category] ?? item.category}
+                        </span>
+                      </div>
+                      <p className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-xs text-muted-foreground">
+                        <span className="inline-flex min-h-6 items-center rounded-full bg-muted/70 px-2.5 font-medium">
+                          কে করেছেন: {item.actor?.name ?? "অজানা"}
+                        </span>
+                        <span className="inline-flex items-center gap-1 tabular-nums">
+                          <Clock aria-hidden className="size-3.5" />
+                          {formatDhakaDateTime(item.createdAt)}
+                        </span>
+                      </p>
+                      {diffs.length > 0 && (
+                        <button
+                          type="button"
+                          aria-expanded={open}
+                          onClick={() => setOpenId(open ? null : item.id)}
+                          className="mt-3 inline-flex min-h-10 items-center gap-1.5 rounded-full border px-3.5 text-sm font-semibold hover:bg-accent"
+                        >
+                          {open ? "পার্থক্য লুকান" : "আগে-পরের পার্থক্য দেখুন"}
+                          <span className="inline-flex min-h-6 items-center rounded-full bg-emerald-500/10 px-2 text-xs font-semibold text-emerald-700 dark:text-emerald-400">
+                            {toBnDigits(diffs.length)}টি ক্ষেত্র
+                          </span>
+                          <ChevronDown
+                            aria-hidden
+                            className={cn("size-4 transition-transform", open && "rotate-180")}
+                          />
+                        </button>
+                      )}
+                      {open && diffs.length > 0 && (
+                        <div className="mt-3 min-w-0 overflow-x-auto rounded-xl border">
+                          <table className="w-full min-w-[26rem] text-sm">
+                            <thead>
+                              <tr className="bg-muted/60 text-left text-xs text-muted-foreground">
+                                <th className="px-3 py-2.5 font-semibold">ক্ষেত্র</th>
+                                <th className="px-3 py-2.5 font-semibold">আগে</th>
+                                <th className="px-3 py-2.5 font-semibold">পরে</th>
+                              </tr>
+                            </thead>
+                            <tbody>
+                              {diffs.map((d) => (
+                                <tr key={d.field} className="border-t align-top">
+                                  <td className="break-all px-3 py-2.5 font-mono text-xs">
+                                    {d.field}
+                                  </td>
+                                  <td className="break-words px-3 py-2.5 tabular-nums text-rose-600 dark:text-rose-400">
+                                    {d.beforeText}
+                                  </td>
+                                  <td className="break-words px-3 py-2.5 font-medium tabular-nums text-emerald-700 dark:text-emerald-400">
+                                    → {d.afterText}
+                                  </td>
+                                </tr>
+                              ))}
+                            </tbody>
+                          </table>
+                        </div>
+                      )}
+                    </div>
                   </div>
-                </div>
-              </li>
-            );
-          })}
-        </ol>
+                </li>
+              );
+            })}
+          </ol>
+        </>
       )}
 
-      {query.hasNextPage && (
+      {query.hasNextPage && !query.isLoading && (
         <button
+          type="button"
           onClick={() => void query.fetchNextPage()}
           disabled={query.isFetchingNextPage}
-          className="w-full rounded-lg border py-2 text-sm hover:bg-muted disabled:opacity-50"
+          className="min-h-11 w-full rounded-full border bg-card text-sm font-semibold shadow-xs hover:bg-accent disabled:opacity-50"
         >
-          {query.isFetchingNextPage ? "লোড হচ্ছে…" : "আরও ইতিহাস দেখুন"}
+          {query.isFetchingNextPage ? "অপেক্ষা করুন…" : "আরও লোড করুন"}
         </button>
       )}
     </div>

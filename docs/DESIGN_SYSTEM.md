@@ -10,8 +10,19 @@ dark emerald gradient + glass 3-stat footer.
 Mobile: hamburger slide-over drawer matching desktop sidebar (brand, NAV,
 আরও = DESKTOP_MORE without duplicate খরচ, mess info card; Escape/backdrop/
 link close). NO mobile bottom nav, NO center FAB, NO quick/more sheets.
-Single-row 56px topbar: hamburger + mess pill + month stepper + avatar.
+Minimalist borderless top navbar (Task 21): sticky border-b bg-card/90
+backdrop-blur-md, inner max-w-6xl h-14 justify-between. Left: ghost
+hamburger (md:hidden, no border circle) + ghost mess title trigger (role
+dot + full bold truncating name + ChevronDown, no pill border). Right:
+month chip on mobile (CalendarDays + short month + ChevronDown, opens
+popover; arrows hidden <sm), unified muted stepper on sm+ (< month >),
+avatar size-9 sm:size-10 emerald ring-2 ring-emerald-600/20. Month
+popover buttons flex items-center justify-center min-h-10 (selected month
+perfectly centered), popover max-w-[calc(100vw-1.5rem)].
 Desktop: sidebar md:w-56 lg:w-64, header/main max-w-6xl.
+CSS rule: NEVER unlayered `header a/button` rules in globals.css — they
+override Tailwind utilities (hidden, justify-center). Explicit utilities
+on every header button.
 
 ## Component contracts
 - Page: fintech header (title+subtitle+month pill+role badge), Lock banner,
