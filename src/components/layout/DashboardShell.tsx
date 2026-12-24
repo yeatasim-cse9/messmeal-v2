@@ -109,6 +109,14 @@ export default function DashboardShell({ children }: { children: ReactNode }) {
     return () => window.removeEventListener("keydown", onKey);
   }, [sheet, monthOpen, drawerOpen]);
 
+  // Lock background scroll while drawer/sheet open (stops scroll chaining jitter).
+  useEffect(() => {
+    if (!drawerOpen && sheet === null) return;
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => { document.body.style.overflow = prev; };
+  }, [drawerOpen, sheet]);
+
   const toggleTheme = () => {
     const next = !dark;
     setDark(next);
@@ -137,19 +145,19 @@ export default function DashboardShell({ children }: { children: ReactNode }) {
   return (
     <div className="min-h-screen overflow-x-clip bg-background text-foreground">
       {/* Desktop sidebar */}
-      <aside className="fixed inset-y-0 left-0 hidden w-56 flex-col lg:w-64 border-r bg-card p-4 md:flex print:hidden">
-        <div className="mb-6 flex items-center gap-2.5">
+      <aside className="fixed inset-y-0 left-0 hidden h-dvh w-56 flex-col overflow-hidden border-r bg-card p-4 md:flex lg:w-64 print:hidden">
+        <div className="mb-4 flex shrink-0 items-center gap-2.5">
           <span aria-hidden className="flex size-9 items-center justify-center rounded-xl bg-emerald-600 font-bold text-white shadow-xs">M</span>
           <span className="text-xl font-bold">Messmeal</span>
         </div>
-        <nav className="flex flex-col gap-1">
+        <nav className="flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto overscroll-contain pr-1">
           {NAV.map((n) => sideLink(n.href, n.label, n.icon))}
           <div className="mt-4 px-3.5 text-xs font-semibold text-muted-foreground">আরও</div>
           {DESKTOP_MORE.map((n) => sideLink(n.href, n.label, n.icon))}
         </nav>
         <button type="button" onClick={() => setSheet("mess")}
           aria-haspopup="dialog" aria-expanded={sheet === "mess"}
-          className="mt-auto min-h-11 rounded-2xl border bg-background p-3.5 text-left shadow-xs hover:bg-accent">
+          className="mt-3 min-h-11 shrink-0 rounded-2xl border bg-background p-3.5 text-left shadow-xs hover:bg-accent">
           <p className="truncate text-sm font-semibold">{activeMess?.name ?? "কোনো মেস নেই"}</p>
           <p className="mt-0.5 text-xs text-muted-foreground">
             {formatMonthLabelBn(selectedMonth)}
@@ -246,11 +254,11 @@ export default function DashboardShell({ children }: { children: ReactNode }) {
       </div>
 
       {drawerOpen && (
-        <div className="fixed inset-0 z-40 bg-black/40 backdrop-blur-sm md:hidden print:hidden" onClick={() => setDrawerOpen(false)}>
+        <div className="fixed inset-0 z-40 bg-black/50 md:hidden print:hidden" onClick={() => setDrawerOpen(false)}>
           <aside role="dialog" aria-modal="true" aria-label="নেভিগেশন মেনু"
             onClick={(e) => e.stopPropagation()}
-            className="flex h-full w-72 max-w-[85vw] flex-col overflow-y-auto bg-card p-4 shadow-xl">
-            <div className="mb-6 flex items-center gap-2.5">
+            className="flex h-dvh w-72 max-w-[85vw] flex-col overflow-hidden overscroll-contain bg-card p-4 pb-[calc(1rem+env(safe-area-inset-bottom))] shadow-xl">
+            <div className="mb-4 flex shrink-0 items-center gap-2.5">
               <span aria-hidden className="flex size-9 items-center justify-center rounded-xl bg-emerald-600 font-bold text-white shadow-xs">M</span>
               <span className="flex-1 text-xl font-bold">Messmeal</span>
               <button type="button" aria-label="মেনু বন্ধ করুন" onClick={() => setDrawerOpen(false)}
@@ -258,14 +266,14 @@ export default function DashboardShell({ children }: { children: ReactNode }) {
                 <X className="size-5" />
               </button>
             </div>
-            <nav className="flex flex-col gap-1">
+            <nav className="flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto overscroll-contain">
               {NAV.map((n) => sideLink(n.href, n.label, n.icon))}
               <div className="mt-4 px-3.5 text-xs font-semibold text-muted-foreground">আরও</div>
               {DESKTOP_MORE.map((n) => sideLink(n.href, n.label, n.icon))}
             </nav>
             <button type="button" onClick={() => { setDrawerOpen(false); setSheet("mess"); }}
               aria-haspopup="dialog" aria-expanded={sheet === "mess"}
-              className="mt-auto min-h-11 rounded-2xl border bg-background p-3.5 text-left shadow-xs hover:bg-accent">
+              className="mt-3 min-h-11 shrink-0 rounded-2xl border bg-background p-3.5 text-left shadow-xs hover:bg-accent">
               <p className="truncate text-sm font-semibold">{activeMess?.name ?? "কোনো মেস নেই"}</p>
               <p className="mt-0.5 text-xs text-muted-foreground">
                 {formatMonthLabelBn(selectedMonth)}
