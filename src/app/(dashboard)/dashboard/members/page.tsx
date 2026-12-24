@@ -1,11 +1,18 @@
 "use client";
 
-import { PageSkeleton } from "@/components/ui/Skeleton";
-
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useMemo, useState } from "react";
+import Link from "next/link";
+import { useEffect, useMemo, useRef, useState } from "react";
+import {
+  Check, ChevronDown, Crown, Link2, MessageCircle, Pencil, Plus,
+  Search, Undo2, UserCheck, UserMinus, Users, X,
+} from "lucide-react";
 import { useMess } from "@/components/providers/MessProvider";
+import { ConfirmDialog, ToastBanner, useToast } from "@/components/ui/Feedback";
+import { MembersSkeleton } from "@/components/ui/Skeleton";
+import { toBnDigits } from "@/lib/date";
 import type { PublicMembership } from "@/lib/mess-types";
+import { cn } from "@/lib/utils";
 
 const ROLE_LABEL: Record<string, string> = {
   manager: "ম্যানেজার", co_manager: "কো-ম্যানেজার", member: "সদস্য",
@@ -30,18 +37,47 @@ async function api<T>(url: string, init?: RequestInit): Promise<T> {
   return data;
 }
 
+const inputCls =
+  "mt-1 block min-h-11 w-full min-w-0 max-w-full rounded-xl border bg-background px-3 text-sm";
+const actionCls =
+  "inline-flex min-h-10 items-center gap-1 rounded-full border px-3 text-xs font-semibold hover:bg-accent";
+
+function RoleSegmented({ value, onChange, idPrefix }: {
+  value: "member" | "co_manager";
+  onChange: (v: "member" | "co_manager") => void;
+  idPrefix: string;
+}) {
+  return (
+    <div role="radiogroup" aria-label="ভূমিকা"
+      className="mt-1 grid grid-cols-2 gap-1 rounded-xl bg-muted/70 p-1">
+      {([["member", "সদস্য"], ["co_manager", "কো-ম্যানেজার"]] as const).map(([v, label]) => (
+        <button key={v} type="button" role="radio" aria-checked={value === v}
+          id={`${idPrefix}-role-${v}`} onClick={() => onChange(v)}
+          className={cn("min-h-10 rounded-lg text-sm font-semibold",
+            value === v ? "bg-emerald-600 text-white shadow-xs" : "text-foreground hover:bg-card/80")}>
+          {label}
+        </button>
+      ))}
+    </div>
+  );
+}
+
 export default function MembersPage() {
   const { activeMess, activeMessId } = useMess();
   const queryClient = useQueryClient();
+  const { toast, showToast } = useToast();
   const [tab, setTab] = useState<"active" | "left">("active");
   const [search, setSearch] = useState("");
-  const [toast, setToast] = useState<string | null>(null);
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
   const [role, setRole] = useState<"member" | "co_manager">("member");
+  const [touched, setTouched] = useState(false);
   const [planError, setPlanError] = useState<string | null>(null);
+  const [formOpen, setFormOpen] = useState(false);
+  const [inviteCopied, setInviteCopied] = useState(false);
   const [confirm, setConfirm] = useState<{ kind: "transfer" | "remove"; member: PublicMembership } | null>(null);
   const [editing, setEditing] = useState<PublicMembership | null>(null);
+  const formRef = useRef<HTMLDivElement>(null);
 
   const myRole = activeMess?.role;
   const privileged = myRole === "manager" || myRole === "co_manager";
@@ -56,25 +92,27 @@ export default function MembersPage() {
     void queryClient.invalidateQueries({ queryKey: ["members", activeMessId] });
     void queryClient.invalidateQueries({ queryKey: ["messes"] });
   };
-  const showToast = (msg: string) => {
-    setToast(msg);
-    setTimeout(() => setToast(null), 2500);
-  };
   const copy = async (text: string, msg: string) => {
-    await navigator.clipboard.writeText(text);
-    showToast(msg);
+    try {
+      await navigator.clipboard.writeText(text);
+      showToast(msg);
+    } catch { showToast("কপি করা যায়নি, আবার চেষ্টা করুন", "error"); }
   };
 
   const addMember = useMutation({
     mutationFn: () =>
       api(`/api/messes/${activeMessId}/members`, {
-        method: "POST", body: JSON.stringify({ displayName: name, phone, role }),
+        method: "POST", body: JSON.stringify({ displayName: name.trim(), phone: phone.trim(), role }),
       }),
-    onSuccess: () => { setName(""); setPhone(""); setRole("member"); setPlanError(null); invalidate(); showToast("সদস্য যোগ হয়েছে"); },
+    // Reset ONLY on success — API errors preserve typed inputs.
+    onSuccess: () => {
+      setName(""); setPhone(""); setRole("member"); setTouched(false);
+      setPlanError(null); invalidate(); showToast("সদস্য যোগ হয়েছে");
+    },
     onError: (e: Error & { code?: string }) => {
       if (e.code === "PLAN_LIMIT_REACHED") {
-        setPlanError("ফ্রি প্ল্যানে সর্বোচ্চ ৫ জন সদস্য রাখা যায়। আরও সদস্যের জন্য প্রো প্ল্যানে আপগ্রেড করুন।");
-      } else showToast(e.message);
+        setPlanError("ফ্রি প্ল্যানে সর্বোচ্চ ৫ জন সক্রিয় সদস্য রাখা যায়। আরও সদস্যের জন্য প্রো প্ল্যানে আপগ্রেড করুন।");
+      } else showToast(e.message, "error");
     },
   });
 
@@ -84,238 +122,412 @@ export default function MembersPage() {
         method: "PATCH", body: JSON.stringify(vars.body),
       }),
     onSuccess: () => { invalidate(); setConfirm(null); setEditing(null); showToast("সংরক্ষিত হয়েছে"); },
-    onError: (e: Error) => showToast(e.message),
+    onError: (e: Error) => showToast(e.message, "error"),
   });
 
   const removeMember = useMutation({
     mutationFn: (id: string) =>
       api(`/api/messes/${activeMessId}/members/${id}`, { method: "DELETE" }),
     onSuccess: () => { invalidate(); setConfirm(null); showToast("সদস্য বিদায় নিয়েছেন — আগের হিসাব অক্ষত আছে"); },
-    onError: (e: Error) => showToast(e.message),
+    onError: (e: Error) => showToast(e.message, "error"),
   });
 
+  const all = useMemo(() => data?.members ?? [], [data]);
+  const activeCount = all.filter((m) => m.status === "active").length;
+  const leftCount = all.filter((m) => m.status === "left").length;
+  const claimedCount = all.filter((m) => m.status === "active" && m.claimStatus === "claimed").length;
+
   const members = useMemo(() => {
-    const all = data?.members ?? [];
+    const q = search.trim().toLowerCase();
     return all.filter(
       (m) => m.status === tab &&
-        (m.displayName.toLowerCase().includes(search.toLowerCase()) ||
-          (m.phone ?? "").includes(search)),
+        (m.displayName.toLowerCase().includes(q) || (m.phone ?? "").includes(q)),
     );
-  }, [data, tab, search]);
+  }, [all, tab, search]);
 
   if (!activeMessId) return <p>আগে একটি মেস বেছে নিন।</p>;
+  if (isLoading && !data) return <MembersSkeleton />;
   const origin = typeof window !== "undefined" ? window.location.origin : "";
+  const inviteUrl = data?.messInviteCode ? `${origin}/join/${data.messInviteCode}` : "";
+
+  const nameError = touched && name.trim().length < 2 ? "নাম কমপক্ষে ২ অক্ষরের হতে হবে" : null;
+  const phoneDigits = phone.replace(/[\s-]/g, "");
+  const phoneError = touched && phoneDigits && !/^01[3-9]\d{8}$/.test(phoneDigits)
+    ? "সঠিক ১১ অঙ্কের মোবাইল নম্বর দিন" : null;
+
+  const openForm = () => {
+    setFormOpen(true);
+    requestAnimationFrame(() =>
+      formRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }));
+  };
 
   const actions = (m: PublicMembership) => (
-    <div className="flex flex-wrap gap-1">
+    <div className="flex flex-wrap gap-1.5">
       {privileged && m.claimStatus === "unclaimed" && m.claimCode && (
-        <button className="rounded border px-2 py-1 text-xs" onClick={() => void copy(`${origin}/join/${m.claimCode}`, "ক্লেইম লিংক কপি হয়েছে")}>
-          ক্লেইম লিংক কপি
+        <button type="button" className={actionCls}
+          onClick={() => void copy(`${origin}/join/${m.claimCode}`, "ক্লেইম লিংক কপি হয়েছে")}>
+          <Link2 aria-hidden className="size-3.5" /> ক্লেইম লিংক কপি
         </button>
       )}
       {privileged && tab === "active" && (
-        <button className="rounded border px-2 py-1 text-xs" onClick={() => setEditing(m)}>সম্পাদনা</button>
+        <button type="button" className={actionCls} onClick={() => setEditing(m)}>
+          <Pencil aria-hidden className="size-3.5" /> সম্পাদনা
+        </button>
       )}
       {myRole === "manager" && tab === "active" && m.role !== "manager" && m.claimStatus === "claimed" && (
-        <button className="rounded border px-2 py-1 text-xs" onClick={() => setConfirm({ kind: "transfer", member: m })}>
-          ম্যানেজার বানান
+        <button type="button" className={actionCls} onClick={() => setConfirm({ kind: "transfer", member: m })}>
+          <Crown aria-hidden className="size-3.5" /> ম্যানেজার বানান
         </button>
       )}
       {myRole === "manager" && tab === "active" && (
-        <button className="rounded border px-2 py-1 text-xs text-destructive" onClick={() => setConfirm({ kind: "remove", member: m })}>
-          মেস থেকে বিদায়
+        <button type="button" className={cn(actionCls, "text-destructive hover:bg-destructive/10")}
+          onClick={() => setConfirm({ kind: "remove", member: m })}>
+          <UserMinus aria-hidden className="size-3.5" /> মেস থেকে বিদায়
         </button>
       )}
       {myRole === "manager" && tab === "left" && (
-        <button className="rounded border px-2 py-1 text-xs" onClick={() => patchMember.mutate({ id: m.id, body: { action: "reactivate" } })}>
-          ফিরিয়ে আনুন
+        <button type="button" className={actionCls}
+          onClick={() => patchMember.mutate({ id: m.id, body: { action: "reactivate" } })}>
+          <Undo2 aria-hidden className="size-3.5" /> ফিরিয়ে আনুন
         </button>
       )}
     </div>
   );
 
   const badges = (m: PublicMembership) => (
-    <span className="flex flex-wrap gap-1">
-      <span className="rounded-full bg-accent px-2 py-0.5 text-xs">{ROLE_LABEL[m.role] ?? m.role}</span>
-      <span className="rounded-full border px-2 py-0.5 text-xs">
+    <span className="flex flex-wrap gap-1.5">
+      <span className="rounded-full bg-emerald-500/10 px-2.5 py-1 text-xs font-semibold text-emerald-700 dark:text-emerald-400">
+        {ROLE_LABEL[m.role] ?? m.role}
+      </span>
+      <span className={cn("rounded-full border px-2.5 py-1 text-xs font-medium",
+        m.claimStatus !== "claimed" && "border-amber-500/40 text-amber-700 dark:text-amber-400")}>
         {m.claimStatus === "claimed" ? "লিংকড" : "লিংক বাকি"}
       </span>
     </span>
   );
 
+  const kpis = [
+    { label: "সক্রিয় সদস্য", icon: Users, value: toBnDigits(activeCount),
+      sub: "বর্তমানে মেসে আছেন", tone: "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400" },
+    { label: "অ্যাকাউন্ট লিংকড", icon: UserCheck,
+      value: `${toBnDigits(claimedCount)} / ${toBnDigits(activeCount)} জন`,
+      sub: "নিজের অ্যাকাউন্টে যুক্ত", tone: "bg-sky-500/10 text-sky-600 dark:text-sky-400" },
+    { label: "বিদায়ী সদস্য", icon: UserMinus, value: `${toBnDigits(leftCount)} জন`,
+      sub: "আগের হিসাব অক্ষত আছে", tone: "bg-amber-500/10 text-amber-600 dark:text-amber-400" },
+  ];
+
   return (
     <div className="space-y-4">
-      <h1 className="text-2xl font-bold">সদস্য</h1>
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="min-w-0">
+          <h1 className="text-2xl font-bold">সদস্য</h1>
+          <p className="mt-1 text-sm text-muted-foreground">
+            মেসের সক্রিয় ও বিদায়ী সদস্য, ইনভাইট লিংক ও দায়িত্ব হস্তান্তর
+          </p>
+          {myRole && (
+            <span className="mt-2 inline-block rounded-full bg-emerald-500/10 px-2.5 py-1 text-xs font-semibold text-emerald-700 dark:text-emerald-400">
+              {ROLE_LABEL[myRole]}
+            </span>
+          )}
+        </div>
+        {privileged && (
+          <button type="button" onClick={openForm}
+            className="inline-flex min-h-11 items-center gap-1 rounded-full bg-emerald-600 px-4 text-sm font-semibold text-white shadow-xs lg:hidden">
+            <Plus aria-hidden className="size-4" /> নতুন সদস্য
+          </button>
+        )}
+      </div>
+
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-3">
+        {kpis.map((k, i) => (
+          <div key={k.label}
+            className={cn("min-w-0 rounded-2xl border bg-card p-4 shadow-xs", i === 2 && "col-span-2 lg:col-span-1")}>
+            <div className="flex items-center gap-2">
+              <span className={cn("flex size-9 shrink-0 items-center justify-center rounded-full", k.tone)}>
+                <k.icon aria-hidden className="size-4" />
+              </span>
+              <p className="truncate text-sm font-medium text-muted-foreground">{k.label}</p>
+            </div>
+            <p className="mt-2 text-2xl font-bold tabular-nums sm:text-3xl">{k.value}</p>
+            <p className="mt-1 text-xs text-muted-foreground">{k.sub}</p>
+          </div>
+        ))}
+      </div>
 
       {privileged && data?.messInviteCode && (
-        <div className="flex flex-wrap items-center gap-2 rounded-md border bg-card px-4 py-3 text-sm">
-          <span>মেস ইনভাইট লিংক:</span>
-          <span className="break-all font-mono">{origin}/join/{data.messInviteCode}</span>
-          <button className="rounded bg-primary px-3 py-1 text-primary-foreground"
-            onClick={() => void copy(`${origin}/join/${data.messInviteCode}`, "ইনভাইট লিংক কপি হয়েছে")}>
-            কপি করুন
-          </button>
+        <div className="min-w-0 rounded-2xl border bg-card p-4 shadow-xs">
+          <div className="flex items-center gap-2">
+            <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-emerald-500/10 text-emerald-600 dark:text-emerald-400">
+              <Link2 aria-hidden className="size-4" />
+            </span>
+            <h2 className="font-semibold">মেস ইনভাইট লিংক</h2>
+          </div>
+          <p className="mt-2 break-all rounded-xl bg-muted/60 px-3 py-2 font-mono text-xs sm:text-sm">{inviteUrl}</p>
+          <div className="mt-3 flex flex-wrap gap-2">
+            <button type="button"
+              className="inline-flex min-h-10 items-center gap-1.5 rounded-full bg-emerald-600 px-4 text-sm font-semibold text-white shadow-xs"
+              onClick={async () => {
+                await copy(inviteUrl, "ইনভাইট লিংক কপি হয়েছে");
+                setInviteCopied(true);
+                setTimeout(() => setInviteCopied(false), 2000);
+              }}>
+              {inviteCopied ? <Check aria-hidden className="size-4" /> : <Link2 aria-hidden className="size-4" />}
+              {inviteCopied ? "কপি হয়েছে" : "কপি করুন"}
+            </button>
+            <a href={`https://wa.me/?text=${encodeURIComponent(`আমাদের মেসে যোগ দিন: ${inviteUrl}`)}`}
+              target="_blank" rel="noreferrer"
+              className="inline-flex min-h-10 items-center gap-1.5 rounded-full border px-4 text-sm font-semibold hover:bg-accent">
+              <MessageCircle aria-hidden className="size-4" /> WhatsApp-এ পাঠান
+            </a>
+          </div>
         </div>
       )}
 
-      {privileged && (
-        <form
-          className="flex flex-wrap items-end gap-2 rounded-md border bg-card px-4 py-3"
-          onSubmit={(e) => { e.preventDefault(); addMember.mutate(); }}
-        >
-          <label className="text-sm">নাম
-            <input className="mt-1 block rounded border bg-background px-2 py-1" value={name}
-              onChange={(e) => setName(e.target.value)} required minLength={2} maxLength={50} />
-          </label>
-          <label className="text-sm">মোবাইল (ঐচ্ছিক)
-            <input className="mt-1 block rounded border bg-background px-2 py-1" value={phone}
-              onChange={(e) => setPhone(e.target.value)} placeholder="01XXXXXXXXX" />
-          </label>
-          {myRole === "manager" && (
-            <label className="text-sm">ভূমিকা
-              <select className="mt-1 block rounded border bg-background px-2 py-1" value={role}
-                onChange={(e) => setRole(e.target.value as "member" | "co_manager")}>
-                <option value="member">সদস্য</option>
-                <option value="co_manager">কো-ম্যানেজার</option>
-              </select>
-            </label>
-          )}
-          <button className="rounded bg-primary px-3 py-1.5 text-primary-foreground" disabled={addMember.isPending}>
-            সদস্য যোগ করুন
-          </button>
-          {planError && <p className="w-full text-sm text-destructive">{planError}</p>}
-        </form>
-      )}
-
-      <div className="flex flex-wrap items-center gap-2">
-        <button className={`rounded px-3 py-1 ${tab === "active" ? "bg-primary text-primary-foreground" : "border"}`}
-          onClick={() => setTab("active")}>সক্রিয়</button>
-        <button className={`rounded px-3 py-1 ${tab === "left" ? "bg-primary text-primary-foreground" : "border"}`}
-          onClick={() => setTab("left")}>বিদায়ী</button>
-        <input className="rounded border bg-background px-2 py-1" placeholder="খুঁজুন…"
-          value={search} onChange={(e) => setSearch(e.target.value)} />
-      </div>
-
-      {isLoading ? <PageSkeleton cards={2} /> : members.length === 0 ? (
-        <p className="text-muted-foreground">কোনো সদস্য নেই।</p>
-      ) : (
-        <>
-          <table className="hidden w-full text-sm md:table">
-            <thead><tr className="border-b text-left">
-              <th className="py-2">সদস্য</th><th>মোবাইল</th><th>ভূমিকা ও অবস্থা</th><th>কাজ</th>
-            </tr></thead>
-            <tbody>
-              {members.map((m) => (
-                <tr key={m.id} className="border-b">
-                  <td className="py-2">
-                    <span className="mr-2 inline-flex h-8 w-8 items-center justify-center rounded-full bg-accent font-bold">
-                      {m.displayName.slice(0, 1)}
-                    </span>{m.displayName}
-                  </td>
-                  <td>{m.phone ?? "—"}</td>
-                  <td>{badges(m)}</td>
-                  <td>{actions(m)}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-          <div className="space-y-2 md:hidden">
-            {members.map((m) => (
-              <div key={m.id} className="rounded-md border bg-card px-3 py-2">
-                <div className="flex items-center gap-2">
-                  <span className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-accent font-bold">
-                    {m.displayName.slice(0, 1)}
-                  </span>
-                  <div>
-                    <p className="font-medium">{m.displayName}</p>
-                    <p className="text-xs text-muted-foreground">{m.phone ?? ""}</p>
-                  </div>
-                </div>
-                <div className="mt-2">{badges(m)}</div>
-                <div className="mt-2">{actions(m)}</div>
+      <div className="grid gap-6 lg:grid-cols-[380px_1fr] lg:items-start">
+        {privileged ? (
+          <div ref={formRef} className="min-w-0 scroll-mt-20 lg:sticky lg:top-20">
+            <button type="button" onClick={() => setFormOpen((v) => !v)} aria-expanded={formOpen}
+              className="flex min-h-11 w-full items-center justify-between rounded-2xl border bg-card px-4 font-semibold shadow-xs lg:hidden">
+              নতুন সদস্য যোগ করুন
+              <ChevronDown aria-hidden className={cn("size-5 transition-transform", formOpen && "rotate-180")} />
+            </button>
+            <form
+              className={cn("mt-3 min-w-0 overflow-hidden rounded-2xl border bg-card p-4 shadow-xs lg:mt-0 lg:block",
+                formOpen || activeCount === 0 ? "block" : "hidden")}
+              onSubmit={(e) => {
+                e.preventDefault(); setTouched(true);
+                if (name.trim().length < 2 || phoneError) return;
+                addMember.mutate();
+              }}
+            >
+              <h2 className="hidden font-semibold lg:block">নতুন সদস্য যোগ করুন</h2>
+              <div className="mt-3 min-w-0">
+                <label htmlFor="member-name" className="text-sm font-medium">নাম</label>
+                <input id="member-name" className={inputCls} value={name} maxLength={50}
+                  aria-invalid={!!nameError} aria-describedby={nameError ? "member-name-error" : undefined}
+                  onChange={(e) => setName(e.target.value)} onBlur={() => setTouched(true)} />
+                {nameError && <p id="member-name-error" className="mt-1 text-xs font-medium text-destructive">{nameError}</p>}
               </div>
+              <div className="mt-3 min-w-0">
+                <label htmlFor="member-phone" className="text-sm font-medium">মোবাইল (ঐচ্ছিক)</label>
+                <input id="member-phone" className={inputCls} value={phone} inputMode="tel"
+                  placeholder="01XXXXXXXXX"
+                  aria-invalid={!!phoneError} aria-describedby={phoneError ? "member-phone-error" : undefined}
+                  onChange={(e) => setPhone(e.target.value)} onBlur={() => setTouched(true)} />
+                {phoneError && <p id="member-phone-error" className="mt-1 text-xs font-medium text-destructive">{phoneError}</p>}
+              </div>
+              {myRole === "manager" && (
+                <div className="mt-3 min-w-0">
+                  <span className="text-sm font-medium">ভূমিকা</span>
+                  <RoleSegmented value={role} onChange={setRole} idPrefix="add" />
+                </div>
+              )}
+              {planError && (
+                <div className="mt-3 rounded-2xl border border-amber-500/40 bg-amber-500/10 p-3.5 text-sm">
+                  <p>{planError}</p>
+                  <Link href="/dashboard/billing"
+                    className="mt-2 inline-flex min-h-10 items-center rounded-full bg-emerald-600 px-4 font-semibold text-white shadow-xs">
+                    প্রো প্ল্যান দেখুন
+                  </Link>
+                </div>
+              )}
+              <button type="submit" disabled={addMember.isPending}
+                className="mt-4 min-h-11 w-full rounded-full bg-emerald-600 font-semibold text-white shadow-xs disabled:opacity-50">
+                {addMember.isPending ? "যোগ হচ্ছে…" : "সদস্য যোগ করুন"}
+              </button>
+            </form>
+          </div>
+        ) : <div className="hidden lg:block" />}
+
+        <section aria-label="সদস্যদের তালিকা" className="min-w-0 space-y-3">
+          <div className="grid grid-cols-2 gap-1 rounded-xl bg-muted/70 p-1" role="tablist" aria-label="সদস্যের অবস্থা">
+            {([["active", `সক্রিয় (${toBnDigits(activeCount)})`], ["left", `বিদায়ী (${toBnDigits(leftCount)})`]] as const).map(([v, label]) => (
+              <button key={v} type="button" role="tab" aria-selected={tab === v} onClick={() => setTab(v)}
+                className={cn("min-h-10 rounded-lg text-sm font-semibold",
+                  tab === v ? "bg-emerald-600 text-white shadow-xs" : "text-foreground hover:bg-card/80")}>
+                {label}
+              </button>
             ))}
           </div>
-        </>
-      )}
+          <div className="relative min-w-0">
+            <Search aria-hidden className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+            <input value={search} onChange={(e) => setSearch(e.target.value)}
+              placeholder="নাম বা মোবাইল খুঁজুন…" aria-label="সদস্য খুঁজুন"
+              className="min-h-11 w-full min-w-0 rounded-full border bg-card pl-10 pr-11 text-sm shadow-xs" />
+            {search && (
+              <button type="button" aria-label="খোঁজা মুছুন" onClick={() => setSearch("")}
+                className="absolute right-1 top-1/2 flex min-h-10 min-w-10 -translate-y-1/2 items-center justify-center rounded-full hover:bg-accent">
+                <X aria-hidden className="size-4" />
+              </button>
+            )}
+          </div>
+
+          {members.length === 0 ? (
+            <div className="rounded-2xl border border-dashed bg-card/50 p-8 text-center">
+              <span className="mx-auto flex size-12 items-center justify-center rounded-full bg-emerald-500/10 text-emerald-600 dark:text-emerald-400">
+                <Users aria-hidden className="size-6" />
+              </span>
+              <p className="mt-3 font-semibold">
+                {search ? "খোঁজার সাথে মিলে এমন সদস্য নেই" : tab === "active" ? "কোনো সক্রিয় সদস্য নেই" : "কোনো বিদায়ী সদস্য নেই"}
+              </p>
+              <p className="mt-1 text-sm text-muted-foreground">
+                {search ? "অন্য নাম বা নম্বর দিয়ে খুঁজে দেখুন।" : "নতুন সদস্য যোগ করলে এখানে দেখা যাবে।"}
+              </p>
+              {search && (
+                <button type="button" onClick={() => setSearch("")}
+                  className="mt-4 min-h-10 rounded-full border px-4 text-sm font-semibold hover:bg-accent">
+                  ফিল্টার রিসেট করুন
+                </button>
+              )}
+            </div>
+          ) : (
+            <>
+              <div className="hidden min-w-0 overflow-x-auto rounded-2xl border bg-card shadow-xs lg:block">
+                <table className="w-full min-w-[640px] text-sm">
+                  <thead>
+                    <tr className="border-b text-left text-muted-foreground">
+                      <th className="px-4 py-3 font-medium">সদস্য</th>
+                      <th className="px-4 py-3 font-medium">মোবাইল</th>
+                      <th className="px-4 py-3 font-medium">ভূমিকা ও অবস্থা</th>
+                      <th className="px-4 py-3 font-medium">কাজ</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y">
+                    {members.map((m) => (
+                      <tr key={m.id}>
+                        <td className="px-4 py-3">
+                          <span className="flex items-center gap-2.5">
+                            <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-emerald-500/10 font-bold text-emerald-700 dark:text-emerald-400">
+                              {m.displayName.slice(0, 1)}
+                            </span>
+                            <span className="font-medium">{m.displayName}</span>
+                          </span>
+                        </td>
+                        <td className="px-4 py-3 tabular-nums">{m.phone ?? "—"}</td>
+                        <td className="px-4 py-3">{badges(m)}</td>
+                        <td className="px-4 py-3">{actions(m)}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+              <div className="space-y-3 lg:hidden">
+                {members.map((m) => (
+                  <article key={m.id} className="min-w-0 rounded-2xl border bg-card p-4 shadow-xs">
+                    <div className="flex items-center gap-3">
+                      <span className="flex size-11 shrink-0 items-center justify-center rounded-full bg-emerald-500/10 font-bold text-emerald-700 dark:text-emerald-400">
+                        {m.displayName.slice(0, 1)}
+                      </span>
+                      <div className="min-w-0 flex-1">
+                        <p className="truncate font-semibold">{m.displayName}</p>
+                        {m.phone && <p className="text-xs tabular-nums text-muted-foreground">{m.phone}</p>}
+                      </div>
+                    </div>
+                    <div className="mt-3">{badges(m)}</div>
+                    <div className="mt-3">{actions(m)}</div>
+                  </article>
+                ))}
+              </div>
+            </>
+          )}
+        </section>
+      </div>
 
       {editing && (
         <EditDialog member={editing} isManager={myRole === "manager"}
+          busy={patchMember.isPending}
           onClose={() => setEditing(null)}
           onSave={(body) => patchMember.mutate({ id: editing.id, body })} />
       )}
 
       {confirm && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-          <div className="w-full max-w-sm rounded-md bg-background p-4">
-            <h2 className="font-bold">
-              {confirm.kind === "transfer" ? "ম্যানেজার বদলি" : "মেস থেকে বিদায়"}
-            </h2>
-            <p className="mt-2 text-sm">
-              {confirm.kind === "transfer"
-                ? `${confirm.member.displayName}-কে ম্যানেজার বানাবেন? আপনি সদস্য হয়ে যাবেন।`
-                : `${confirm.member.displayName}-কে বিদায় দেবেন? আগের মাসগুলোর হিসাব পুরোপুরি অক্ষত থাকবে, শুধু তিনি আর সক্রিয় সদস্য থাকবেন না।`}
-            </p>
-            <div className="mt-4 flex justify-end gap-2">
-              <button className="rounded border px-3 py-1" onClick={() => setConfirm(null)}>বাতিল</button>
-              <button className="rounded bg-primary px-3 py-1 text-primary-foreground"
-                onClick={() =>
-                  confirm.kind === "transfer"
-                    ? patchMember.mutate({ id: confirm.member.id, body: { action: "transfer_manager" } })
-                    : removeMember.mutate(confirm.member.id)}>
-                নিশ্চিত করুন
-              </button>
-            </div>
-          </div>
-        </div>
+        <ConfirmDialog
+          title={confirm.kind === "transfer" ? "ম্যানেজার বদলি" : "মেস থেকে বিদায়"}
+          body={confirm.kind === "transfer"
+            ? `${confirm.member.displayName}-কে ম্যানেজার বানাবেন? আপনি সদস্য হয়ে যাবেন।`
+            : `${confirm.member.displayName}-কে বিদায় দেবেন? আগের মাসগুলোর হিসাব পুরোপুরি অক্ষত থাকবে, শুধু তিনি আর সক্রিয় সদস্য থাকবেন না।`}
+          confirmLabel={confirm.kind === "transfer" ? "ম্যানেজার বানান" : "বিদায় দিন"}
+          busy={patchMember.isPending || removeMember.isPending}
+          onCancel={() => setConfirm(null)}
+          onConfirm={() =>
+            confirm.kind === "transfer"
+              ? patchMember.mutate({ id: confirm.member.id, body: { action: "transfer_manager" } })
+              : removeMember.mutate(confirm.member.id)}
+        />
       )}
 
-      {toast && (
-        <div className="fixed bottom-20 left-1/2 z-50 -translate-x-1/2 rounded bg-foreground px-4 py-2 text-sm text-background md:bottom-6">
-          {toast}
-        </div>
-      )}
+      <ToastBanner toast={toast} />
     </div>
   );
 }
 
-function EditDialog({ member, isManager, onClose, onSave }: {
+function EditDialog({ member, isManager, busy, onClose, onSave }: {
   member: PublicMembership;
   isManager: boolean;
+  busy: boolean;
   onClose: () => void;
   onSave: (body: Record<string, unknown>) => void;
 }) {
   const [displayName, setDisplayName] = useState(member.displayName);
   const [phone, setPhone] = useState(member.phone ?? "");
-  const [role, setRole] = useState(member.role === "co_manager" ? "co_manager" : "member");
+  const [role, setRole] = useState<"member" | "co_manager">(
+    member.role === "co_manager" ? "co_manager" : "member");
+  const [touched, setTouched] = useState(false);
+  const nameError = touched && displayName.trim().length < 2
+    ? "নাম কমপক্ষে ২ অক্ষরের হতে হবে" : null;
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape" && !busy) onClose(); };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [busy, onClose]);
+
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-      <form className="w-full max-w-sm space-y-3 rounded-md bg-background p-4"
+    <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 backdrop-blur-sm sm:items-center"
+      onClick={() => !busy && onClose()}>
+      <form role="dialog" aria-modal="true" aria-label="সদস্য সম্পাদনা"
+        className="w-full min-w-0 max-w-sm overflow-hidden rounded-t-3xl bg-card p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] shadow-xl sm:rounded-3xl sm:pb-5"
+        onClick={(e) => e.stopPropagation()}
         onSubmit={(e) => {
-          e.preventDefault();
-          onSave({ displayName, phone, ...(isManager && member.role !== "manager" ? { role } : {}) });
+          e.preventDefault(); setTouched(true);
+          if (displayName.trim().length < 2) return;
+          onSave({ displayName: displayName.trim(), phone: phone.trim(),
+            ...(isManager && member.role !== "manager" ? { role } : {}) });
         }}>
-        <h2 className="font-bold">সদস্য সম্পাদনা</h2>
-        <label className="block text-sm">নাম
-          <input className="mt-1 block w-full rounded border bg-background px-2 py-1" value={displayName}
-            onChange={(e) => setDisplayName(e.target.value)} required minLength={2} maxLength={50} />
-        </label>
-        <label className="block text-sm">মোবাইল
-          <input className="mt-1 block w-full rounded border bg-background px-2 py-1" value={phone}
-            onChange={(e) => setPhone(e.target.value)} placeholder="01XXXXXXXXX" />
-        </label>
+        <div className="flex items-center justify-between">
+          <h2 className="text-lg font-bold">সদস্য সম্পাদনা</h2>
+          <button type="button" aria-label="বন্ধ করুন" onClick={onClose} disabled={busy}
+            className="flex min-h-10 min-w-10 items-center justify-center rounded-full hover:bg-accent disabled:opacity-50">
+            <X aria-hidden className="size-5" />
+          </button>
+        </div>
+        <div className="mt-3 min-w-0">
+          <label htmlFor="edit-member-name" className="text-sm font-medium">নাম</label>
+          <input id="edit-member-name" className={inputCls} value={displayName} maxLength={50}
+            aria-invalid={!!nameError} aria-describedby={nameError ? "edit-member-name-error" : undefined}
+            onChange={(e) => setDisplayName(e.target.value)} onBlur={() => setTouched(true)} />
+          {nameError && <p id="edit-member-name-error" className="mt-1 text-xs font-medium text-destructive">{nameError}</p>}
+        </div>
+        <div className="mt-3 min-w-0">
+          <label htmlFor="edit-member-phone" className="text-sm font-medium">মোবাইল</label>
+          <input id="edit-member-phone" className={inputCls} value={phone} inputMode="tel"
+            placeholder="01XXXXXXXXX" onChange={(e) => setPhone(e.target.value)} />
+        </div>
         {isManager && member.role !== "manager" && (
-          <label className="block text-sm">ভূমিকা
-            <select className="mt-1 block w-full rounded border bg-background px-2 py-1" value={role}
-              onChange={(e) => setRole(e.target.value)}>
-              <option value="member">সদস্য</option>
-              <option value="co_manager">কো-ম্যানেজার</option>
-            </select>
-          </label>
+          <div className="mt-3 min-w-0">
+            <span className="text-sm font-medium">ভূমিকা</span>
+            <RoleSegmented value={role} onChange={setRole} idPrefix="edit" />
+          </div>
         )}
-        <div className="flex justify-end gap-2">
-          <button type="button" className="rounded border px-3 py-1" onClick={onClose}>বাতিল</button>
-          <button className="rounded bg-primary px-3 py-1 text-primary-foreground">সংরক্ষণ</button>
+        <div className="mt-5 grid grid-cols-2 gap-2">
+          <button type="button" onClick={onClose} disabled={busy}
+            className="min-h-11 rounded-full border font-semibold hover:bg-accent disabled:opacity-50">
+            ফিরে যান
+          </button>
+          <button type="submit" disabled={busy}
+            className="min-h-11 rounded-full bg-emerald-600 font-semibold text-white shadow-xs disabled:opacity-50">
+            {busy ? "সংরক্ষণ হচ্ছে…" : "সংরক্ষণ করুন"}
+          </button>
         </div>
       </form>
     </div>

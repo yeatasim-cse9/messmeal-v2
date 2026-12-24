@@ -30,7 +30,8 @@
 | 18 | DashboardShell + deposits 10/10 UI overhaul | `4dfe78d` | 149 + Playwright 42 |
 | 18.1 | Overflow hotfix (min-w-0 / overflow-x-clip) — shipped inside Task 19 | (Task 19 commit) | 149 |
 | 19 | Shared Feedback primitives + meals/expenses/bills 10/10 UI | `0d519d7` | 149 + Playwright 42 |
-| Hotfix 19.1 | Repo docs (AGENTS.md + docs/) + hamburger drawer navigation + solid segmented chips | (this commit) | 149 + Playwright 42 |
+| Hotfix 19.1 | Repo docs (AGENTS.md + docs/) + hamburger drawer navigation + solid segmented chips | `38765d7` | 149 + Playwright 42 |
+| 20 | Mobile header avatar fix (compact month pill <sm) + members/summary 10/10 UI | (this commit) | 149 + Playwright 42 |
 
 ## Page status (19 routes)
 
@@ -49,8 +50,8 @@
 | `/dashboard/expenses` | ✅ Done (Task 19) |
 | `/dashboard/bills` | ✅ Done (Task 19) |
 | `/dashboard/deposits` | ✅ Done (Task 18 + 18.1 + shared Feedback in 19) |
-| `/dashboard/members` | ⏳ Pending (Task 20) |
-| `/dashboard/summary` | ⏳ Pending (Task 20) |
+| `/dashboard/members` | ✅ Done (Task 20) |
+| `/dashboard/summary` | ✅ Done (Task 20) |
 | `/dashboard/audit` | ⏳ Pending (Task 21) |
 | `/dashboard/billing` | ⏳ Pending (Task 21) |
 | `/dashboard/settings` | ⏳ Pending (Task 21) |
@@ -83,6 +84,10 @@
   3-KPI row, sticky 2-column desktop layout (`lg:grid-cols-[400px_1fr]`),
   layout-matched skeletons instead of "লোড হচ্ছে…" text, accessible inline
   Bengali validation (`htmlFor`/`aria-invalid`/`aria-describedby`).
+- **Mobile header (360px):** hamburger + truncating mess pill
+  (`min-w-0 flex-1 max-w-[140px]`) + compact month pill (arrows hidden
+  `< sm`, label opens month popover) + avatar `shrink-0` — avatar must
+  never clip; Playwright asserts header buttons within `innerWidth`.
 - **Mobile navigation:** hamburger slide-over drawer matching the desktop
   sidebar (brand + NAV + আরও/DESKTOP_MORE + mess card, Escape/backdrop/link
   close). NO mobile bottom nav bar, NO center FAB, NO quick/more sheets.

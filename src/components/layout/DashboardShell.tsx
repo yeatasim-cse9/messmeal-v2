@@ -41,12 +41,14 @@ const DESKTOP_MORE = [
 ];
 
 function Sheet({
-  title, onClose, children, variant = "bottom",
+  title, onClose, children, variant = "bottom", anchor = "right",
 }: {
   title: string; onClose: () => void; children: ReactNode;
   /** "bottom" = mobile-only bottom sheet; "responsive" = bottom sheet on
    * mobile, header-anchored popover dialog on md+ (no dead clicks). */
   variant?: "bottom" | "responsive";
+  /** Desktop popover anchor: mess switcher left (by sidebar), account right. */
+  anchor?: "left" | "right";
 }) {
   const responsive = variant === "responsive";
   return (
@@ -60,7 +62,9 @@ function Sheet({
         className={cn(
           "absolute inset-x-0 bottom-0 rounded-t-3xl bg-card px-4 pt-2 pb-[calc(1rem+env(safe-area-inset-bottom))] shadow-xl",
           responsive &&
-            "md:inset-x-auto md:right-4 md:top-16 md:bottom-auto md:w-80 md:rounded-2xl md:border md:pb-4 md:pt-3",
+            "md:inset-x-auto md:top-16 md:bottom-auto md:w-80 md:rounded-2xl md:border md:pb-4 md:pt-3",
+          responsive && anchor === "right" && "md:right-4",
+          responsive && anchor === "left" && "md:left-60 lg:left-68 md:right-auto",
         )}
       >
         <div aria-hidden className={cn("mx-auto mb-3 h-1.5 w-10 rounded-full bg-muted-foreground/30", responsive && "md:hidden")} />
@@ -157,35 +161,36 @@ export default function DashboardShell({ children }: { children: ReactNode }) {
       <div className="md:pl-56 lg:pl-64 print:pl-0">
         {/* Single-row 56px mobile topbar / desktop bar */}
         <header className="sticky top-0 z-20 border-b bg-background/90 backdrop-blur print:hidden">
-          <div className="mx-auto flex h-14 w-full max-w-6xl items-center gap-2 px-3 md:px-4">
+          <div className="mx-auto flex h-14 w-full max-w-6xl items-center gap-1.5 px-3 sm:gap-2 md:px-4">
           <button type="button" onClick={() => setDrawerOpen(true)} aria-label="মেনু খুলুন" aria-haspopup="dialog" aria-expanded={drawerOpen}
-            className="flex min-h-10 min-w-10 shrink-0 items-center justify-center rounded-full border bg-card shadow-xs hover:bg-accent md:hidden">
+            className="flex size-10 shrink-0 items-center justify-center rounded-full border bg-card shadow-xs hover:bg-accent md:hidden">
             <Menu className="size-5" />
           </button>
           <button type="button" onClick={() => setSheet("mess")} aria-label="মেস বেছে নিন" aria-haspopup="dialog" aria-expanded={sheet === "mess"}
-            className="flex min-h-10 max-w-[155px] items-center gap-1.5 rounded-full border bg-card px-3 text-sm font-semibold shadow-xs md:max-w-56">
+            className="flex min-h-10 min-w-0 max-w-[140px] flex-1 items-center gap-1.5 rounded-full border bg-card px-3 text-sm font-semibold shadow-xs sm:max-w-56 sm:flex-none">
             <span aria-hidden className={cn("size-2 shrink-0 rounded-full", roleDot)} />
             <span className="truncate">{activeMess?.name ?? "কোনো মেস নেই"}</span>
             <ChevronDown className="size-4 shrink-0 text-muted-foreground" />
           </button>
 
-          <div className="ml-auto flex items-center gap-1.5">
+          <div className="ml-auto flex shrink-0 items-center gap-1.5">
             <div className="relative">
               <div className="flex min-h-10 items-center rounded-full border bg-card shadow-xs" aria-label="মাস বেছে নিন">
                 <button type="button" aria-label="আগের মাস"
                   onClick={() => setSelectedMonth(getPrevMonthKey(selectedMonth))}
-                  className="flex min-h-10 min-w-10 items-center justify-center rounded-l-full hover:bg-accent">
+                  className="hidden min-h-10 min-w-10 items-center justify-center rounded-l-full hover:bg-accent sm:flex">
                   <ChevronLeft className="size-4" />
                 </button>
                 <button type="button" aria-haspopup="dialog" aria-expanded={monthOpen}
                   aria-label={`${formatMonthLabelBn(selectedMonth)} — মাস বেছে নিন`}
                   onClick={() => { setPickerYear(Number(selectedMonth.slice(0, 4))); setMonthOpen((v) => !v); }}
-                  className="min-h-10 min-w-16 px-1 text-center text-sm font-semibold tabular-nums hover:bg-accent">
+                  className="flex min-h-10 items-center gap-0.5 px-2.5 text-center text-sm font-semibold tabular-nums hover:bg-accent sm:min-w-16 sm:justify-center sm:px-1.5">
                   {monthShortBn(selectedMonth)}
+                  <ChevronDown aria-hidden className="size-3.5 text-muted-foreground sm:hidden" />
                 </button>
                 <button type="button" aria-label="পরের মাস"
                   onClick={() => setSelectedMonth(getNextMonthKey(selectedMonth))}
-                  className="flex min-h-10 min-w-10 items-center justify-center rounded-r-full hover:bg-accent">
+                  className="hidden min-h-10 min-w-10 items-center justify-center rounded-r-full hover:bg-accent sm:flex">
                   <ChevronRight className="size-4" />
                 </button>
               </div>
@@ -269,7 +274,7 @@ export default function DashboardShell({ children }: { children: ReactNode }) {
       )}
 
       {sheet === "mess" && (
-        <Sheet title="মেস বেছে নিন" variant="responsive" onClose={() => setSheet(null)}>
+        <Sheet title="মেস বেছে নিন" variant="responsive" anchor="left" onClose={() => setSheet(null)}>
           <div className="flex flex-col pb-1">
             {messes.map((m) => (
               <button key={m.id} type="button"

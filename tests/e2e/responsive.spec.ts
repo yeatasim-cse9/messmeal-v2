@@ -63,6 +63,24 @@ for (const vp of VIEWPORTS) {
       });
       expect(smallTargets, `touch targets <40px on ${path}`).toEqual([]);
 
+      // Header controls (hamburger/mess/month/avatar) must never clip
+      // past the viewport edge — regression guard for 360/375px.
+      const clippedHeader = await page.evaluate(() => {
+        const bad: string[] = [];
+        document.querySelectorAll("header a, header button").forEach((el) => {
+          const r = el.getBoundingClientRect();
+          const style = getComputedStyle(el);
+          if (r.width === 0 || style.display === "none" || style.visibility === "hidden") return;
+          if (r.right > window.innerWidth + 0.5 || r.left < -0.5) {
+            bad.push(
+              `${el.tagName} "${(el.textContent ?? "").trim().slice(0, 30)}" left=${Math.round(r.left)} right=${Math.round(r.right)} inner=${window.innerWidth}`,
+            );
+          }
+        });
+        return bad;
+      });
+      expect(clippedHeader, `header clipped on ${path} @${vp.width}px`).toEqual([]);
+
       expect(pageErrors, `uncaught page errors on ${path}`).toEqual([]);
       expect(consoleErrors, `console errors on ${path}`).toEqual([]);
     });

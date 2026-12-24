@@ -1,12 +1,14 @@
 "use client";
 
-import { PageSkeleton } from "@/components/ui/Skeleton";
+import { SummarySkeleton } from "@/components/ui/Skeleton";
+import { ToastBanner, useToast } from "@/components/ui/Feedback";
+import { AlertTriangle, CheckCircle2, Copy, Lock, Printer, Store, UtensilsCrossed, Wallet } from "lucide-react";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useMess } from "@/components/providers/MessProvider";
-import { formatMonthLabelBn, getNextMonthKey } from "@/lib/date";
+import { formatMonthLabelBn, getNextMonthKey, toBnDigits } from "@/lib/date";
 import { formatBDT } from "@/lib/money";
 import { buildSettlementShareText } from "@/lib/summary-format";
 import { cn } from "@/lib/utils";
@@ -35,18 +37,13 @@ export default function SummaryPage() {
   const { activeMess, activeMessId, selectedMonth, setSelectedMonth } = useMess();
   const queryClient = useQueryClient();
   const [mode, setMode] = useState<Mode>("fund");
-  const [toast, setToast] = useState<string | null>(null);
+  const { toast, showToast } = useToast();
   const [closeOpen, setCloseOpen] = useState(false);
   const [reopenOpen, setReopenOpen] = useState(false);
   const [carryForward, setCarryForward] = useState(true);
   const [ackBaki, setAckBaki] = useState(false);
   const [reopenReason, setReopenReason] = useState("");
   const [nextMonthJump, setNextMonthJump] = useState<string | null>(null);
-
-  const showToast = (msg: string) => {
-    setToast(msg);
-    setTimeout(() => setToast(null), 2800);
-  };
 
   const invalidateAll = () =>
     queryClient.invalidateQueries({ queryKey: ["summary"] });
@@ -79,7 +76,7 @@ export default function SummaryPage() {
           : "মাস ক্লোজ ও লক হয়েছে",
       );
     },
-    onError: (e: Error) => showToast(e.message),
+    onError: (e: Error) => showToast(e.message, "error"),
   });
 
   const reopenMutation = useMutation({
@@ -103,9 +100,9 @@ export default function SummaryPage() {
       setReopenOpen(false);
       setReopenReason("");
       await invalidateAll();
-      showToast("মাস আনলক হয়েছে — কারণ Audit Log-এ রেকর্ড হয়েছে");
+      showToast("মাস আনলক হয়েছে — কারণ অডিট লগ-এ রেকর্ড হয়েছে");
     },
-    onError: (e: Error) => showToast(e.message),
+    onError: (e: Error) => showToast(e.message, "error"),
   });
 
   const { data, isLoading, isError, error } = useQuery({
@@ -114,11 +111,20 @@ export default function SummaryPage() {
     queryFn: () => fetchSummary(activeMessId!, selectedMonth),
   });
 
+  useEffect(() => {
+    if (!closeOpen && !reopenOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") { setCloseOpen(false); setReopenOpen(false); }
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [closeOpen, reopenOpen]);
+
   if (!activeMessId) return <p>আগে একটি মেস বেছে নিন।</p>;
-  if (isLoading || !data) return <PageSkeleton />;
+  if (isLoading || !data) return <SummarySkeleton />;
   if (isError)
     return (
-      <p className="rounded-md border border-destructive/40 bg-destructive/10 px-4 py-3 text-sm">
+      <p className="rounded-2xl border border-destructive/40 bg-destructive/10 px-4 py-3 text-sm">
         {(error as Error).message}
       </p>
     );
@@ -159,7 +165,7 @@ export default function SummaryPage() {
       await navigator.clipboard.writeText(text);
       showToast("শেয়ার টেক্সট কপি হয়েছে — গ্রুপে পেস্ট করুন");
     } catch {
-      showToast("কপি করা যায়নি, আবার চেষ্টা করুন");
+      showToast("কপি করা যায়নি, আবার চেষ্টা করুন", "error");
     }
   };
 
@@ -186,15 +192,14 @@ export default function SummaryPage() {
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-start justify-between gap-2">
-        <div>
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="min-w-0">
           <h1 className="text-2xl font-bold">মাসিক সারাংশ</h1>
-          <p className="mt-1 text-sm text-muted-foreground">
-            {activeMess?.name} · {monthLabel} · Meal Rate{" "}
-            {formatBDT(Math.round(ledger.mealRatePaisa), { decimals: 2 })}/মিল
+          <p className="mt-1 flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
+            <span>{activeMess?.name} · {monthLabel}</span>
             {month.status === "locked" && (
-              <span className="ml-2 rounded-full bg-amber-500/15 px-2 py-0.5 text-xs font-semibold text-amber-700 dark:text-amber-400">
-                লক করা মাস
+              <span className="inline-flex items-center gap-1 rounded-full bg-amber-500/15 px-2.5 py-1 text-xs font-semibold text-amber-700 dark:text-amber-400">
+                <Lock aria-hidden className="size-3" /> লক করা মাস
               </span>
             )}
           </p>
@@ -202,33 +207,63 @@ export default function SummaryPage() {
         <button
           type="button"
           onClick={() => window.print()}
-          className="rounded-md border px-4 py-2 text-sm font-semibold hover:bg-accent print:hidden"
+          className="inline-flex min-h-11 items-center gap-1.5 rounded-full border bg-card px-4 text-sm font-semibold shadow-xs hover:bg-accent print:hidden"
         >
-          Print / PDF
+          <Printer aria-hidden className="size-4" /> প্রিন্ট / PDF
         </button>
       </div>
 
-      {toast && (
-        <p className="flex flex-wrap items-center gap-3 rounded-md border bg-accent px-4 py-2.5 text-sm font-medium text-accent-foreground print:hidden">
-          {toast}
-          {nextMonthJump && (
-            <button
-              type="button"
-              onClick={() => {
-                setSelectedMonth(nextMonthJump);
-                setNextMonthJump(null);
-              }}
-              className="rounded-md bg-primary px-3 py-1 text-xs font-semibold text-primary-foreground"
-            >
-              {formatMonthLabelBn(nextMonthJump)} মাসে যান
-            </button>
-          )}
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        {[
+          { label: "মিল রেট", icon: UtensilsCrossed,
+            value: formatBDT(Math.round(ledger.mealRatePaisa), { decimals: 2 }),
+            sub: "প্রতি মিলের খরচ", tone: "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400" },
+          { label: "মোট মিল", icon: UtensilsCrossed,
+            value: toBnDigits(ledger.totalMeals),
+            sub: "সবার মিলের যোগফল", tone: "bg-sky-500/10 text-sky-600 dark:text-sky-400" },
+          { label: "হাতে নগদ", icon: Wallet,
+            value: formatBDT(ledger.cashInHandPaisa),
+            sub: "মেস ফান্ডে আছে", tone: "bg-violet-500/10 text-violet-600 dark:text-violet-400" },
+          { label: "দোকানে বাকি", icon: Store,
+            value: formatBDT(ledger.bakiDuePaisa),
+            sub: ledger.bakiDuePaisa > 0 ? "শোধ করা বাকি আছে" : "কোনো বাকি নেই",
+            tone: ledger.bakiDuePaisa > 0
+              ? "bg-amber-500/10 text-amber-600 dark:text-amber-400"
+              : "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400" },
+        ].map((k) => (
+          <div key={k.label} className="min-w-0 rounded-2xl border bg-card p-4 shadow-xs print:shadow-none">
+            <div className="flex items-center gap-2">
+              <span className={`flex size-9 shrink-0 items-center justify-center rounded-full ${k.tone}`}>
+                <k.icon aria-hidden className="size-4" />
+              </span>
+              <p className="truncate text-sm font-medium text-muted-foreground">{k.label}</p>
+            </div>
+            <p className="mt-2 truncate text-2xl font-bold tabular-nums sm:text-3xl">{k.value}</p>
+            <p className="mt-1 text-xs text-muted-foreground">{k.sub}</p>
+          </div>
+        ))}
+      </div>
+
+      {nextMonthJump && (
+        <p className="flex flex-wrap items-center gap-3 rounded-2xl border border-emerald-500/30 bg-emerald-500/10 px-4 py-3 text-sm font-medium print:hidden">
+          <CheckCircle2 aria-hidden className="size-4 shrink-0 text-emerald-600 dark:text-emerald-400" />
+          ব্যালেন্স {formatMonthLabelBn(nextMonthJump)} মাসে নেওয়া হয়েছে।
+          <button
+            type="button"
+            onClick={() => {
+              setSelectedMonth(nextMonthJump);
+              setNextMonthJump(null);
+            }}
+            className="min-h-10 rounded-full bg-emerald-600 px-4 text-xs font-semibold text-white shadow-xs"
+          >
+            পরবর্তী মাসে যান
+          </button>
         </p>
       )}
 
       {/* Full accounting table (desktop) */}
-      <section className={`${card} hidden overflow-x-auto md:block`}>
-        <table className="w-full text-sm">
+      <section className={`${card} hidden min-w-0 overflow-x-auto md:block`}>
+        <table className="w-full min-w-[680px] text-sm">
           <thead>
             <tr className="border-b text-left text-muted-foreground">
               <th className="py-2 pr-2 font-medium">সদস্য</th>
@@ -250,7 +285,7 @@ export default function SummaryPage() {
                 <td className="py-2.5 pr-2 text-right">
                   {formatBDT(m.openingBalancePaisa)}
                 </td>
-                <td className="py-2.5 pr-2 text-right">{m.meals}</td>
+                <td className="py-2.5 pr-2 text-right">{toBnDigits(m.meals)}</td>
                 <td className="py-2.5 pr-2 text-right">
                   {formatBDT(m.foodCostPaisa)}
                 </td>
@@ -275,7 +310,7 @@ export default function SummaryPage() {
               <td className="py-2.5 pr-2 text-right">
                 {formatBDT(totals.opening)}
               </td>
-              <td className="py-2.5 pr-2 text-right">{totals.meals}</td>
+              <td className="py-2.5 pr-2 text-right">{toBnDigits(totals.meals)}</td>
               <td className="py-2.5 pr-2 text-right">
                 {formatBDT(totals.food)}
               </td>
@@ -313,7 +348,7 @@ export default function SummaryPage() {
               </div>
               <div className="flex justify-between">
                 <dt>মিল</dt>
-                <dd className="text-foreground">{m.meals}</dd>
+                <dd className="text-foreground">{toBnDigits(m.meals)}</dd>
               </div>
               <div className="flex justify-between">
                 <dt>খাবার</dt>
@@ -352,7 +387,12 @@ export default function SummaryPage() {
             : "border-rose-500/40 bg-rose-500/5"
         }`}
       >
-        <h2 className="font-semibold">
+        <h2 className="flex flex-wrap items-center gap-2 font-semibold">
+          {ledger.reconciliationDeltaPaisa === 0 ? (
+            <CheckCircle2 aria-hidden className="size-5 text-emerald-600 dark:text-emerald-400" />
+          ) : (
+            <AlertTriangle aria-hidden className="size-5 text-rose-600 dark:text-rose-400" />
+          )}
           হিসাবের প্রমাণ{" "}
           {ledger.reconciliationDeltaPaisa === 0 ? (
             <span className="text-emerald-600 dark:text-emerald-400">
@@ -379,7 +419,7 @@ export default function SummaryPage() {
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 className="font-semibold">সেটেলমেন্ট</h2>
           <div
-            className="flex rounded-md border p-0.5 print:hidden"
+            className="grid w-full grid-cols-2 gap-1 rounded-xl bg-muted/70 p-1 print:hidden sm:w-auto"
             role="tablist"
             aria-label="সেটেলমেন্ট পদ্ধতি"
           >
@@ -389,10 +429,10 @@ export default function SummaryPage() {
               aria-selected={mode === "fund"}
               onClick={() => setMode("fund")}
               className={cn(
-                "rounded px-3 py-1.5 text-sm font-medium",
+                "min-h-10 rounded-lg px-3 text-sm font-semibold",
                 mode === "fund"
-                  ? "bg-primary text-primary-foreground"
-                  : "hover:bg-accent",
+                  ? "bg-emerald-600 text-white shadow-xs"
+                  : "text-foreground hover:bg-card/80",
               )}
             >
               মেস ফান্ড ভিত্তিক
@@ -403,10 +443,10 @@ export default function SummaryPage() {
               aria-selected={mode === "p2p"}
               onClick={() => setMode("p2p")}
               className={cn(
-                "rounded px-3 py-1.5 text-sm font-medium",
+                "min-h-10 rounded-lg px-3 text-sm font-semibold",
                 mode === "p2p"
-                  ? "bg-primary text-primary-foreground"
-                  : "hover:bg-accent",
+                  ? "bg-emerald-600 text-white shadow-xs"
+                  : "text-foreground hover:bg-card/80",
               )}
             >
               সরাসরি P2P (ন্যূনতম লেনদেন)
@@ -437,16 +477,16 @@ export default function SummaryPage() {
         <button
           type="button"
           onClick={copyShareText}
-          className="mt-4 rounded-md bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground hover:opacity-90 print:hidden"
+          className="mt-4 inline-flex min-h-11 items-center gap-1.5 rounded-full bg-emerald-600 px-4 text-sm font-semibold text-white shadow-xs print:hidden"
         >
-          গ্রুপে শেয়ার টেক্সট কপি করুন
+          <Copy aria-hidden className="size-4" /> গ্রুপে শেয়ার টেক্সট কপি করুন
         </button>
       </section>
 
       {/* Month close / reopen */}
       <section className={`${card} print:hidden`}>
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 className="font-semibold">মাস ক্লোজ ও Carry-Forward</h2>
+          <h2 className="font-semibold">মাস ক্লোজ ও পরবর্তী মাসে জের</h2>
           <span
             className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${
               month.status === "locked"
@@ -466,7 +506,7 @@ export default function SummaryPage() {
               <button
                 type="button"
                 onClick={() => setReopenOpen(true)}
-                className="mt-3 rounded-md border px-4 py-2 text-sm font-semibold hover:bg-accent"
+                className="mt-3 min-h-11 rounded-full border px-4 text-sm font-semibold hover:bg-accent"
               >
                 মাস আনলক করুন
               </button>
@@ -481,7 +521,7 @@ export default function SummaryPage() {
             <button
               type="button"
               onClick={() => setCloseOpen(true)}
-              className="mt-3 rounded-md bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground hover:opacity-90"
+              className="mt-3 min-h-11 rounded-full bg-emerald-600 px-4 text-sm font-semibold text-white shadow-xs"
             >
               মাস ক্লোজ ও লক করুন
             </button>
@@ -494,33 +534,36 @@ export default function SummaryPage() {
       </section>
 
       {closeOpen && (
-        <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/50 p-3 sm:items-center print:hidden">
-          <div className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-2xl border bg-card p-5 text-card-foreground shadow-lg">
+        <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 backdrop-blur-sm print:hidden sm:items-center sm:p-3"
+          onClick={() => !closeMutation.isPending && setCloseOpen(false)}>
+          <div role="dialog" aria-modal="true" aria-label="মাস ক্লোজ নিশ্চিতকরণ"
+            onClick={(e) => e.stopPropagation()}
+            className="max-h-[90vh] w-full min-w-0 max-w-lg overflow-y-auto rounded-t-3xl border bg-card p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] text-card-foreground shadow-xl sm:rounded-3xl sm:pb-5">
             <h2 className="text-lg font-bold">
               {monthLabel} মাস ক্লোজ করবেন?
             </h2>
-            <dl className="mt-3 grid grid-cols-3 gap-2 text-center text-sm">
-              <div className="rounded-lg border p-2">
-                <dt className="text-muted-foreground">Meal Rate</dt>
+            <dl className="mt-3 grid min-w-0 grid-cols-3 gap-2 text-center text-sm">
+              <div className="min-w-0 rounded-2xl border p-2">
+                <dt className="text-muted-foreground">মিল রেট</dt>
                 <dd className="font-bold">
                   {formatBDT(Math.round(ledger.mealRatePaisa), { decimals: 2 })}
                 </dd>
               </div>
-              <div className="rounded-lg border p-2">
+              <div className="min-w-0 rounded-2xl border p-2">
                 <dt className="text-muted-foreground">হাতে নগদ</dt>
                 <dd className="font-bold">{formatBDT(ledger.cashInHandPaisa)}</dd>
               </div>
-              <div className="rounded-lg border p-2">
+              <div className="min-w-0 rounded-2xl border p-2">
                 <dt className="text-muted-foreground">দোকানে বাকি</dt>
                 <dd className="font-bold">{formatBDT(ledger.bakiDuePaisa)}</dd>
               </div>
             </dl>
 
             {ledger.pendingDepositsPaisa > 0 && (
-              <p className="mt-3 rounded-md border border-rose-500/40 bg-rose-500/10 px-3 py-2 text-sm">
+              <p className="mt-3 rounded-2xl border border-rose-500/40 bg-rose-500/10 px-3 py-2.5 text-sm">
                 পেন্ডিং জমা আছে ({formatBDT(ledger.pendingDepositsPaisa)}) —{" "}
                 <Link href="/dashboard/deposits" className="font-semibold underline">
-                  আগে Verify বা Reject করুন
+                  আগে যাচাই বা বাতিল করুন
                 </Link>
                 ।
               </p>
@@ -551,7 +594,7 @@ export default function SummaryPage() {
             </label>
 
             {carryForward && (
-              <ul className="mt-2 space-y-1 rounded-lg border p-3 text-sm">
+              <ul className="mt-2 min-w-0 space-y-1 rounded-2xl border p-3 text-sm">
                 {ledger.members.filter((m) => m.balancePaisa !== 0).length ===
                 0 ? (
                   <li className="text-muted-foreground">
@@ -586,7 +629,7 @@ export default function SummaryPage() {
               <button
                 type="button"
                 onClick={() => setCloseOpen(false)}
-                className="rounded-md border px-4 py-2 text-sm font-semibold hover:bg-accent"
+                className="min-h-11 rounded-full border px-4 text-sm font-semibold hover:bg-accent"
               >
                 বাতিল
               </button>
@@ -597,7 +640,7 @@ export default function SummaryPage() {
                     setCloseOpen(false);
                     setSelectedMonth(getNextMonthKey(selectedMonth));
                   }}
-                  className="rounded-md border px-4 py-2 text-sm font-semibold hover:bg-accent"
+                  className="min-h-11 rounded-full border px-4 text-sm font-semibold hover:bg-accent"
                 >
                   পরবর্তী মাস দেখুন
                 </button>
@@ -610,7 +653,7 @@ export default function SummaryPage() {
                   (ledger.bakiDuePaisa > 0 && !ackBaki)
                 }
                 onClick={() => closeMutation.mutate()}
-                className="rounded-md bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
+                className="min-h-11 rounded-full bg-emerald-600 px-4 text-sm font-semibold text-white shadow-xs disabled:cursor-not-allowed disabled:opacity-50"
               >
                 {closeMutation.isPending ? "ক্লোজ হচ্ছে…" : "মাস ক্লোজ ও লক করুন"}
               </button>
@@ -620,11 +663,14 @@ export default function SummaryPage() {
       )}
 
       {reopenOpen && (
-        <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/50 p-3 sm:items-center print:hidden">
-          <div className="w-full max-w-lg rounded-2xl border bg-card p-5 text-card-foreground shadow-lg">
+        <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 backdrop-blur-sm print:hidden sm:items-center sm:p-3"
+          onClick={() => !reopenMutation.isPending && setReopenOpen(false)}>
+          <div role="dialog" aria-modal="true" aria-label="মাস আনলক নিশ্চিতকরণ"
+            onClick={(e) => e.stopPropagation()}
+            className="w-full min-w-0 max-w-lg rounded-t-3xl border bg-card p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] text-card-foreground shadow-xl sm:rounded-3xl sm:pb-5">
             <h2 className="text-lg font-bold">{monthLabel} মাস আনলক করবেন?</h2>
             <p className="mt-2 text-sm text-muted-foreground">
-              কারণটি স্থায়ীভাবে Audit Log-এ রেকর্ড হবে, সব সদস্য দেখতে পারবেন।
+              কারণটি স্থায়ীভাবে অডিট লগ-এ রেকর্ড হবে, সব সদস্য দেখতে পারবেন।
             </p>
             <textarea
               value={reopenReason}
@@ -632,13 +678,13 @@ export default function SummaryPage() {
               rows={3}
               maxLength={200}
               placeholder="আনলক করার কারণ লিখুন (কমপক্ষে ৫ অক্ষর)"
-              className="mt-3 w-full rounded-md border bg-background px-3 py-2 text-sm"
+              className="mt-3 w-full min-w-0 max-w-full rounded-xl border bg-background px-3 py-2 text-sm"
             />
             <div className="mt-4 flex justify-end gap-2">
               <button
                 type="button"
                 onClick={() => setReopenOpen(false)}
-                className="rounded-md border px-4 py-2 text-sm font-semibold hover:bg-accent"
+                className="min-h-11 rounded-full border px-4 text-sm font-semibold hover:bg-accent"
               >
                 বাতিল
               </button>
@@ -646,7 +692,7 @@ export default function SummaryPage() {
                 type="button"
                 disabled={reopenMutation.isPending || reopenReason.trim().length < 5}
                 onClick={() => reopenMutation.mutate()}
-                className="rounded-md bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
+                className="min-h-11 rounded-full bg-emerald-600 px-4 text-sm font-semibold text-white shadow-xs disabled:cursor-not-allowed disabled:opacity-50"
               >
                 {reopenMutation.isPending ? "আনলক হচ্ছে…" : "মাস আনলক করুন"}
               </button>
@@ -660,12 +706,12 @@ export default function SummaryPage() {
         <h2 className="font-semibold">হিসাবের নিয়ম</h2>
         <ul className="mt-2 list-disc space-y-1.5 pl-5 text-sm text-muted-foreground">
           <li>
-            <strong className="text-foreground">Meal Rate</strong> = মোট বাজার
-            খরচ ÷ মোট মিল। প্রত্যেকের খাবারের ভাগ = নিজের মিল × Meal Rate
+            <strong className="text-foreground">মিল রেট</strong> = মোট বাজার
+            খরচ ÷ মোট মিল। প্রত্যেকের খাবারের ভাগ = নিজের মিল × মিল রেট
             (পয়সা পর্যন্ত নিখুঁত ভাগ, কোনো পয়সা হারায় না)।
           </li>
           <li>
-            <strong className="text-foreground">Utility বিল</strong> সবার মধ্যে
+            <strong className="text-foreground">ইউটিলিটি বিল</strong> সবার মধ্যে
             সমান ভাগ হয়; নির্দিষ্ট সদস্য বেছে দিলে শুধু তাদের মধ্যে ভাগ হয়।
             অন্যান্য খরচও সবার মধ্যে সমান।
           </li>
@@ -684,10 +730,11 @@ export default function SummaryPage() {
             বাকি শোধ।
           </li>
           <li>
-            পেন্ডিং জমা ম্যানেজার Verify না করা পর্যন্ত ব্যালেন্সে যোগ হয় না।
+            পেন্ডিং জমা ম্যানেজার যাচাই না করা পর্যন্ত ব্যালেন্সে যোগ হয় না।
           </li>
         </ul>
       </section>
+      <ToastBanner toast={toast} />
     </div>
   );
 }
