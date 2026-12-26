@@ -5,7 +5,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
 import {
   BarChart3, CalendarDays, ChevronDown, ChevronLeft, ChevronRight, Crown, History, Home,
-  LogOut, Menu, Moon, Plus, Settings, ShieldCheck, ShoppingBasket, Sun,
+  LogOut, Menu, Moon, PanelLeftClose, PanelLeftOpen, Plus, Settings, ShieldCheck, ShoppingBasket, Sun,
   Users, UtensilsCrossed, Wallet, X, Zap,
 } from "lucide-react";
 import { useAuth } from "@/components/providers/AppProviders";
@@ -41,9 +41,11 @@ const DESKTOP_MORE = [
 ];
 
 function Sheet({
-  title, onClose, children, variant = "bottom", anchor = "right",
+  title, onClose, children, variant = "bottom", anchor = "right", leftClass,
 }: {
   title: string; onClose: () => void; children: ReactNode;
+  /** md+ left offset override for anchor="left" (sidebar open/closed). */
+  leftClass?: string;
   /** "bottom" = mobile-only bottom sheet; "responsive" = bottom sheet on
    * mobile, header-anchored popover dialog on md+ (no dead clicks). */
   variant?: "bottom" | "responsive";
@@ -64,7 +66,7 @@ function Sheet({
           responsive &&
             "md:inset-x-auto md:top-16 md:bottom-auto md:w-80 md:rounded-2xl md:border md:pb-4 md:pt-3",
           responsive && anchor === "right" && "md:right-4",
-          responsive && anchor === "left" && "md:left-60 lg:left-68 md:right-auto",
+          responsive && anchor === "left" && cn(leftClass ?? "md:left-60 lg:left-68", "md:right-auto"),
         )}
       >
         <div aria-hidden className={cn("mx-auto mb-3 h-1.5 w-10 rounded-full bg-muted-foreground/30", responsive && "md:hidden")} />
@@ -97,6 +99,23 @@ export default function DashboardShell({ children }: { children: ReactNode }) {
   });
   const [monthOpen, setMonthOpen] = useState(false);
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const [desktopSidebarOpen, setDesktopSidebarOpen] = useState(true);
+  useEffect(() => {
+    // Restore persisted preference after mount (SSR renders open).
+    const raf = requestAnimationFrame(() => {
+      try {
+        if (localStorage.getItem("messmeal-sidebar") === "closed") setDesktopSidebarOpen(false);
+      } catch { /* ignore */ }
+    });
+    return () => cancelAnimationFrame(raf);
+  }, []);
+  const toggleDesktopSidebar = () => {
+    setDesktopSidebarOpen((open) => {
+      const next = !open;
+      try { localStorage.setItem("messmeal-sidebar", next ? "open" : "closed"); } catch { /* ignore */ }
+      return next;
+    });
+  };
   const [pickerYear, setPickerYear] = useState(() => Number(selectedMonth.slice(0, 4)));
 
   // Escape closes any open sheet/popover.
@@ -145,10 +164,18 @@ export default function DashboardShell({ children }: { children: ReactNode }) {
   return (
     <div className="min-h-screen overflow-x-clip bg-background text-foreground">
       {/* Desktop sidebar */}
-      <aside className="fixed inset-y-0 left-0 hidden h-dvh w-56 flex-col overflow-hidden border-r bg-card p-4 md:flex lg:w-64 print:hidden">
+      <aside id="desktop-sidebar" aria-hidden={!desktopSidebarOpen}
+        inert={!desktopSidebarOpen ? true : undefined}
+        className={cn("fixed inset-y-0 left-0 hidden h-dvh w-56 flex-col overflow-hidden border-r bg-card p-4 transition-transform duration-200 md:flex lg:w-64 print:hidden",
+          !desktopSidebarOpen && "md:-translate-x-full md:pointer-events-none")}>
         <div className="mb-4 flex shrink-0 items-center gap-2.5">
           <span aria-hidden className="flex size-9 items-center justify-center rounded-xl bg-emerald-600 font-bold text-white shadow-xs">M</span>
-          <span className="text-xl font-bold">Messmeal</span>
+          <span className="flex-1 text-xl font-bold">Messmeal</span>
+          <button type="button" onClick={toggleDesktopSidebar} aria-label="সাইডবার বন্ধ করুন"
+            aria-expanded={desktopSidebarOpen} aria-controls="desktop-sidebar"
+            className="flex min-h-10 min-w-10 items-center justify-center rounded-xl hover:bg-accent">
+            <PanelLeftClose className="size-5" />
+          </button>
         </div>
         <nav className="flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto overscroll-contain pr-1">
           {NAV.map((n) => sideLink(n.href, n.label, n.icon))}
@@ -166,7 +193,7 @@ export default function DashboardShell({ children }: { children: ReactNode }) {
         </button>
       </aside>
 
-      <div className="md:pl-56 lg:pl-64 print:pl-0">
+      <div className={cn("transition-[padding] duration-200 print:pl-0", desktopSidebarOpen ? "md:pl-56 lg:pl-64" : "md:pl-0")}>
         {/* Single-row 56px mobile topbar / desktop bar */}
         <header className="sticky top-0 z-20 border-b bg-card/90 backdrop-blur-md print:hidden">
           <div className="mx-auto flex h-14 w-full max-w-6xl items-center justify-between gap-2 px-3 md:px-5">
@@ -174,6 +201,12 @@ export default function DashboardShell({ children }: { children: ReactNode }) {
           <button type="button" onClick={() => setDrawerOpen(true)} aria-label="মেনু খুলুন" aria-haspopup="dialog" aria-expanded={drawerOpen}
             className="flex size-10 shrink-0 items-center justify-center rounded-xl text-foreground hover:bg-accent md:hidden">
             <Menu className="size-5" />
+          </button>
+          <button type="button" onClick={toggleDesktopSidebar}
+            aria-label={desktopSidebarOpen ? "সাইডবার বন্ধ করুন" : "সাইডবার খুলুন"}
+            aria-expanded={desktopSidebarOpen} aria-controls="desktop-sidebar"
+            className="hidden size-10 shrink-0 items-center justify-center rounded-xl text-foreground hover:bg-accent md:flex">
+            {desktopSidebarOpen ? <PanelLeftClose className="size-5" /> : <PanelLeftOpen className="size-5" />}
           </button>
           <button type="button" onClick={() => setSheet("mess")} aria-label="মেস বেছে নিন" aria-haspopup="dialog" aria-expanded={sheet === "mess"}
             className="flex min-h-10 min-w-0 items-center gap-2 rounded-xl px-2 text-left hover:bg-accent">
@@ -285,7 +318,7 @@ export default function DashboardShell({ children }: { children: ReactNode }) {
       )}
 
       {sheet === "mess" && (
-        <Sheet title="মেস বেছে নিন" variant="responsive" anchor="left" onClose={() => setSheet(null)}>
+        <Sheet title="মেস বেছে নিন" variant="responsive" anchor="left" leftClass={desktopSidebarOpen ? "md:left-60 lg:left-68" : "md:left-4"} onClose={() => setSheet(null)}>
           <div className="flex flex-col pb-1">
             {messes.map((m) => (
               <button key={m.id} type="button"
