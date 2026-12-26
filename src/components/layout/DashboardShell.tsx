@@ -171,11 +171,6 @@ export default function DashboardShell({ children }: { children: ReactNode }) {
         <div className="mb-4 flex shrink-0 items-center gap-2.5">
           <span aria-hidden className="flex size-9 items-center justify-center rounded-xl bg-emerald-600 font-bold text-white shadow-xs">M</span>
           <span className="flex-1 text-xl font-bold">Messmeal</span>
-          <button type="button" onClick={toggleDesktopSidebar} aria-label="সাইডবার বন্ধ করুন"
-            aria-expanded={desktopSidebarOpen} aria-controls="desktop-sidebar"
-            className="flex min-h-10 min-w-10 items-center justify-center rounded-xl hover:bg-accent">
-            <PanelLeftClose className="size-5" />
-          </button>
         </div>
         <nav className="flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto overscroll-contain pr-1">
           {NAV.map((n) => sideLink(n.href, n.label, n.icon))}

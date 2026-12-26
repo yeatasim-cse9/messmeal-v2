@@ -20,8 +20,9 @@ avatar size-9 sm:size-10 emerald ring-2 ring-emerald-600/20. Month
 popover buttons flex items-center justify-center min-h-10 (selected month
 perfectly centered), popover max-w-[calc(100vw-1.5rem)].
 Desktop: sidebar md:w-56 lg:w-64, header/main max-w-6xl. Collapsible
-(Task 27): PanelLeftClose/Open toggles in sidebar header + top header
-(md+ only, Bengali aria-labels, aria-expanded/controls=desktop-sidebar),
+(Task 27, deduped 27.1): single PanelLeftClose/Open toggle in top header
+only — NO duplicate in sidebar header (md+ only, Bengali aria-labels,
+aria-expanded/controls=desktop-sidebar),
 preference persisted localStorage `messmeal-sidebar` (open|closed, default
 open SSR-safe), closed = md:-translate-x-full + pointer-events-none +
 inert/aria-hidden, content md:pl-0 (open md:pl-56 lg:pl-64) with padding
