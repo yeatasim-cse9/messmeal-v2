@@ -1,14 +1,8 @@
 import { defineConfig } from "@playwright/test";
-import fs from "node:fs";
 
-// Prefer an explicitly provided or locally installed Chrome so the audit
-// runs without downloading Playwright browsers; CI can set PW_CHROME_PATH
-// or fall back to Playwright's bundled Chromium.
-const localChrome =
-  "/home/hatch/workspace/tools/browsers/chrome/linux-159.0.8154.112/chrome-linux64/chrome";
-const executablePath =
-  process.env.PW_CHROME_PATH ??
-  (fs.existsSync(localChrome) ? localChrome : undefined);
+// Use PW_CHROME_PATH for a custom local Chrome; otherwise Playwright
+// uses its bundled Chromium (installed in CI).
+const executablePath = process.env.PW_CHROME_PATH || undefined;
 
 export default defineConfig({
   testDir: "./tests/e2e",
@@ -23,7 +17,8 @@ export default defineConfig({
     ? undefined
     : {
         command: "npm run start -- -p 3100",
-        url: "http://127.0.0.1:3100/api/health",
+        // "/" not /api/health: health returns 503 without a DB (CI/local).
+        url: "http://127.0.0.1:3100/",
         reuseExistingServer: false,
         timeout: 120_000,
       },

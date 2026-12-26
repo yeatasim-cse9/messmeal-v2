@@ -66,7 +66,7 @@ NEXT_PUBLIC_APP_URL, SUPER_ADMIN_EMAILS, NEXT_PUBLIC_PAYMENT_BKASH_NUMBER,
 NEXT_PUBLIC_PAYMENT_NAGAD_NUMBER.
 
 ## Infra
-Vercel (project messmeal-v2, production branch v3-saas), MongoDB Atlas free
+Vercel (project messmeal-v2, production branch main), MongoDB Atlas free
 Cluster0 / DB messmeal_prod / user messmeal_app, Firebase project
 winter-donation-350e1 renamed "messmeal" (quota), Google+Email auth,
-authorized domain messmeal-v2.vercel.app. CI: GitHub Actions on v3-saas/main.
+authorized domain messmeal-v2.vercel.app. CI: GitHub Actions on main (typecheck/lint/test/build + Playwright E2E).

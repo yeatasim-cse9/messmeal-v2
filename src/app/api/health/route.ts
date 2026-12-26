@@ -27,9 +27,13 @@ export async function GET(): Promise<NextResponse> {
       db = "error";
     }
   }
-  return NextResponse.json({
-    status: "ok",
-    db,
-    timestamp: new Date().toISOString(),
-  });
+  const connected = db === "connected";
+  return NextResponse.json(
+    {
+      status: connected ? "ok" : "degraded",
+      db,
+      timestamp: new Date().toISOString(),
+    },
+    { status: connected ? 200 : 503 },
+  );
 }

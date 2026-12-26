@@ -24,6 +24,8 @@ describe("assertCanCloseMonth", () => {
     pendingDepositsPaisa: 0,
     bakiDuePaisa: 0,
     acknowledgeBaki: false,
+    foodCostPaisa: 0,
+    totalMeals: 0,
   };
   it("blocks already-locked month", () => {
     expect(() => assertCanCloseMonth({ ...clean, monthStatus: "locked" })).toThrowError(
@@ -44,6 +46,21 @@ describe("assertCanCloseMonth", () => {
     expect(() => assertCanCloseMonth(clean)).not.toThrow();
     expect(() =>
       assertCanCloseMonth({ ...clean, bakiDuePaisa: 100000, acknowledgeBaki: true }),
+    ).not.toThrow();
+  });
+  it("blocks bazaar expense with zero meals (400)", () => {
+    expect(() =>
+      assertCanCloseMonth({ ...clean, foodCostPaisa: 50000, totalMeals: 0 }),
+    ).toThrowError(
+      expect.objectContaining({ code: "ZERO_MEALS_WITH_BAZAAR", statusCode: 400 }),
+    );
+  });
+  it("allows zero food cost with zero meals, and bazaar with meals", () => {
+    expect(() =>
+      assertCanCloseMonth({ ...clean, foodCostPaisa: 0, totalMeals: 0 }),
+    ).not.toThrow();
+    expect(() =>
+      assertCanCloseMonth({ ...clean, foodCostPaisa: 50000, totalMeals: 10 }),
     ).not.toThrow();
   });
   it("throws AppError instances", () => {

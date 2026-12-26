@@ -3,9 +3,9 @@
 **Bengali-first meal, bazaar, baki, utility bill, and deposit accounting built with zero-paisa drift.**
 
 [](https://messmeal-v2.vercel.app)
-[Next.js](https://www.google.com/search?q=https%3A%2F%2Fnextjs.org)
-[TypeScript](https://www.google.com/search?q=https%3A%2F%2Fwww.typescriptlang.org)
-[MongoDB](https://www.google.com/search?q=https%3A%2F%2Fwww.mongodb.com%2Fatlas)
+[Next.js](https://nextjs.org)
+[TypeScript](https://www.typescriptlang.org)
+[MongoDB](https://www.mongodb.com/atlas)
 [](#testing--verification)
 [](#testing--verification)
 
@@ -134,7 +134,7 @@ NEXT_PUBLIC_PAYMENT_NAGAD_NUMBER="01XXXXXXXXX"
 npm run dev
 ```
 
-Open [http://localhost:3000](https://www.google.com/search?q=http%3A%2F%2Flocalhost%3A3000).
+Open [http://localhost:3000](http://localhost:3000).
 
 ---
 
@@ -156,13 +156,13 @@ npm run test:e2e    # Playwright responsive & visual checks (42 checks)
 
 Before contributing or running automated coding agents, read the repository documentation:
 
-- [AGENTS.md](https://www.google.com/search?q=.%2FAGENTS.md) — Hard technical boundaries, shared primitives, and commit checklists
-- [docs/ARCHITECTURE.md](https://www.google.com/search?q=.%2Fdocs%2FARCHITECTURE.md) — Data models, RBAC, accounting invariants, and API inventory
-- [docs/DESIGN\_SYSTEM.md](https://www.google.com/search?q=.%2Fdocs%2FDESIGN_SYSTEM.md) — Component contracts, responsive rules, and Bengali copy standards
-- [PROGRESS\_CHANGELOG.md](https://www.google.com/search?q=.%2FPROGRESS_CHANGELOG.md) — Full chronological build log and route verification matrix
+- [AGENTS.md](./AGENTS.md) — Hard technical boundaries, shared primitives, and commit checklists
+- [docs/ARCHITECTURE.md](./docs/ARCHITECTURE.md) — Data models, RBAC, accounting invariants, and API inventory
+- [docs/DESIGN\_SYSTEM.md](./docs/DESIGN_SYSTEM.md) — Component contracts, responsive rules, and Bengali copy standards
+- [PROGRESS\_CHANGELOG.md](./PROGRESS_CHANGELOG.md) — Full chronological build log and route verification matrix
 
 ---
 
 ## Author
 
-Built by **Yeatasim Billah** ([@yeatasim-cse9](https://www.google.com/search?q=https%3A%2F%2Fgithub.com%2Fyeatasim-cse9)).
+Built by **Yeatasim Billah** ([@yeatasim-cse9](https://github.com/yeatasim-cse9)).

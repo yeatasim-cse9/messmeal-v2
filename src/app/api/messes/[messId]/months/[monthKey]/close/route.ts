@@ -34,6 +34,8 @@ export async function POST(req: Request, ctx: Ctx) {
         pendingDepositsPaisa: ledger.pendingDepositsPaisa,
         bakiDuePaisa: ledger.bakiDuePaisa,
         acknowledgeBaki: body.acknowledgeBaki,
+        foodCostPaisa: ledger.foodCostPaisa,
+        totalMeals: ledger.totalMeals,
       });
 
       month.status = "locked";

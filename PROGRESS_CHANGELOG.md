@@ -38,6 +38,7 @@
 | Hotfix 22.1 | Sidebar & mobile drawer scroll glitch (body scroll lock, pinned header/footer, nav-only scroll, no drawer backdrop-blur) | `d9c890e` | 160 + Playwright 42 |
 | 23 | Production hardening & lifecycle: landing live PlatformConfig pricing (ISR 60s + defaults fallback), Bengali 404/error/global-error, robots/sitemap SEO, invite rotation, leave mess (sole-manager 409), soft-archive mess (archivedAt filtered from list/access/join/preview), settings danger zone, mess-creation cap 10 + rate limit; fixed pre-existing Playwright failures (landing header touch targets <40px after Task 21 header-CSS removal, expected unauthenticated /api/auth/me 401 console noise filtered in spec) | (this commit) | 173 + Playwright 42 |
 | 24 | Promote `v3-saas` to `main` (`legacy-v2` backup, Vercel production branch switch) | — | 173 + Playwright 42 |
+| 25 | Production audit hardening: /api/health 503 degraded when DB error/unconfigured (200 only connected), README google-redirect links replaced with direct/relative URLs, ARCHITECTURE production branch main, playwright.config machine path removed (PW_CHROME_PATH env only, webServer probe `/`), zero-meal-with-bazaar month-close guard (400 ZERO_MEALS_WITH_BAZAAR), CI Playwright Chromium install + test:e2e | (this commit) | 178 + Playwright 42 |
 
 ## Page status (19 routes)
 

@@ -6,7 +6,16 @@ export function assertCanCloseMonth(params: {
   pendingDepositsPaisa: number;
   bakiDuePaisa: number;
   acknowledgeBaki: boolean;
+  foodCostPaisa: number;
+  totalMeals: number;
 }): void {
+  if (params.foodCostPaisa > 0 && params.totalMeals === 0) {
+    throw new AppError(
+      400,
+      "ZERO_MEALS_WITH_BAZAAR",
+      "বাজার খরচ আছে কিন্তু কোনো মিল রেকর্ড করা হয়নি — মিল এন্ট্রি দিন অথবা বাজার খরচ ঠিক করে তারপর মাস ক্লোজ করুন",
+    );
+  }
   if (params.monthStatus === "locked") {
     throw new AppError(409, "ALREADY_LOCKED", "এই মাস ইতিমধ্যেই লক করা আছে");
   }
