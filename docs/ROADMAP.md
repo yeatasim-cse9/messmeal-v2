@@ -26,6 +26,9 @@
   preserves prototype. Task 25: production audit hardening — health
   503 degraded, README direct links, docs branch sync, portable
   Playwright config, zero-meal month-close guard, CI E2E.
+- Task 26: accounting integrity hardening — carry-forward source
+  tracking, reconciliation-mismatch close guard, reopen consistency
+  (next-month locked block + stale carry-forward clearing).
 - Backlog: rename product before selling (name taken), custom domain,
   hostel-owner B2B motion, first paying customers, owner login/first-mess
   real-world test, monitoring/backups review, Playwright logged-in flows.

@@ -6,6 +6,7 @@ import { withMongoTransaction } from "@/lib/db";
 import { AppError, handleApiError } from "@/lib/errors";
 import { getOrCreateMonth, requireMessAccess } from "@/lib/rbac";
 import { closeMonthSchema } from "@/lib/validators/month-close";
+import { Month } from "@/models/Month";
 import { getMonthSummary } from "@/services/month-summary.service";
 import {
   assertCanCloseMonth,
@@ -23,7 +24,7 @@ export async function POST(req: Request, ctx: Ctx) {
       throw new AppError(400, "INVALID_MONTH_KEY", "মাসের ফরম্যাট সঠিক নয় (YYYY-MM)");
     }
     const body = closeMonthSchema.parse(await req.json().catch(() => ({})));
-    const nextMonthKey = body.carryForward ? getNextMonthKey(monthKey) : null;
+    const nextMonthKey = getNextMonthKey(monthKey);
 
     const carriedCount = await withMongoTransaction(async (session) => {
       const month = await getOrCreateMonth(messId, monthKey, session);
@@ -36,6 +37,7 @@ export async function POST(req: Request, ctx: Ctx) {
         acknowledgeBaki: body.acknowledgeBaki,
         foodCostPaisa: ledger.foodCostPaisa,
         totalMeals: ledger.totalMeals,
+        reconciliationDeltaPaisa: ledger.reconciliationDeltaPaisa,
       });
 
       month.status = "locked";
@@ -45,7 +47,7 @@ export async function POST(req: Request, ctx: Ctx) {
       await month.save({ session });
 
       let carried = 0;
-      if (body.carryForward && nextMonthKey) {
+      if (body.carryForward) {
         const nextMonth = await getOrCreateMonth(messId, nextMonthKey, session);
         if (nextMonth.status === "locked") {
           throw new AppError(
@@ -59,9 +61,28 @@ export async function POST(req: Request, ctx: Ctx) {
           memberId: new mongoose.Types.ObjectId(b.memberId),
           amountPaisa: b.amountPaisa,
         }));
+        nextMonth.carryForwardSourceMonthKey = monthKey;
         nextMonth.version += 1;
         await nextMonth.save({ session });
         carried = balances.length;
+      } else {
+        const nextMonth = await Month.findOne({
+          messId,
+          monthKey: nextMonthKey,
+        }).session(session);
+        if (nextMonth && nextMonth.carryForwardSourceMonthKey === monthKey) {
+          if (nextMonth.status === "locked") {
+            throw new AppError(
+              409,
+              "NEXT_MONTH_LOCKED",
+              "পরবর্তী মাসটি ইতিমধ্যেই লক করা আছে",
+            );
+          }
+          nextMonth.openingBalances = [];
+          nextMonth.carryForwardSourceMonthKey = null;
+          nextMonth.version += 1;
+          await nextMonth.save({ session });
+        }
       }
 
       await writeAuditLog(
@@ -75,7 +96,7 @@ export async function POST(req: Request, ctx: Ctx) {
           after: {
             monthKey,
             carryForward: body.carryForward,
-            nextMonthKey,
+            nextMonthKey: body.carryForward ? nextMonthKey : null,
             carriedCount: carried,
             mealRatePaisa: Math.round(ledger.mealRatePaisa),
             totalMeals: ledger.totalMeals,
@@ -92,7 +113,7 @@ export async function POST(req: Request, ctx: Ctx) {
     return NextResponse.json({
       ok: true,
       closedMonthKey: monthKey,
-      nextMonthKey,
+      nextMonthKey: body.carryForward ? nextMonthKey : null,
       carriedCount,
     });
   } catch (err) {

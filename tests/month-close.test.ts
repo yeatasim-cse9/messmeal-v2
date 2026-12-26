@@ -5,6 +5,7 @@ import { reopenMonthSchema } from "@/lib/validators/month-close";
 import type { MemberLedgerRow } from "@/services/accounting";
 import {
   assertCanCloseMonth,
+  assertCanReopenMonth,
   buildCarryForwardBalances,
 } from "@/services/month-close";
 
@@ -26,6 +27,7 @@ describe("assertCanCloseMonth", () => {
     acknowledgeBaki: false,
     foodCostPaisa: 0,
     totalMeals: 0,
+    reconciliationDeltaPaisa: 0,
   };
   it("blocks already-locked month", () => {
     expect(() => assertCanCloseMonth({ ...clean, monthStatus: "locked" })).toThrowError(
@@ -63,6 +65,16 @@ describe("assertCanCloseMonth", () => {
       assertCanCloseMonth({ ...clean, foodCostPaisa: 50000, totalMeals: 10 }),
     ).not.toThrow();
   });
+  it("blocks reconciliation mismatch, passes at zero", () => {
+    expect(() =>
+      assertCanCloseMonth({ ...clean, reconciliationDeltaPaisa: 1 }),
+    ).toThrowError(
+      expect.objectContaining({ code: "RECONCILIATION_MISMATCH", statusCode: 409 }),
+    );
+    expect(() =>
+      assertCanCloseMonth({ ...clean, reconciliationDeltaPaisa: 0 }),
+    ).not.toThrow();
+  });
   it("throws AppError instances", () => {
     try {
       assertCanCloseMonth({ ...clean, monthStatus: "locked" });
@@ -96,5 +108,29 @@ describe("reopenMonthSchema", () => {
     expect(
       reopenMonthSchema.safeParse({ reason: "একটি বাজার এন্ট্রি বাদ পড়েছিল" }).success,
     ).toBe(true);
+  });
+});
+
+describe("assertCanReopenMonth", () => {
+  it("blocks when not locked", () => {
+    expect(() => assertCanReopenMonth({ monthStatus: "open" })).toThrowError(
+      expect.objectContaining({ code: "NOT_LOCKED", statusCode: 409 }),
+    );
+    expect(() => assertCanReopenMonth({ monthStatus: "missing" })).toThrowError(
+      expect.objectContaining({ code: "NOT_LOCKED" }),
+    );
+  });
+  it("blocks when next month locked, passes otherwise", () => {
+    expect(() =>
+      assertCanReopenMonth({ monthStatus: "locked", nextMonthStatus: "locked" }),
+    ).toThrowError(
+      expect.objectContaining({ code: "NEXT_MONTH_LOCKED", statusCode: 409 }),
+    );
+    expect(() =>
+      assertCanReopenMonth({ monthStatus: "locked", nextMonthStatus: "open" }),
+    ).not.toThrow();
+    expect(() =>
+      assertCanReopenMonth({ monthStatus: "locked", nextMonthStatus: null }),
+    ).not.toThrow();
   });
 });

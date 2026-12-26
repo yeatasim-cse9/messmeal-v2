@@ -18,6 +18,7 @@ export interface IMonth {
   /** Monthly active-member snapshot. */
   memberIds: Types.ObjectId[];
   openingBalances: IOpeningBalance[];
+  carryForwardSourceMonthKey?: string | null;
   closedAt?: Date | null;
   closedBy?: Types.ObjectId | null;
   version: number;
@@ -50,6 +51,15 @@ const monthSchema = new Schema<IMonth>(
       { type: Schema.Types.ObjectId, ref: "MessMembership" },
     ],
     openingBalances: { type: [openingBalanceSchema], default: [] },
+    carryForwardSourceMonthKey: {
+      type: String,
+      default: null,
+      validate: {
+        validator: (v: string | null | undefined) =>
+          v == null || MONTH_KEY_REGEX.test(v),
+        message: "carryForwardSourceMonthKey must be YYYY-MM",
+      },
+    },
     closedAt: { type: Date, default: null },
     closedBy: { type: Schema.Types.ObjectId, ref: "User", default: null },
     version: { type: Number, default: 1 },
