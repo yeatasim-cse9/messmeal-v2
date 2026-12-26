@@ -12,13 +12,16 @@ import { formatMonthLabelBn, lastDayOfMonth, toBnDigits } from "@/lib/date";
 import { formatBDT, paisaToTaka } from "@/lib/money";
 import { cn } from "@/lib/utils";
 import { defaultDateForMonth } from "@/lib/validators/meal";
+import { ReceiptChip, ReceiptPicker } from "@/components/transparency/ReceiptPicker";
+import { EntryFlags } from "@/components/transparency/EntryFlags";
+import { BazaarDutyTab } from "@/components/expenses/BazaarDutyTab";
 
 interface Member { id: string; displayName: string; role: string; status: string }
 interface ExpenseRow {
   id: string; date: string; desc: string; category: "bazaar" | "other";
   source: "shared" | "personal" | "baki"; paidByMemberId: string | null;
   amountPaisa: number; bakiPaidPaisa: number; bakiRemainingPaisa: number;
-  runningTotalPaisa: number;
+  runningTotalPaisa: number; receiptImage?: string | null;
 }
 interface BakiPaymentRow {
   id: string; expenseId: string; date: string;
@@ -62,6 +65,7 @@ export default function ExpensesPage() {
   const queryClient = useQueryClient();
   const { toast, showToast } = useToast();
   const [filter, setFilter] = useState<Filter>("all");
+  const [tab, setTab] = useState<"expenses" | "duties">("expenses");
   const [search, setSearch] = useState("");
   const [editing, setEditing] = useState<ExpenseRow | null>(null);
   const [paying, setPaying] = useState<ExpenseRow | null>(null);
@@ -241,6 +245,9 @@ export default function ExpensesPage() {
                     {sourceLabel(e.source)}
                     {e.source === "personal" ? ` · ${memberName(e.paidByMemberId)}` : ""}
                   </span>
+                  {e.receiptImage && (
+                    <ReceiptChip src={e.receiptImage} title={`${e.desc} — মেমো`} />
+                  )}
                 </div>
                 {e.source === "baki" && (
                   <div className="mt-3">
@@ -272,6 +279,8 @@ export default function ExpensesPage() {
                     </button>
                   </div>
                 )}
+                <EntryFlags base={base} entityType="expense" entityId={e.id}
+                  canResolve={privileged} showToast={showToast} />
               </article>
             );
           })}
@@ -363,7 +372,7 @@ export default function ExpensesPage() {
             </span>
           </div>
         </div>
-        {privileged && !locked && (
+        {privileged && !locked && tab === "expenses" && (
           <button type="button" onClick={openForm}
             className="flex min-h-11 items-center gap-1.5 rounded-full bg-emerald-600 px-4 font-semibold text-white shadow-xs lg:hidden">
             <Plus className="size-5" /> নতুন খরচ
@@ -380,6 +389,27 @@ export default function ExpensesPage() {
         </div>
       )}
 
+      <div className="grid w-full min-w-0 grid-cols-2 gap-1 rounded-xl bg-muted/70 p-1"
+        role="tablist" aria-label="খরচ ও বাজার ডিউটি">
+        {([
+          ["expenses", "খরচ ও বাকি"],
+          ["duties", "বাজার ডিউটি"],
+        ] as const).map(([key, label]) => (
+          <button key={key} type="button" role="tab" aria-selected={tab === key}
+            onClick={() => setTab(key)}
+            className={cn(
+              "min-h-10 min-w-0 rounded-lg px-3 text-sm font-semibold text-foreground hover:bg-card/80",
+              tab === key && "bg-emerald-600 text-white shadow-xs hover:bg-emerald-600",
+            )}>
+            {label}
+          </button>
+        ))}
+      </div>
+
+      {tab === "duties" ? (
+        <BazaarDutyTab base={base} monthKey={selectedMonth} showToast={showToast} />
+      ) : (
+        <>
       <div className="grid min-w-0 grid-cols-2 gap-3 lg:grid-cols-3">
         <div className="min-w-0 rounded-2xl border bg-card p-4 shadow-xs">
           <span className="flex size-10 items-center justify-center rounded-full bg-emerald-500/10 text-emerald-600 dark:text-emerald-400">
@@ -424,6 +454,8 @@ export default function ExpensesPage() {
         <div className="contents lg:block lg:min-w-0 lg:sticky lg:top-20">{formCard}</div>
         <div className="contents lg:block lg:min-w-0">{ledger}</div>
       </div>
+        </>
+      )}
 
       {paying && (
         <BakiPayModal
@@ -500,6 +532,9 @@ function ExpenseForm({ monthKey, members, editing, saving, onCancel, onSave }: {
   const [source, setSource] = useState<ExpenseRow["source"]>(editing?.source ?? "shared");
   const [paidBy, setPaidBy] = useState(editing?.paidByMemberId ?? "");
   const [amount, setAmount] = useState(editing ? String(paisaToTaka(editing.amountPaisa)) : "");
+  const [receiptImage, setReceiptImage] = useState<string | null>(
+    editing?.receiptImage ?? null,
+  );
   const [touched, setTouched] = useState<Record<string, boolean>>({});
   const [submitted, setSubmitted] = useState(false);
 
@@ -526,6 +561,7 @@ function ExpenseForm({ monthKey, members, editing, saving, onCancel, onSave }: {
           date, desc: desc.trim(), category, source,
           paidByMemberId: source === "personal" ? paidBy : null,
           amountTaka: amountNum,
+          receiptImage,
         });
         // No synchronous reset: parent resets via formResetKey on success only.
       }}>
@@ -589,6 +625,9 @@ function ExpenseForm({ monthKey, members, editing, saving, onCancel, onSave }: {
             ))}
           </div>
         </div>
+      </div>
+      <div className="mt-3 min-w-0">
+        <ReceiptPicker value={receiptImage} onChange={setReceiptImage} disabled={saving} />
       </div>
       <div className="mt-4 flex gap-2">
         <button type="submit" disabled={saving}

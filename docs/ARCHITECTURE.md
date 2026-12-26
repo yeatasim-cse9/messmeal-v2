@@ -7,7 +7,7 @@
   members, summary, audit, billing, settings; `(dashboard)/admin/payments`.
 - `src/app/api/` auth/session+me, health, messes (CRUD/join), messes/[messId]/
   members, meals, expenses(+baki-payments), bills, deposits, summary, audit,
-  billing(+request), export, import/legacy-v2, months close/reopen/export/settlement-checks,
+  billing(+request), export, import/legacy-v2, months close/reopen/export/settlement-checks/flags/duties,
   admin/payments(+decision), admin/config, messes/[messId]/invite/rotate,
   messes/[messId]/leave, DELETE messes/[messId] (soft-archive),
   messes/join/preview (public,
@@ -20,18 +20,20 @@ rate-limited, privacy-safe claim/invite preview, no PII).
   accounting core, zero DB imports in accounting/settlement).
 - `src/models/` 11 Mongoose models (below). `tests/` Vitest + `tests/e2e/`.
 
-## Models (12) + key indexes
+## Models (14) + key indexes
 User (firebaseUid unique), Mess (inviteCode unique, archivedAt soft-archive
 — filtered out of list/requireMessAccess/join/preview), MessMembership
 (partial unique messId+userId, claimCode sparse unique, {messId,status}),
 Month (unique {messId,monthKey}, member snapshot, signed openingBalances,
 carryForwardSourceMonthKey, settledTransferKeys checklist),
 MealEntry (unique mess/month/member/date, B/L/D 0–5 guest 0–20),
-Expense ({messId,monthId,isDeleted,date:-1}, baki fields), BakiPayment
-({messId,monthId,expenseId}), Bill ({messId,monthId,isDeleted}, split list, isPaid/paidAt payout tracker),
+Expense ({messId,monthId,isDeleted,date:-1}, baki fields, receiptImage data-URL ≤240k), BakiPayment
+({messId,monthId,expenseId}), Bill ({messId,monthId,isDeleted}, split list, isPaid/paidAt payout tracker, receiptImage),
 Deposit ({messId,monthId,memberId,isDeleted}, pending/verified/rejected),
 AuditLog (append-only immutable, {messId,createdAt:-1}),
 Subscription ({messId,validUntil:-1}, trxId sparse unique),
+EntryFlag ({messId,monthId,status,createdAt:-1}, expense|bill dispute),
+BazaarDuty ({messId,monthId,date}, scheduled|completed|missed),
 PlatformConfig (singleton key "default" unique; super-admin-editable free
 member limit, Pro monthly/yearly amount+days, bKash/Nagad numbers, payment
 note — merged over code/env defaults by lib/platform-config, zero redeploy).

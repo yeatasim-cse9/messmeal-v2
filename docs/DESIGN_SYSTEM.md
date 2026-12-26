@@ -53,3 +53,8 @@ on every header button.
 হাতে নগদ, দোকানে বাকি, মিলের হার. Banned: Save/Edit/Update/Delete/Verify
 (button), Mess Fund, Pending (as copy), "লোড হচ্ছে…" placeholders.
 Brand names stay: bKash, Nagad, Rocket, TrxID, Messmeal, Super Admin.
+
+## Transparency (Task 29)
+Receipt picker/lightbox (মেমো দেখুন), breakdown slip modal, entry flags
+(প্রশ্ন করুন/সমাধান ✓), bazaar duty tab inside expenses (খরচ ও বাকি |
+বাজার ডিউটি segmented, no new nav item). Same chip/toast/dialog rules.

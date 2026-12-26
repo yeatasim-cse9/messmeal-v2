@@ -3,7 +3,7 @@
 import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import {
   DailyMealsBarChart,
   DailyMealsSparkline,
@@ -16,6 +16,9 @@ import { DashboardSkeleton } from "@/components/ui/Skeleton";
 import { BarChart3, Lock, ShoppingBasket, Users, UtensilsCrossed, Wallet, Zap } from "lucide-react";
 import { formatBDT } from "@/lib/money";
 import type { MonthSummary } from "@/services/month-summary.service";
+import { MemberBreakdownModal } from "@/components/summary/MemberBreakdownModal";
+import type { MemberLedgerRow } from "@/services/accounting";
+import { ReceiptText } from "lucide-react";
 
 async function fetchSummary(
   messId: string,
@@ -39,6 +42,8 @@ export default function DashboardPage() {
   const router = useRouter();
   const { messes, activeMess, activeMessId, selectedMonth, isLoading } =
     useMess();
+  const [breakdownMember, setBreakdownMember] =
+    useState<MemberLedgerRow | null>(null);
   const prevMonth = getPrevMonthKey(selectedMonth);
 
   useEffect(() => {
@@ -158,8 +163,14 @@ export default function DashboardPage() {
         <section className={card} aria-label="আমার হিসাব">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 className="font-semibold">আমার হিসাব</h2>
-            <span className={`rounded-full px-2.5 py-1 text-xs font-semibold ${myRow.balancePaisa > 0 ? "bg-emerald-500/10 text-emerald-700 dark:text-emerald-400" : myRow.balancePaisa < 0 ? "bg-rose-500/10 text-rose-700 dark:text-rose-400" : "bg-muted text-muted-foreground"}`}>
-              {myRow.balancePaisa > 0 ? "পাবেন" : myRow.balancePaisa < 0 ? "দেবেন" : "মিলে গেছে"}
+            <span className="flex flex-wrap items-center gap-2">
+              <span className={`rounded-full px-2.5 py-1 text-xs font-semibold ${myRow.balancePaisa > 0 ? "bg-emerald-500/10 text-emerald-700 dark:text-emerald-400" : myRow.balancePaisa < 0 ? "bg-rose-500/10 text-rose-700 dark:text-rose-400" : "bg-muted text-muted-foreground"}`}>
+                {myRow.balancePaisa > 0 ? "পাবেন" : myRow.balancePaisa < 0 ? "দেবেন" : "মিলে গেছে"}
+              </span>
+              <button type="button" onClick={() => setBreakdownMember(myRow)}
+                className="flex min-h-10 items-center gap-1.5 rounded-full border px-3.5 text-xs font-semibold hover:bg-accent">
+                <ReceiptText aria-hidden className="size-3.5" /> বিস্তারিত রসিদ
+              </button>
             </span>
           </div>
           <div className="mt-3 grid grid-cols-3 gap-3 text-center">
@@ -265,7 +276,10 @@ export default function DashboardPage() {
             {ledger.members.map((m, i) => {
               const tints = ["bg-emerald-500/10 text-emerald-700 dark:text-emerald-300", "bg-amber-500/10 text-amber-700 dark:text-amber-300", "bg-sky-500/10 text-sky-700 dark:text-sky-300", "bg-violet-500/10 text-violet-700 dark:text-violet-300", "bg-rose-500/10 text-rose-700 dark:text-rose-300"];
               return (
-                <li key={m.memberId} className={`flex items-center gap-3 py-3 ${m.memberId === summaryQuery.data.myMembershipId ? "rounded-xl bg-emerald-500/5 px-2" : ""}`}>
+                <li key={m.memberId}>
+                  <button type="button" onClick={() => setBreakdownMember(m)}
+                    aria-label={`${m.displayName ?? "সদস্য"}-এর বিস্তারিত রসিদ দেখুন`}
+                    className={`flex min-h-10 w-full min-w-0 items-center gap-3 rounded-xl py-3 text-left hover:bg-accent/60 ${m.memberId === summaryQuery.data.myMembershipId ? "bg-emerald-500/5 px-2" : ""}`}>
                   <span aria-hidden className={`flex size-10 shrink-0 items-center justify-center rounded-full font-bold ${tints[i % tints.length]}`}>
                     {(m.displayName ?? "স").slice(0, 1)}
                   </span>
@@ -281,12 +295,25 @@ export default function DashboardPage() {
                       {m.balancePaisa > 0 ? "পাবেন" : m.balancePaisa < 0 ? "দেবেন" : "মিলে গেছে"}
                     </span>
                   </span>
+                  </button>
                 </li>
               );
             })}
           </ul>
         )}
       </section>
+
+      {breakdownMember && (
+        <MemberBreakdownModal
+          member={{
+            ...breakdownMember,
+            mealRatePaisa: ledger.mealRatePaisa,
+            monthLabel: formatMonthLabelBn(selectedMonth),
+            messName: activeMess?.name,
+          }}
+          onClose={() => setBreakdownMember(null)}
+        />
+      )}
     </div>
   );
 }

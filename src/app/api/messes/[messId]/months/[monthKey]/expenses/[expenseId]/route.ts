@@ -58,7 +58,7 @@ export async function PATCH(req: Request, ctx: Ctx) {
         throw new AppError(404, "EXPENSE_NOT_FOUND", "খরচটি পাওয়া যায়নি");
       }
       assertBakiEditAllowed(existing, { source: body.source, amountPaisa });
-      const before = serializeExpense(existing);
+      const before = serializeExpense(existing, { forAudit: true });
 
       let paidByMemberId: string | null = null;
       if (body.source === "personal") {
@@ -83,6 +83,9 @@ export async function PATCH(req: Request, ctx: Ctx) {
       existing.source = body.source;
       existing.paidByMemberId = paidByMemberId as never;
       existing.amountPaisa = amountPaisa;
+      // undefined = keep existing receipt; null = remove it.
+      if (body.receiptImage !== undefined)
+        existing.receiptImage = body.receiptImage;
       await existing.save({ session });
 
       await writeAuditLog(
@@ -94,7 +97,7 @@ export async function PATCH(req: Request, ctx: Ctx) {
           entityType: "Expense",
           entityId: existing._id,
           before,
-          after: serializeExpense(existing),
+          after: serializeExpense(existing, { forAudit: true }),
         },
         session,
       );
@@ -136,7 +139,7 @@ export async function DELETE(req: Request, ctx: Ctx) {
           "আগে এই বাকির পরিশোধ এন্ট্রিগুলো মুছুন",
         );
       }
-      const before = serializeExpense(existing);
+      const before = serializeExpense(existing, { forAudit: true });
       existing.isDeleted = true;
       await existing.save({ session });
       await writeAuditLog(

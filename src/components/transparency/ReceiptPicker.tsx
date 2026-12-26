@@ -1,0 +1,167 @@
+"use client";
+
+import { useEffect, useId, useRef, useState } from "react";
+import { ImagePlus, ReceiptText, X } from "lucide-react";
+import {
+  RECEIPT_ACCEPT,
+  compressReceiptImage,
+} from "@/lib/image-compress";
+import { cn } from "@/lib/utils";
+
+/** Optional মেমো photo picker: compresses client-side, shows thumbnail. */
+export function ReceiptPicker({
+  value,
+  onChange,
+  disabled = false,
+}: {
+  value: string | null;
+  onChange: (value: string | null) => void;
+  disabled?: boolean;
+}) {
+  const inputId = useId();
+  const inputRef = useRef<HTMLInputElement>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+
+  const pick = async (file: File | undefined) => {
+    if (!file) return;
+    setBusy(true);
+    setError("");
+    try {
+      onChange(await compressReceiptImage(file));
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "ছবিটি পড়া যায়নি — আবার চেষ্টা করুন।");
+    } finally {
+      setBusy(false);
+      if (inputRef.current) inputRef.current.value = "";
+    }
+  };
+
+  return (
+    <div className="min-w-0">
+      <span className="text-sm font-medium">মেমোর ছবি (ঐচ্ছিক)</span>
+      <input
+        ref={inputRef}
+        id={inputId}
+        type="file"
+        accept={RECEIPT_ACCEPT}
+        className="sr-only"
+        disabled={disabled || busy}
+        aria-describedby={error ? `${inputId}-err` : undefined}
+        onChange={(e) => void pick(e.target.files?.[0])}
+      />
+      {value ? (
+        <div className="mt-1.5 flex min-w-0 items-center gap-3">
+          {/* eslint-disable-next-line @next/next/no-img-element -- data URL thumbnail */}
+          <img
+            src={value}
+            alt="মেমোর ছবি"
+            className="size-14 shrink-0 rounded-xl border object-cover"
+          />
+          <div className="flex min-w-0 flex-wrap gap-2">
+            <label
+              htmlFor={inputId}
+              className={cn(
+                "flex min-h-10 cursor-pointer items-center rounded-full border px-4 text-sm font-semibold hover:bg-accent",
+                (disabled || busy) && "pointer-events-none opacity-50",
+              )}
+            >
+              {busy ? "ছবি তৈরি হচ্ছে…" : "ছবি বদলান"}
+            </label>
+            <button
+              type="button"
+              disabled={disabled || busy}
+              onClick={() => onChange(null)}
+              className="min-h-10 rounded-full border border-destructive/50 px-4 text-sm font-semibold text-destructive hover:bg-destructive/10 disabled:opacity-50"
+            >
+              মেমো সরান
+            </button>
+          </div>
+        </div>
+      ) : (
+        <label
+          htmlFor={inputId}
+          className={cn(
+            "mt-1.5 flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-xl border border-dashed px-4 text-sm font-semibold text-muted-foreground hover:bg-accent",
+            (disabled || busy) && "pointer-events-none opacity-50",
+          )}
+        >
+          <ImagePlus aria-hidden className="size-4" />
+          {busy ? "ছবি তৈরি হচ্ছে…" : "মেমোর ছবি যোগ করুন"}
+        </label>
+      )}
+      {error && (
+        <p id={`${inputId}-err`} role="alert" className="mt-1 text-xs font-medium text-destructive">
+          {error}
+        </p>
+      )}
+    </div>
+  );
+}
+
+/** Full-screen মেমো viewer: Escape / backdrop / close button. */
+export function ReceiptLightbox({
+  src,
+  title = "মেমো",
+  onClose,
+}: {
+  src: string;
+  title?: string;
+  onClose: () => void;
+}) {
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [onClose]);
+
+  return (
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4"
+      onClick={onClose}
+    >
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-label={title}
+        className="min-w-0 max-w-full"
+        onClick={(e) => e.stopPropagation()}
+      >
+        {/* eslint-disable-next-line @next/next/no-img-element -- data URL receipt */}
+        <img
+          src={src}
+          alt={title}
+          className="max-h-[85dvh] w-auto max-w-full rounded-2xl object-contain"
+        />
+        <button
+          type="button"
+          onClick={onClose}
+          className="mx-auto mt-3 flex min-h-11 items-center gap-1.5 rounded-full bg-white px-5 font-semibold text-black"
+        >
+          <X aria-hidden className="size-4" /> বন্ধ করুন
+        </button>
+      </div>
+    </div>
+  );
+}
+
+/** "মেমো দেখুন" chip on an expense/bill row; opens the lightbox. */
+export function ReceiptChip({ src, title }: { src: string; title?: string }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <button
+        type="button"
+        onClick={() => setOpen(true)}
+        className="flex min-h-10 items-center gap-1.5 rounded-full border border-sky-500 bg-sky-500/10 px-3 text-xs font-semibold text-sky-700 dark:text-sky-300"
+      >
+        <ReceiptText aria-hidden className="size-3.5" /> মেমো দেখুন
+      </button>
+      {open && (
+        <ReceiptLightbox src={src} title={title} onClose={() => setOpen(false)} />
+      )}
+    </>
+  );
+}

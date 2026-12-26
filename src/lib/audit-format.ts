@@ -57,6 +57,11 @@ const META: Record<string, AuditMeta> = {
   PRO_UPGRADE_REQUESTED: { labelBn: "প্রো আপগ্রেডের পেমেন্ট রিকোয়েস্ট পাঠানো হয়েছে", category: "mess", tone: "warning" },
   PRO_PLAN_ACTIVATED: { labelBn: "প্রো প্ল্যান চালু হয়েছে", category: "mess", tone: "positive" },
   PRO_UPGRADE_REJECTED: { labelBn: "প্রো আপগ্রেড রিকোয়েস্ট বাতিল হয়েছে", category: "mess", tone: "danger" },
+  ENTRY_FLAG_CREATED: { labelBn: "এন্ট্রি নিয়ে প্রশ্ন তোলা হয়েছে", category: "mess", tone: "warning" },
+  ENTRY_FLAG_RESOLVED: { labelBn: "এন্ট্রির প্রশ্ন মীমাংসা হয়েছে", category: "mess", tone: "positive" },
+  BAZAAR_DUTY_CREATED: { labelBn: "বাজার ডিউটি দেওয়া হয়েছে", category: "expense", tone: "neutral" },
+  BAZAAR_DUTY_UPDATED: { labelBn: "বাজার ডিউটি বদলানো হয়েছে", category: "expense", tone: "warning" },
+  BAZAAR_DUTY_DELETED: { labelBn: "বাজার ডিউটি মুছে ফেলা হয়েছে", category: "expense", tone: "danger" },
   LEGACY_V2_IMPORTED: { labelBn: "পুরোনো backup ইম্পোর্ট করা হয়েছে", category: "mess", tone: "positive" },
 };
 
@@ -86,6 +91,8 @@ const SKIP_KEYS = new Set([
   "createdAt",
   "messId",
   "monthId",
+  // Receipt data URLs must never render in the audit diff.
+  "receiptImage",
 ]);
 
 function isPlainObject(v: unknown): v is Record<string, unknown> {

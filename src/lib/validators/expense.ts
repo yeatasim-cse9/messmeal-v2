@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { AppError } from "@/lib/errors";
 import { ISO_DATE_REGEX } from "@/types/domain";
+import { receiptImageSchema } from "./transparency";
 
 const amountTaka = z.number().finite().positive().max(10_000_000);
 const date = z.string().regex(ISO_DATE_REGEX, "তারিখের ফরম্যাট YYYY-MM-DD হতে হবে");
@@ -13,6 +14,7 @@ export const createExpenseSchema = z
     source: z.enum(["shared", "personal", "baki"]),
     paidByMemberId: z.string().optional().nullable(),
     amountTaka,
+    receiptImage: receiptImageSchema,
   })
   .refine((v) => v.source !== "personal" || !!v.paidByMemberId?.trim(), {
     message: "Personal খরচে কে দিয়েছেন তা বেছে নিন",

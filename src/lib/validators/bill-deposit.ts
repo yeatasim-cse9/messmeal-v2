@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { ISO_DATE_REGEX } from "@/types/domain";
+import { receiptImageSchema } from "./transparency";
 
 const amountTaka = z.number().finite().positive().max(10_000_000);
 const date = z.string().regex(ISO_DATE_REGEX, "তারিখের ফরম্যাট YYYY-MM-DD হতে হবে");
@@ -11,6 +12,7 @@ export const createBillSchema = z.object({
   amountTaka,
   paidByMemberId: z.string().optional().nullable(),
   splitAmongMemberIds: z.array(z.string().min(1)).default([]),
+  receiptImage: receiptImageSchema,
 });
 export const updateBillSchema = createBillSchema;
 export const toggleBillPaidSchema = z.object({ isPaid: z.boolean() });

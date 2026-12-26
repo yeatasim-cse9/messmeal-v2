@@ -8,6 +8,10 @@ import {
   type ExpenseSource,
 } from "@/types/domain";
 import { positivePaisa } from "./shared";
+import {
+  RECEIPT_IMAGE_MAX_LENGTH,
+  RECEIPT_IMAGE_REGEX,
+} from "@/lib/validators/transparency";
 
 export interface IExpense {
   messId: Types.ObjectId;
@@ -19,6 +23,8 @@ export interface IExpense {
   paidByMemberId: Types.ObjectId | null;
   amountPaisa: number;
   bakiPaidPaisa: number;
+  /** Client-compressed receipt photo data URL, or null. */
+  receiptImage?: string | null;
   isDeleted: boolean;
   createdBy: Types.ObjectId;
   createdAt: Date;
@@ -58,6 +64,16 @@ const expenseSchema = new Schema<IExpense>(
         },
         message:
           "bakiPaidPaisa must be a non-negative integer (paisa) not exceeding amountPaisa",
+      },
+    },
+    receiptImage: {
+      type: String,
+      default: null,
+      maxlength: RECEIPT_IMAGE_MAX_LENGTH,
+      validate: {
+        validator: (v: string | null | undefined) =>
+          v == null || RECEIPT_IMAGE_REGEX.test(v),
+        message: "receiptImage must be a jpeg/webp/png base64 data URL",
       },
     },
     isDeleted: { type: Boolean, default: false },

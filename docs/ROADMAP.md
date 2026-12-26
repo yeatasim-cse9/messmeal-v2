@@ -37,6 +37,8 @@
 - Task 28: member live card + month-end food-cost projection,
   bill payout tracker (isPaid/paidAt, বাসা ভাড়া chip), settlement
   checklist (settledTransferKeys, works after month lock).
+- Task 29: mess transparency suite — receipt photos, personal
+  breakdown slip, entry dispute flags, bazaar duty roster.
 - Backlog: rename product before selling (name taken), custom domain,
   hostel-owner B2B motion, first paying customers, owner login/first-mess
   real-world test, monitoring/backups review, Playwright logged-in flows.

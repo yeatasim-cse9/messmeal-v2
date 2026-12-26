@@ -138,6 +138,7 @@ export async function POST(req: Request, ctx: Ctx) {
             paidByMemberId,
             amountPaisa,
             bakiPaidPaisa: 0,
+            receiptImage: body.receiptImage ?? null,
             isDeleted: false,
             createdBy: user._id,
           },
@@ -153,7 +154,7 @@ export async function POST(req: Request, ctx: Ctx) {
           action: "EXPENSE_CREATED",
           entityType: "Expense",
           entityId: created._id,
-          after: serializeExpense(created),
+          after: serializeExpense(created, { forAudit: true }),
         },
         session,
       );

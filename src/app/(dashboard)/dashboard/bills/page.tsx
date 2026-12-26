@@ -12,13 +12,15 @@ import { formatMonthLabelBn, lastDayOfMonth, toBnDigits } from "@/lib/date";
 import { formatBDT, paisaToTaka, takaToPaisa } from "@/lib/money";
 import { cn } from "@/lib/utils";
 import { defaultDateForMonth } from "@/lib/validators/meal";
+import { ReceiptChip, ReceiptPicker } from "@/components/transparency/ReceiptPicker";
+import { EntryFlags } from "@/components/transparency/EntryFlags";
 
 interface Member { id: string; displayName: string; role: string; status: string }
 interface BillRow {
   id: string; date: string; name: string; amountPaisa: number;
   paidByMemberId: string | null; splitAmongMemberIds: string[];
   isPaid: boolean; paidAt: string | null;
-  runningTotalPaisa: number;
+  runningTotalPaisa: number; receiptImage?: string | null;
 }
 interface BillsResponse {
   monthStatus: string; myRole: string; members: Member[];
@@ -195,6 +197,9 @@ export default function BillsPage() {
                   {b.isPaid ? "পরিশোধিত ✓" : "বাকি"}
                 </span>
               )}
+              {b.receiptImage && (
+                <ReceiptChip src={b.receiptImage} title={`${b.name} — মেমো`} />
+              )}
             </div>
             {b.splitAmongMemberIds.length > 0 && (
               <p className="mt-2 text-xs text-muted-foreground">
@@ -213,6 +218,8 @@ export default function BillsPage() {
                 </button>
               </div>
             )}
+            <EntryFlags base={base} entityType="bill" entityId={b.id}
+              canResolve={privileged} showToast={showToast} />
           </article>
         );
       })}
@@ -353,6 +360,9 @@ function BillForm({ monthKey, members, editing, saving, onCancel, onSave }: {
   const [paidBy, setPaidBy] = useState(editing?.paidByMemberId ?? "");
   const [customSplit, setCustomSplit] = useState((editing?.splitAmongMemberIds.length ?? 0) > 0);
   const [splitIds, setSplitIds] = useState<string[]>(editing?.splitAmongMemberIds ?? []);
+  const [receiptImage, setReceiptImage] = useState<string | null>(
+    editing?.receiptImage ?? null,
+  );
   const [touched, setTouched] = useState<Record<string, boolean>>({});
   const [submitted, setSubmitted] = useState(false);
 
@@ -387,6 +397,7 @@ function BillForm({ monthKey, members, editing, saving, onCancel, onSave }: {
           date, name: name.trim(), amountTaka: amountNum,
           paidByMemberId: paidBy || null,
           splitAmongMemberIds: customSplit ? splitIds : [],
+          receiptImage,
         });
         // No synchronous reset: parent resets via formResetKey on success only.
       }}>
@@ -506,6 +517,9 @@ function BillForm({ monthKey, members, editing, saving, onCancel, onSave }: {
             </p>
           )}
         </div>
+      </div>
+      <div className="mt-3 min-w-0">
+        <ReceiptPicker value={receiptImage} onChange={setReceiptImage} disabled={saving} />
       </div>
       <div className="mt-4 flex gap-2">
         <button type="submit" disabled={saving}

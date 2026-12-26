@@ -44,6 +44,8 @@
 | Hotfix 27.1 | Single sidebar toggle: duplicate aside-header PanelLeftClose removed, only top-header md+ toggle remains (Bengali aria-labels, aria-expanded/controls) | `f398be3` | 186 + Playwright 42 |
 | 28 | Member live card + month-end projection (lib/projection pure, আমার হিসাব card, আনুমানিক strip, summary myMembershipId, own-row highlight), bill payout tracker (Bill.isPaid/paidAt, PATCH toggle + audit, বাসা ভাড়া chip first, পরিশোধিত ✓/বাকি badge + পরিশোধিত X/Y pill), settlement checklist (Month.settledTransferKeys, PATCH settlement-checks open+locked atomic $addToSet/$pull + audit, সম্পন্ন ✓/বাকি toggles + সম্পন্ন X/Y, amount-keyed invalidation); core ledger/settlement/month-close math untouched | (this commit) | 196 + Playwright 42 |
 
+| 29 | Mess transparency suite: receipt/memo photo on expenses+bills (canvas compress ≤900px WebP/JPEG q0.62 ≤180KB, data-URL ≤240k chars validated, মেমো দেখুন lightbox, audit payloads carry hasReceipt only), personal formula breakdown slip (MemberBreakdownModal from dashboard/summary rows + বিস্তারিত রসিদ, WhatsApp/কপি), entry dispute flags (EntryFlag model, flags GET/POST/PATCH tenant-isolated, প্রশ্ন করুন + সমাধান ✓, audit), bazaar duty roster (BazaarDuty model, duties GET/POST single+bulk/PATCH/DELETE, খরচ ও বাকি \| বাজার ডিউটি tab, অটো-রোটেশন, সম্পন্ন/মিস counts); core ledger/settlement/month-close math untouched | (this commit) | 216 + Playwright 42 |
+
 ## Page status (19 routes)
 
 | Route | Status |

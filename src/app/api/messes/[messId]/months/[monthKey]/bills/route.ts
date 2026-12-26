@@ -81,13 +81,14 @@ export async function POST(req: Request, ctx: Ctx) {
           messId, monthId: month._id, date: body.date, name: body.name, amountPaisa,
           paidByMemberId: body.paidByMemberId || null,
           splitAmongMemberIds: body.splitAmongMemberIds,
+          receiptImage: body.receiptImage ?? null,
           isDeleted: false, createdBy: user._id,
         }],
         { session },
       );
       if (!created) throw new AppError(500, "CREATE_FAILED", "বিল যোগ করা যায়নি");
       await writeAuditLog(
-        { messId, monthId: month._id, actorUserId: user._id, action: "BILL_CREATED", entityType: "Bill", entityId: created._id, after: serializeBill(created) },
+        { messId, monthId: month._id, actorUserId: user._id, action: "BILL_CREATED", entityType: "Bill", entityId: created._id, after: serializeBill(created, { forAudit: true }) },
         session,
       );
       return created;

@@ -34,12 +34,12 @@ export async function PATCH(req: Request, ctx: Ctx) {
         assertMonthOpen(month);
         const existing = await Bill.findOne({ _id: billId, messId, monthId: month._id, isDeleted: false }).session(session);
         if (!existing) throw new AppError(404, "BILL_NOT_FOUND", "বিলটি পাওয়া যায়নি");
-        const before = serializeBill(existing);
+        const before = serializeBill(existing, { forAudit: true });
         existing.isPaid = isPaid;
         existing.paidAt = isPaid ? new Date() : null;
         await existing.save({ session });
         await writeAuditLog(
-          { messId, monthId: month._id, actorUserId: user._id, action: "BILL_PAID_UPDATED", entityType: "Bill", entityId: existing._id, before, after: serializeBill(existing) },
+          { messId, monthId: month._id, actorUserId: user._id, action: "BILL_PAID_UPDATED", entityType: "Bill", entityId: existing._id, before, after: serializeBill(existing, { forAudit: true }) },
           session,
         );
         return existing;
@@ -66,15 +66,18 @@ export async function PATCH(req: Request, ctx: Ctx) {
         if (found !== ids.length)
           throw new AppError(400, "MEMBER_NOT_IN_MESS", "কোনো সদস্য এই মেসের নন");
       }
-      const before = serializeBill(existing);
+      const before = serializeBill(existing, { forAudit: true });
       existing.date = body.date;
       existing.name = body.name;
       existing.amountPaisa = amountPaisa;
       existing.paidByMemberId = (body.paidByMemberId || null) as never;
       existing.splitAmongMemberIds = body.splitAmongMemberIds as never;
+      // undefined = keep existing receipt; null = remove it.
+      if (body.receiptImage !== undefined)
+        existing.receiptImage = body.receiptImage;
       await existing.save({ session });
       await writeAuditLog(
-        { messId, monthId: month._id, actorUserId: user._id, action: "BILL_UPDATED", entityType: "Bill", entityId: existing._id, before, after: serializeBill(existing) },
+        { messId, monthId: month._id, actorUserId: user._id, action: "BILL_UPDATED", entityType: "Bill", entityId: existing._id, before, after: serializeBill(existing, { forAudit: true }) },
         session,
       );
       return existing;
@@ -95,7 +98,7 @@ export async function DELETE(req: Request, ctx: Ctx) {
       assertMonthOpen(month);
       const existing = await Bill.findOne({ _id: billId, messId, monthId: month._id, isDeleted: false }).session(session);
       if (!existing) throw new AppError(404, "BILL_NOT_FOUND", "বিলটি পাওয়া যায়নি");
-      const before = serializeBill(existing);
+      const before = serializeBill(existing, { forAudit: true });
       existing.isDeleted = true;
       await existing.save({ session });
       await writeAuditLog(

@@ -13,6 +13,9 @@ import { formatBDT } from "@/lib/money";
 import { buildSettlementShareText } from "@/lib/summary-format";
 import { cn } from "@/lib/utils";
 import type { MonthSummary } from "@/services/month-summary.service";
+import { MemberBreakdownModal } from "@/components/summary/MemberBreakdownModal";
+import type { MemberLedgerRow } from "@/services/accounting";
+import { ReceiptText } from "lucide-react";
 
 async function fetchSummary(
   messId: string,
@@ -44,6 +47,8 @@ export default function SummaryPage() {
   const [ackBaki, setAckBaki] = useState(false);
   const [reopenReason, setReopenReason] = useState("");
   const [nextMonthJump, setNextMonthJump] = useState<string | null>(null);
+  const [breakdownMember, setBreakdownMember] =
+    useState<MemberLedgerRow | null>(null);
 
   const invalidateAll = () =>
     queryClient.invalidateQueries({ queryKey: ["summary"] });
@@ -308,7 +313,12 @@ export default function SummaryPage() {
             {ledger.members.map((m) => (
               <tr key={m.memberId}>
                 <td className="py-2.5 pr-2 font-medium">
-                  {m.displayName ?? "সদস্য"}
+                  <button type="button" onClick={() => setBreakdownMember(m)}
+                    aria-label={`${m.displayName ?? "সদস্য"}-এর বিস্তারিত রসিদ দেখুন`}
+                    className="flex min-h-10 items-center gap-1.5 rounded-lg px-1 text-left font-medium hover:bg-accent print:min-h-0">
+                    {m.displayName ?? "সদস্য"}
+                    <ReceiptText aria-hidden className="size-3.5 shrink-0 text-muted-foreground print:hidden" />
+                  </button>
                 </td>
                 <td className="py-2.5 pr-2 text-right">
                   {formatBDT(m.openingBalancePaisa)}
@@ -364,9 +374,13 @@ export default function SummaryPage() {
         {ledger.members.map((m) => (
           <article key={m.memberId} className={card}>
             <div className="flex items-start justify-between gap-2">
-              <h2 className="font-semibold">{m.displayName ?? "সদস্য"}</h2>
+              <h2 className="min-w-0 font-semibold">{m.displayName ?? "সদস্য"}</h2>
               {balanceCell(m.balancePaisa)}
             </div>
+            <button type="button" onClick={() => setBreakdownMember(m)}
+              className="mt-2 flex min-h-10 items-center gap-1.5 rounded-full border px-3.5 text-xs font-semibold hover:bg-accent print:hidden">
+              <ReceiptText aria-hidden className="size-3.5" /> বিস্তারিত রসিদ
+            </button>
             <dl className="mt-2 grid grid-cols-2 gap-x-3 gap-y-1 text-sm text-muted-foreground">
               <div className="flex justify-between">
                 <dt>ওপেনিং</dt>
@@ -785,6 +799,17 @@ export default function SummaryPage() {
           </li>
         </ul>
       </section>
+      {breakdownMember && (
+        <MemberBreakdownModal
+          member={{
+            ...breakdownMember,
+            mealRatePaisa: ledger.mealRatePaisa,
+            monthLabel,
+            messName: activeMess?.name,
+          }}
+          onClose={() => setBreakdownMember(null)}
+        />
+      )}
       <ToastBanner toast={toast} />
     </div>
   );

@@ -1,6 +1,10 @@
 import { Schema, model, models, type Model, type Types } from "mongoose";
 import { ISO_DATE_REGEX } from "@/types/domain";
 import { positivePaisa } from "./shared";
+import {
+  RECEIPT_IMAGE_MAX_LENGTH,
+  RECEIPT_IMAGE_REGEX,
+} from "@/lib/validators/transparency";
 
 export interface IBill {
   messId: Types.ObjectId;
@@ -14,6 +18,8 @@ export interface IBill {
   splitAmongMemberIds: Types.ObjectId[];
   isPaid: boolean;
   paidAt: Date | null;
+  /** Client-compressed receipt photo data URL, or null. */
+  receiptImage?: string | null;
   isDeleted: boolean;
   createdBy: Types.ObjectId;
   createdAt: Date;
@@ -41,6 +47,16 @@ const billSchema = new Schema<IBill>(
     ],
     isPaid: { type: Boolean, default: false },
     paidAt: { type: Date, default: null },
+    receiptImage: {
+      type: String,
+      default: null,
+      maxlength: RECEIPT_IMAGE_MAX_LENGTH,
+      validate: {
+        validator: (v: string | null | undefined) =>
+          v == null || RECEIPT_IMAGE_REGEX.test(v),
+        message: "receiptImage must be a jpeg/webp/png base64 data URL",
+      },
+    },
     isDeleted: { type: Boolean, default: false },
     createdBy: { type: Schema.Types.ObjectId, ref: "User", required: true },
   },

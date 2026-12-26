@@ -49,7 +49,31 @@ export const canSeeInviteCode = (role: MessRole) => role === "manager" || role =
 import type { IBakiPayment } from "@/models/BakiPayment";
 import type { IExpense } from "@/models/Expense";
 
-export function serializeExpense(e: HydratedDocument<IExpense>) {
+interface SerializedExpenseBase {
+  id: string;
+  date: string;
+  desc: string;
+  category: IExpense["category"];
+  source: IExpense["source"];
+  paidByMemberId: string | null;
+  amountPaisa: number;
+  bakiPaidPaisa: number;
+  bakiRemainingPaisa: number;
+  createdBy: string;
+}
+
+export function serializeExpense(
+  e: HydratedDocument<IExpense>,
+  opts: { forAudit: true },
+): SerializedExpenseBase & { hasReceipt: boolean };
+export function serializeExpense(
+  e: HydratedDocument<IExpense>,
+  opts?: { forAudit?: false },
+): SerializedExpenseBase & { receiptImage: string | null; hasReceipt: boolean };
+export function serializeExpense(
+  e: HydratedDocument<IExpense>,
+  opts: { forAudit?: boolean } = {},
+) {
   return {
     id: String(e._id),
     date: e.date,
@@ -60,6 +84,10 @@ export function serializeExpense(e: HydratedDocument<IExpense>) {
     amountPaisa: e.amountPaisa,
     bakiPaidPaisa: e.bakiPaidPaisa,
     bakiRemainingPaisa: e.source === "baki" ? e.amountPaisa - e.bakiPaidPaisa : 0,
+    // Audit payloads must never embed the receipt data URL.
+    ...(opts.forAudit
+      ? { hasReceipt: !!e.receiptImage }
+      : { receiptImage: e.receiptImage ?? null, hasReceipt: !!e.receiptImage }),
     createdBy: String(e.createdBy),
   };
 }
@@ -80,7 +108,30 @@ export function serializeBakiPayment(p: HydratedDocument<IBakiPayment>) {
 import type { IBill } from "@/models/Bill";
 import type { IDeposit } from "@/models/Deposit";
 
-export function serializeBill(b: HydratedDocument<IBill>) {
+interface SerializedBillBase {
+  id: string;
+  date: string;
+  name: string;
+  amountPaisa: number;
+  paidByMemberId: string | null;
+  splitAmongMemberIds: string[];
+  isPaid: boolean;
+  paidAt: string | null;
+  createdBy: string;
+}
+
+export function serializeBill(
+  b: HydratedDocument<IBill>,
+  opts: { forAudit: true },
+): SerializedBillBase & { hasReceipt: boolean };
+export function serializeBill(
+  b: HydratedDocument<IBill>,
+  opts?: { forAudit?: false },
+): SerializedBillBase & { receiptImage: string | null; hasReceipt: boolean };
+export function serializeBill(
+  b: HydratedDocument<IBill>,
+  opts: { forAudit?: boolean } = {},
+) {
   return {
     id: String(b._id),
     date: b.date,
@@ -90,7 +141,49 @@ export function serializeBill(b: HydratedDocument<IBill>) {
     splitAmongMemberIds: (b.splitAmongMemberIds ?? []).map(String),
     isPaid: b.isPaid ?? false,
     paidAt: b.paidAt ? new Date(b.paidAt).toISOString() : null,
+    // Audit payloads must never embed the receipt data URL.
+    ...(opts.forAudit
+      ? { hasReceipt: !!b.receiptImage }
+      : { receiptImage: b.receiptImage ?? null, hasReceipt: !!b.receiptImage }),
     createdBy: String(b.createdBy),
+  };
+}
+
+import type { IEntryFlag } from "@/models/EntryFlag";
+import type { IBazaarDuty } from "@/models/BazaarDuty";
+
+export function serializeEntryFlag(
+  f: HydratedDocument<IEntryFlag>,
+  raisedByName?: string | null,
+) {
+  return {
+    id: String(f._id),
+    entityType: f.entityType,
+    entityId: String(f.entityId),
+    raisedByMemberId: String(f.raisedByMemberId),
+    raisedByName: raisedByName ?? null,
+    note: f.note,
+    status: f.status,
+    resolutionNote: f.resolutionNote ?? null,
+    resolvedByUserId: f.resolvedByUserId ? String(f.resolvedByUserId) : null,
+    resolvedAt: f.resolvedAt ? new Date(f.resolvedAt).toISOString() : null,
+    createdAt: f.createdAt ? new Date(f.createdAt).toISOString() : null,
+  };
+}
+
+export function serializeBazaarDuty(
+  d: HydratedDocument<IBazaarDuty>,
+  assignedName?: string | null,
+) {
+  return {
+    id: String(d._id),
+    date: d.date,
+    assignedMemberId: String(d.assignedMemberId),
+    assignedName: assignedName ?? null,
+    status: d.status,
+    note: d.note ?? "",
+    createdBy: String(d.createdBy),
+    createdAt: d.createdAt ? new Date(d.createdAt).toISOString() : null,
   };
 }
 

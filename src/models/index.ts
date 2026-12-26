@@ -10,3 +10,14 @@ export { Deposit, type IDeposit } from "./Deposit";
 export { AuditLog, type IAuditLog } from "./AuditLog";
 export { Subscription, type ISubscription } from "./Subscription";
 export { PlatformConfig, type IPlatformConfig } from "./PlatformConfig";
+export {
+  EntryFlag,
+  type IEntryFlag,
+  type EntryFlagEntityType,
+  type EntryFlagStatus,
+} from "./EntryFlag";
+export {
+  BazaarDuty,
+  type IBazaarDuty,
+  type BazaarDutyStatus,
+} from "./BazaarDuty";
