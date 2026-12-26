@@ -7,14 +7,14 @@
   members, summary, audit, billing, settings; `(dashboard)/admin/payments`.
 - `src/app/api/` auth/session+me, health, messes (CRUD/join), messes/[messId]/
   members, meals, expenses(+baki-payments), bills, deposits, summary, audit,
-  billing(+request), export, import/legacy-v2, months close/reopen/export,
+  billing(+request), export, import/legacy-v2, months close/reopen/export/settlement-checks,
   admin/payments(+decision), admin/config, messes/[messId]/invite/rotate,
   messes/[messId]/leave, DELETE messes/[messId] (soft-archive),
   messes/join/preview (public,
 rate-limited, privacy-safe claim/invite preview, no PII).
 - `src/components/` layout/DashboardShell, providers (AppProviders,
   MessProvider, PwaRegister), ui (Feedback, Skeleton), charts.
-- `src/lib/` auth, firebase-*, db, env, rbac, plans, admin/super-admin,
+- `src/lib/` projection (pure month-end food-cost estimate), auth, firebase-*, db, env, rbac, plans, admin/super-admin,
   rate-limit, errors, money, date, audit(-format), export, validators/*.
 - `src/services/` accounting, settlement, month-summary, month-close (pure
   accounting core, zero DB imports in accounting/settlement).
@@ -24,10 +24,11 @@ rate-limited, privacy-safe claim/invite preview, no PII).
 User (firebaseUid unique), Mess (inviteCode unique, archivedAt soft-archive
 — filtered out of list/requireMessAccess/join/preview), MessMembership
 (partial unique messId+userId, claimCode sparse unique, {messId,status}),
-Month (unique {messId,monthKey}, member snapshot, signed openingBalances),
+Month (unique {messId,monthKey}, member snapshot, signed openingBalances,
+carryForwardSourceMonthKey, settledTransferKeys checklist),
 MealEntry (unique mess/month/member/date, B/L/D 0–5 guest 0–20),
 Expense ({messId,monthId,isDeleted,date:-1}, baki fields), BakiPayment
-({messId,monthId,expenseId}), Bill ({messId,monthId,isDeleted}, split list),
+({messId,monthId,expenseId}), Bill ({messId,monthId,isDeleted}, split list, isPaid/paidAt payout tracker),
 Deposit ({messId,monthId,memberId,isDeleted}, pending/verified/rejected),
 AuditLog (append-only immutable, {messId,createdAt:-1}),
 Subscription ({messId,validUntil:-1}, trxId sparse unique),

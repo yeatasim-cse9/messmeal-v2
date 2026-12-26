@@ -12,6 +12,8 @@ export interface IBill {
   paidByMemberId: Types.ObjectId | null;
   /** Empty means split among all active members of that month. */
   splitAmongMemberIds: Types.ObjectId[];
+  isPaid: boolean;
+  paidAt: Date | null;
   isDeleted: boolean;
   createdBy: Types.ObjectId;
   createdAt: Date;
@@ -37,6 +39,8 @@ const billSchema = new Schema<IBill>(
     splitAmongMemberIds: [
       { type: Schema.Types.ObjectId, ref: "MessMembership" },
     ],
+    isPaid: { type: Boolean, default: false },
+    paidAt: { type: Date, default: null },
     isDeleted: { type: Boolean, default: false },
     createdBy: { type: Schema.Types.ObjectId, ref: "User", required: true },
   },

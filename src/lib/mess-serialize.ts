@@ -88,6 +88,8 @@ export function serializeBill(b: HydratedDocument<IBill>) {
     amountPaisa: b.amountPaisa,
     paidByMemberId: b.paidByMemberId ? String(b.paidByMemberId) : null,
     splitAmongMemberIds: (b.splitAmongMemberIds ?? []).map(String),
+    isPaid: b.isPaid ?? false,
+    paidAt: b.paidAt ? new Date(b.paidAt).toISOString() : null,
     createdBy: String(b.createdBy),
   };
 }

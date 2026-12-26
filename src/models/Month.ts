@@ -19,6 +19,7 @@ export interface IMonth {
   memberIds: Types.ObjectId[];
   openingBalances: IOpeningBalance[];
   carryForwardSourceMonthKey?: string | null;
+  settledTransferKeys: string[];
   closedAt?: Date | null;
   closedBy?: Types.ObjectId | null;
   version: number;
@@ -60,6 +61,7 @@ const monthSchema = new Schema<IMonth>(
         message: "carryForwardSourceMonthKey must be YYYY-MM",
       },
     },
+    settledTransferKeys: { type: [String], default: [] },
     closedAt: { type: Date, default: null },
     closedBy: { type: Schema.Types.ObjectId, ref: "User", default: null },
     version: { type: Number, default: 1 },

@@ -6,7 +6,7 @@ import { AppError, handleApiError } from "@/lib/errors";
 import { serializeBill } from "@/lib/mess-serialize";
 import { takaToPaisa } from "@/lib/money";
 import { assertMonthOpen, getOrCreateMonth, requireMessAccess } from "@/lib/rbac";
-import { updateBillSchema } from "@/lib/validators/bill-deposit";
+import { toggleBillPaidSchema, updateBillSchema } from "@/lib/validators/bill-deposit";
 import { Bill } from "@/models/Bill";
 import { MessMembership } from "@/models/MessMembership";
 import { MONTH_KEY_REGEX } from "@/types/domain";
@@ -25,7 +25,28 @@ export async function PATCH(req: Request, ctx: Ctx) {
     const { messId, monthKey, billId } = await ctx.params;
     const { user } = await requireMessAccess(messId, ["manager", "co_manager"], req);
     assertIds(monthKey, billId);
-    const body = updateBillSchema.parse(await req.json());
+    const raw = await req.json();
+    // Payout toggle: { isPaid: boolean } only (no full bill payload).
+    if (raw && typeof raw === "object" && "isPaid" in raw && !("date" in raw)) {
+      const { isPaid } = toggleBillPaidSchema.parse(raw);
+      const toggled = await withMongoTransaction(async (session) => {
+        const month = await getOrCreateMonth(messId, monthKey, session);
+        assertMonthOpen(month);
+        const existing = await Bill.findOne({ _id: billId, messId, monthId: month._id, isDeleted: false }).session(session);
+        if (!existing) throw new AppError(404, "BILL_NOT_FOUND", "বিলটি পাওয়া যায়নি");
+        const before = serializeBill(existing);
+        existing.isPaid = isPaid;
+        existing.paidAt = isPaid ? new Date() : null;
+        await existing.save({ session });
+        await writeAuditLog(
+          { messId, monthId: month._id, actorUserId: user._id, action: "BILL_PAID_UPDATED", entityType: "Bill", entityId: existing._id, before, after: serializeBill(existing) },
+          session,
+        );
+        return existing;
+      });
+      return NextResponse.json({ bill: serializeBill(toggled) });
+    }
+    const body = updateBillSchema.parse(raw);
     if (!body.date.startsWith(`${monthKey}-`))
       throw new AppError(400, "DATE_MONTH_MISMATCH", "তারিখটি নির্বাচিত মাসের মধ্যে নয়");
     const amountPaisa = takaToPaisa(body.amountTaka);

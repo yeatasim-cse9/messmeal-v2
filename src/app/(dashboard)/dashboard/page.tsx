@@ -10,7 +10,8 @@ import {
   ExpenseBreakdownBar,
 } from "@/components/charts/MessCharts";
 import { useMess } from "@/components/providers/MessProvider";
-import { formatMonthLabelBn, getPrevMonthKey } from "@/lib/date";
+import { formatMonthLabelBn, getDhakaTodayISO, getPrevMonthKey, toBnDigits } from "@/lib/date";
+import { calculateMemberMonthProjection } from "@/lib/projection";
 import { DashboardSkeleton } from "@/components/ui/Skeleton";
 import { BarChart3, Lock, ShoppingBasket, Users, UtensilsCrossed, Wallet, Zap } from "lucide-react";
 import { formatBDT } from "@/lib/money";
@@ -71,6 +72,20 @@ export default function DashboardPage() {
   const locked = month.status === "locked";
   const privileged =
     activeMess?.role === "manager" || activeMess?.role === "co_manager";
+
+  const myRow = summaryQuery.data.myMembershipId
+    ? ledger.members.find((m) => m.memberId === summaryQuery.data.myMembershipId)
+    : undefined;
+  const projection = myRow
+    ? calculateMemberMonthProjection({
+        monthKey: selectedMonth,
+        monthStatus: month.status,
+        todayIso: getDhakaTodayISO(),
+        memberMeals: myRow.meals,
+        mealRatePaisa: ledger.mealRatePaisa,
+        memberCurrentBalancePaisa: myRow.balancePaisa,
+      })
+    : null;
 
   const prevRate = prevQuery.data?.ledger.mealRatePaisa ?? 0;
   const deltaPaisa =
@@ -138,6 +153,44 @@ export default function DashboardPage() {
           </div>
         </div>
       </section>
+
+      {myRow && (
+        <section className={card} aria-label="আমার হিসাব">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="font-semibold">আমার হিসাব</h2>
+            <span className={`rounded-full px-2.5 py-1 text-xs font-semibold ${myRow.balancePaisa > 0 ? "bg-emerald-500/10 text-emerald-700 dark:text-emerald-400" : myRow.balancePaisa < 0 ? "bg-rose-500/10 text-rose-700 dark:text-rose-400" : "bg-muted text-muted-foreground"}`}>
+              {myRow.balancePaisa > 0 ? "পাবেন" : myRow.balancePaisa < 0 ? "দেবেন" : "মিলে গেছে"}
+            </span>
+          </div>
+          <div className="mt-3 grid grid-cols-3 gap-3 text-center">
+            <div className="min-w-0">
+              <p className="text-xs text-muted-foreground">মোট জমা</p>
+              <p className="truncate font-bold">{formatBDT(myRow.depositPaisa)}</p>
+            </div>
+            <div className="min-w-0">
+              <p className="text-xs text-muted-foreground">আজ পর্যন্ত খরচ</p>
+              <p className="truncate font-bold">{formatBDT(myRow.totalDebitPaisa)}</p>
+            </div>
+            <div className="min-w-0">
+              <p className="text-xs text-muted-foreground">আজকের ব্যালেন্স</p>
+              <p className={`truncate font-bold ${myRow.balancePaisa > 0 ? "text-emerald-600 dark:text-emerald-400" : myRow.balancePaisa < 0 ? "text-rose-600 dark:text-rose-400" : ""}`}>{formatBDT(Math.abs(myRow.balancePaisa))}</p>
+            </div>
+          </div>
+          {projection && (
+            <div className="mt-3 flex flex-wrap items-center gap-2 rounded-xl bg-muted/60 px-3 py-2.5 text-sm tabular-nums">
+              <span className="rounded-full bg-amber-500/15 px-2 py-0.5 text-xs font-semibold text-amber-700 dark:text-amber-400">আনুমানিক</span>
+              <span>
+                মিলের হার {formatBDT(Math.round(ledger.mealRatePaisa), { decimals: 2 })}/মিল · দৈনিক গড় {toBnDigits(projection.dailyAvgMeals.toFixed(1))} মিল — মাস শেষে{" "}
+                {projection.projectedEndBalancePaisa > 0
+                  ? <>আরও প্রায় <span className="font-bold text-emerald-600 dark:text-emerald-400">{formatBDT(projection.projectedEndBalancePaisa)} পেতে পারেন</span></>
+                  : projection.projectedEndBalancePaisa < 0
+                    ? <>প্রায় <span className="font-bold text-rose-600 dark:text-rose-400">{formatBDT(Math.abs(projection.projectedEndBalancePaisa))} দিতে হতে পারে</span></>
+                    : <span className="font-bold">হিসাব মিলে যেতে পারে</span>}
+              </span>
+            </div>
+          )}
+        </section>
+      )}
 
       <div className="no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4 pb-1">
         {quickActions.map(({ href, label, icon: Icon, chip }) => (
@@ -212,7 +265,7 @@ export default function DashboardPage() {
             {ledger.members.map((m, i) => {
               const tints = ["bg-emerald-500/10 text-emerald-700 dark:text-emerald-300", "bg-amber-500/10 text-amber-700 dark:text-amber-300", "bg-sky-500/10 text-sky-700 dark:text-sky-300", "bg-violet-500/10 text-violet-700 dark:text-violet-300", "bg-rose-500/10 text-rose-700 dark:text-rose-300"];
               return (
-                <li key={m.memberId} className="flex items-center gap-3 py-3">
+                <li key={m.memberId} className={`flex items-center gap-3 py-3 ${m.memberId === summaryQuery.data.myMembershipId ? "rounded-xl bg-emerald-500/5 px-2" : ""}`}>
                   <span aria-hidden className={`flex size-10 shrink-0 items-center justify-center rounded-full font-bold ${tints[i % tints.length]}`}>
                     {(m.displayName ?? "স").slice(0, 1)}
                   </span>

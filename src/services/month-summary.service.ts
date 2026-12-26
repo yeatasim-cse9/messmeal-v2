@@ -22,7 +22,8 @@ import {
 export interface MonthSummary {
   messId: string;
   monthKey: string;
-  month: { id: string | null; status: string; exists: boolean };
+  month: { id: string | null; status: string; exists: boolean; settledTransferKeys: string[] };
+  myMembershipId?: string;
   ledger: MonthLedgerResult;
   fundSettlement: SettlementTransfer[];
   minCashFlowSettlement: SettlementTransfer[];
@@ -108,6 +109,7 @@ export async function getMonthSummary(
       id: month ? String(month._id) : null,
       status: month?.status ?? "open",
       exists: Boolean(month),
+      settledTransferKeys: month?.settledTransferKeys ?? [],
     },
     ledger,
     fundSettlement: calculateFundSettlement(ledger),

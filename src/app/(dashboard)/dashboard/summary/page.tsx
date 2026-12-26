@@ -105,6 +105,28 @@ export default function SummaryPage() {
     onError: (e: Error) => showToast(e.message, "error"),
   });
 
+  const settlementCheckMutation = useMutation({
+    mutationFn: async (vars: { transferKey: string; settled: boolean }) => {
+      const res = await fetch(
+        `/api/messes/${activeMessId}/months/${selectedMonth}/settlement-checks`,
+        {
+          method: "PATCH",
+          credentials: "same-origin",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(vars),
+        },
+      );
+      const data = (await res.json().catch(() => ({}))) as { error?: { message?: string } };
+      if (!res.ok) throw new Error(data.error?.message ?? "হালনাগাদ হয়নি");
+      return data;
+    },
+    onSuccess: (_d, vars) => {
+      void invalidateAll();
+      showToast(vars.settled ? "সম্পন্ন ✓ হিসেবে চিহ্নিত হয়েছে" : "বাকি হিসেবে চিহ্নিত হয়েছে");
+    },
+    onError: (e: Error) => showToast(e.message, "error"),
+  });
+
   const { data, isLoading, isError, error } = useQuery({
     queryKey: ["summary", activeMessId, selectedMonth],
     enabled: !!activeMessId,
@@ -131,6 +153,12 @@ export default function SummaryPage() {
 
   const { ledger, month, fundSettlement, minCashFlowSettlement } = data;
   const transfers = mode === "fund" ? fundSettlement : minCashFlowSettlement;
+  const settledKeys = new Set(month.settledTransferKeys ?? []);
+  const transferKey = (t: (typeof transfers)[number]) =>
+    `${mode}:${t.fromId}->${t.toId}:${t.amountPaisa}`;
+  const settledCount = transfers.filter((t) => settledKeys.has(transferKey(t))).length;
+  const canCheckSettlement =
+    activeMess?.role === "manager" || activeMess?.role === "co_manager";
   const monthLabel = formatMonthLabelBn(selectedMonth);
 
   const totals = ledger.members.reduce(
@@ -417,7 +445,11 @@ export default function SummaryPage() {
       {/* Dual settlement */}
       <section className={card}>
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 className="font-semibold">সেটেলমেন্ট</h2>
+          <h2 className="font-semibold">সেটেলমেন্ট{" "}
+            <span className="ml-1 rounded-full bg-emerald-500/10 px-2.5 py-1 text-xs font-semibold text-emerald-700 dark:text-emerald-400 tabular-nums">
+              সম্পন্ন {toBnDigits(settledCount)}/{toBnDigits(transfers.length)}
+            </span>
+          </h2>
           <div
             className="grid w-full grid-cols-2 gap-1 rounded-xl bg-muted/70 p-1 print:hidden sm:w-auto"
             role="tablist"
@@ -460,17 +492,36 @@ export default function SummaryPage() {
           </p>
         ) : (
           <ul className="mt-3 space-y-2">
-            {transfers.map((t, i) => (
+            {transfers.map((t, i) => {
+              const key = transferKey(t);
+              const settled = settledKeys.has(key);
+              return (
               <li
                 key={`${t.fromId}-${t.toId}-${i}`}
                 className="flex flex-wrap items-center justify-between gap-2 rounded-lg border px-3 py-2.5"
               >
-                <span className="font-medium">
+                <span className="min-w-0 font-medium">
                   {t.fromLabel} <span aria-hidden>→</span> {t.toLabel}
                 </span>
-                <span className="font-bold">{formatBDT(t.amountPaisa)}</span>
+                <span className="flex shrink-0 items-center gap-2">
+                  <span className="font-bold">{formatBDT(t.amountPaisa)}</span>
+                  {canCheckSettlement ? (
+                    <button type="button"
+                      onClick={() => settlementCheckMutation.mutate({ transferKey: key, settled: !settled })}
+                      disabled={settlementCheckMutation.isPending}
+                      aria-pressed={settled}
+                      className={`min-h-10 rounded-full px-3 text-xs font-semibold print:hidden ${settled ? "bg-emerald-600 text-white" : "bg-amber-500/15 text-amber-700 dark:text-amber-400"}`}>
+                      {settled ? "সম্পন্ন ✓" : "বাকি"}
+                    </button>
+                  ) : (
+                    <span className={`rounded-full px-2.5 py-1 text-xs font-semibold ${settled ? "bg-emerald-500/10 text-emerald-700 dark:text-emerald-400" : "bg-amber-500/15 text-amber-700 dark:text-amber-400"}`}>
+                      {settled ? "সম্পন্ন ✓" : "বাকি"}
+                    </span>
+                  )}
+                </span>
               </li>
-            ))}
+              );
+            })}
           </ul>
         )}
 

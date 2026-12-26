@@ -13,6 +13,7 @@ export const createBillSchema = z.object({
   splitAmongMemberIds: z.array(z.string().min(1)).default([]),
 });
 export const updateBillSchema = createBillSchema;
+export const toggleBillPaidSchema = z.object({ isPaid: z.boolean() });
 
 export const createDepositSchema = z.object({
   date,

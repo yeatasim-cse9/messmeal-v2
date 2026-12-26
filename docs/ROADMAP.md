@@ -34,6 +34,9 @@
   content padding and mess-popover offset; mobile drawer unchanged).
   Hotfix 27.1: single sidebar toggle (top header only, duplicate
   aside-header button removed).
+- Task 28: member live card + month-end food-cost projection,
+  bill payout tracker (isPaid/paidAt, বাসা ভাড়া chip), settlement
+  checklist (settledTransferKeys, works after month lock).
 - Backlog: rename product before selling (name taken), custom domain,
   hostel-owner B2B motion, first paying customers, owner login/first-mess
   real-world test, monitoring/backups review, Playwright logged-in flows.

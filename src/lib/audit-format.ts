@@ -44,6 +44,8 @@ const META: Record<string, AuditMeta> = {
   BILL_CREATED: { labelBn: "Utility বিল যোগ করা হয়েছে", category: "bill", tone: "neutral" },
   BILL_UPDATED: { labelBn: "Utility বিল বদলানো হয়েছে", category: "bill", tone: "warning" },
   BILL_DELETED: { labelBn: "Utility বিল মুছে ফেলা হয়েছে", category: "bill", tone: "danger" },
+  BILL_PAID_UPDATED: { labelBn: "বিলের পরিশোধ অবস্থা বদলানো হয়েছে", category: "bill", tone: "positive" },
+  SETTLEMENT_CHECK_UPDATED: { labelBn: "সেটেলমেন্ট সম্পন্ন অবস্থা বদলানো হয়েছে", category: "month", tone: "positive" },
   DEPOSIT_CREATED: { labelBn: "জমা যোগ করা হয়েছে", category: "deposit", tone: "positive" },
   DEPOSIT_SUBMITTED_PENDING: { labelBn: "জমা সাবমিট হয়েছে (ভেরিফাই বাকি)", category: "deposit", tone: "warning" },
   DEPOSIT_VERIFIED: { labelBn: "জমা ভেরিফাই করা হয়েছে", category: "deposit", tone: "positive" },

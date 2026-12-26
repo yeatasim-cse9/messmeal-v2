@@ -17,6 +17,7 @@ interface Member { id: string; displayName: string; role: string; status: string
 interface BillRow {
   id: string; date: string; name: string; amountPaisa: number;
   paidByMemberId: string | null; splitAmongMemberIds: string[];
+  isPaid: boolean; paidAt: string | null;
   runningTotalPaisa: number;
 }
 interface BillsResponse {
@@ -35,7 +36,7 @@ async function api<T>(url: string, init?: RequestInit): Promise<T> {
   return data;
 }
 
-const CHIPS = ["ইন্টারনেট", "বিদ্যুৎ", "পানি", "গ্যাস", "বুয়া", "সার্ভিস চার্জ"];
+const CHIPS = ["বাসা ভাড়া", "বুয়া", "বিদ্যুৎ", "গ্যাস", "পানি", "ইন্টারনেট", "সার্ভিস চার্জ"];
 const ROLE_LABEL: Record<string, string> = {
   manager: "ম্যানেজার", co_manager: "কো-ম্যানেজার", member: "সদস্য",
 };
@@ -82,6 +83,18 @@ export default function BillsPage() {
     },
     onError: (e: Error) => showToast(e.message, "error"),
   });
+  const togglePaid = useMutation({
+    mutationFn: (b: BillRow) =>
+      api(`${base}/bills/${b.id}`, {
+        method: "PATCH",
+        body: JSON.stringify({ isPaid: !b.isPaid }),
+      }),
+    onSuccess: (_d, b) => {
+      invalidate();
+      showToast(b.isPaid ? "বিল বাকি হিসেবে চিহ্নিত হয়েছে" : "বিল পরিশোধিত ✓");
+    },
+    onError: (e: Error) => showToast(e.message, "error"),
+  });
   const deleteBill = useMutation({
     mutationFn: (id: string) => api(`${base}/bills/${id}`, { method: "DELETE" }),
     onSuccess: () => { invalidate(); setConfirm(null); showToast("বিল মুছে ফেলা হয়েছে"); },
@@ -104,6 +117,7 @@ export default function BillsPage() {
   const visible = data.bills.filter(
     (b) => !q || `${b.name} ${b.date} ${memberName(b.paidByMemberId)}`.toLowerCase().includes(q),
   );
+  const paidCount = data.bills.filter((b) => b.isPaid).length;
   const avgPerMember = activeMembers.length > 0
     ? Math.round(data.utilityTotalPaisa / activeMembers.length)
     : 0;
@@ -168,6 +182,19 @@ export default function BillsPage() {
               <span className="rounded-full border border-emerald-500 bg-emerald-500/10 px-2.5 py-1 text-xs font-semibold text-emerald-700 dark:text-emerald-300">
                 {memberName(b.paidByMemberId)}
               </span>
+              {privileged && !locked ? (
+                <button type="button" onClick={() => togglePaid.mutate(b)}
+                  disabled={togglePaid.isPending}
+                  aria-pressed={b.isPaid}
+                  aria-label={`${b.name} ${b.isPaid ? "বাকি করুন" : "পরিশোধিত করুন"}`}
+                  className={`min-h-10 rounded-full px-3 text-xs font-semibold ${b.isPaid ? "bg-emerald-600 text-white" : "bg-amber-500/15 text-amber-700 dark:text-amber-400"}`}>
+                  {b.isPaid ? "পরিশোধিত ✓" : "বাকি"}
+                </button>
+              ) : (
+                <span className={`rounded-full px-2.5 py-1 text-xs font-semibold ${b.isPaid ? "bg-emerald-500/10 text-emerald-700 dark:text-emerald-300" : "bg-amber-500/15 text-amber-700 dark:text-amber-400"}`}>
+                  {b.isPaid ? "পরিশোধিত ✓" : "বাকি"}
+                </span>
+              )}
             </div>
             {b.splitAmongMemberIds.length > 0 && (
               <p className="mt-2 text-xs text-muted-foreground">
@@ -235,6 +262,9 @@ export default function BillsPage() {
             </span>
             <span className="rounded-full bg-muted px-3 py-1 text-xs font-semibold">
               {ROLE_LABEL[data.myRole] ?? data.myRole}
+            </span>
+            <span className="rounded-full bg-emerald-500/10 px-3 py-1 text-xs font-semibold text-emerald-700 dark:text-emerald-300 tabular-nums">
+              পরিশোধিত {toBnDigits(paidCount)}/{toBnDigits(data.bills.length)}
             </span>
           </div>
         </div>
