@@ -1,16 +1,18 @@
 "use client";
 
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useMemo, useRef, useState } from "react";
 import {
-  Check, CheckCircle2, ChevronDown, Clock, Copy, Lock,
-  Plus, Search, Users, Wallet, X,
+  Check, Copy, Lock,
+  Plus, Search, Wallet, X,
 } from "lucide-react";
 import { useMess } from "@/components/providers/MessProvider";
 import { ConfirmDialog, ToastBanner, useToast } from "@/components/ui/Feedback";
+import { StatStrip } from "@/components/ui/Primitives";
 import { DepositsSkeleton } from "@/components/ui/Skeleton";
 import { formatMonthLabelBn, lastDayOfMonth, toBnDigits } from "@/lib/date";
 import { formatBDT, paisaToTaka } from "@/lib/money";
+import { verifiedRunningTotalsByDate } from "@/lib/deposit-running";
 import { cn } from "@/lib/utils";
 import { defaultDateForMonth } from "@/lib/validators/meal";
 
@@ -99,7 +101,7 @@ function TrxPill({ trxId }: { trxId: string }) {
     <span className="inline-flex items-center gap-1 rounded-full bg-muted py-0.5 pl-2.5 pr-0.5 font-mono text-xs">
       {trxId}
       <button type="button" aria-label="TrxID কপি করুন"
-        className="flex min-h-9 min-w-9 items-center justify-center rounded-full hover:bg-accent"
+        className="flex min-h-9 min-w-9 items-center justify-center rounded-xl hover:bg-accent"
         onClick={async () => {
           try { await navigator.clipboard.writeText(trxId); } catch { /* ignore */ }
           setCopied(true);
@@ -131,6 +133,7 @@ export default function DepositsPage() {
     queryKey: ["deposits", activeMessId, selectedMonth],
     enabled: !!activeMessId,
     queryFn: () => api<DepositsResponse>(`${base}/deposits`),
+    placeholderData: keepPreviousData,
   });
 
   const invalidate = () => {
@@ -205,6 +208,7 @@ export default function DepositsPage() {
     (filter === "all" || d.status === filter) &&
     (!q || memberName(d.memberId).toLowerCase().includes(q) ||
       d.trxId.toLowerCase().includes(q)));
+  const runningByDate = verifiedRunningTotalsByDate(data.deposits);
   const grouped = new Map<string, DepositRow[]>();
   for (const d of filtered) {
     const arr = grouped.get(d.date) ?? [];
@@ -235,12 +239,12 @@ export default function DepositsPage() {
           <div className="mt-3 grid grid-cols-2 gap-2">
             <button type="button" disabled={actDeposit.isPending}
               onClick={() => actDeposit.mutate({ id: d.id, action: "verify" })}
-              className="min-h-11 rounded-full bg-emerald-600 font-semibold text-white disabled:opacity-50">
+              className="min-h-11 rounded-xl bg-emerald-600 font-semibold active:scale-[0.98] transition-all duration-150 text-white disabled:opacity-50">
               যাচাই করুন
             </button>
             <button type="button" disabled={actDeposit.isPending}
               onClick={() => setConfirm({ type: "reject", deposit: d })}
-              className="min-h-11 rounded-full border border-destructive/50 font-semibold text-destructive disabled:opacity-50">
+              className="min-h-11 rounded-xl border border-destructive/50 font-semibold active:scale-[0.98] transition-all duration-150 text-destructive disabled:opacity-50">
               বাতিল করুন
             </button>
           </div>
@@ -271,15 +275,15 @@ export default function DepositsPage() {
           <Search aria-hidden className="absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
           <input value={search} onChange={(e) => setSearch(e.target.value)}
             placeholder="সদস্য বা TrxID খুঁজুন…" aria-label="সদস্য বা TrxID খুঁজুন"
-            className="min-h-11 w-full rounded-full border bg-card pl-10 pr-11 shadow-xs outline-none focus:border-emerald-500" />
+            className="min-h-11 w-full rounded-xl border bg-card pl-10 pr-11 shadow-xs outline-none focus:border-emerald-500" />
           {search && (
             <button type="button" aria-label="খোঁজা মুছুন" onClick={() => setSearch("")}
-              className="absolute right-1 top-1/2 flex min-h-10 min-w-10 -translate-y-1/2 items-center justify-center rounded-full hover:bg-accent">
+              className="absolute right-1 top-1/2 flex min-h-10 min-w-10 -translate-y-1/2 items-center justify-center rounded-xl hover:bg-accent">
               <X className="size-4" />
             </button>
           )}
         </div>
-        <div className="no-scrollbar flex w-full min-w-0 gap-2 overflow-x-auto pb-1" role="tablist" aria-label="অবস্থা অনুযায়ী ছাঁকুন">
+        <div className="flex w-full min-w-0 flex-wrap gap-2 pb-1" role="tablist" aria-label="অবস্থা অনুযায়ী ছাঁকুন">
           {([
             ["all", "সব"], ["verified", "ভেরিফায়েড"],
             ["pending", "পেন্ডিং"], ["rejected", "বাতিল"],
@@ -287,7 +291,7 @@ export default function DepositsPage() {
             <button key={value} type="button" role="tab" aria-selected={filter === value}
               onClick={() => setFilter(value)}
               className={cn(
-                "min-h-10 shrink-0 rounded-full border bg-card px-4 text-sm font-semibold shadow-xs",
+                "min-h-10 shrink-0 rounded-xl border bg-card px-4 text-sm font-semibold active:scale-[0.98] transition-all duration-150 shadow-xs",
                 filter === value && "border-emerald-600 bg-emerald-600 text-white",
               )}>
               {label} ({toBnDigits(counts[value])})
@@ -301,7 +305,7 @@ export default function DepositsPage() {
           <div className="flex items-center justify-between gap-2 px-1">
             <h3 className="text-sm font-semibold">{bnDate(date)}</h3>
             <p className="text-xs text-muted-foreground tabular-nums">
-              চলমান ভেরিফায়েড মোট: {formatBDT(rows[rows.length - 1]?.runningTotalPaisa ?? 0)}
+              চলমান ভেরিফায়েড মোট: {formatBDT(runningByDate.get(date) ?? 0)}
             </p>
           </div>
           {rows.map((d) => (
@@ -320,13 +324,13 @@ export default function DepositsPage() {
                 <TrxPill trxId={d.trxId} />
               </div>
               {privileged && !locked && (
-                <div className="mt-3 flex gap-2">
+                <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-border/60 pt-2.5">
                   <button type="button" onClick={() => startEdit(d)}
-                    className="min-h-10 rounded-full border px-4 text-sm font-semibold hover:bg-accent">
+                    className="min-h-10 rounded-xl border px-4 text-sm font-semibold active:scale-[0.98] transition-all duration-150 hover:bg-accent">
                     সম্পাদনা
                   </button>
                   <button type="button" onClick={() => setConfirm({ type: "delete", deposit: d })}
-                    className="min-h-10 rounded-full border border-destructive/50 px-4 text-sm font-semibold text-destructive hover:bg-destructive/10">
+                    className="min-h-10 rounded-xl border border-destructive/50 px-4 text-sm font-semibold active:scale-[0.98] transition-all duration-150 text-destructive hover:bg-destructive/10">
                     মুছুন
                   </button>
                 </div>
@@ -347,7 +351,7 @@ export default function DepositsPage() {
               <p className="mt-1 text-sm text-muted-foreground">প্রথম জমাটি যোগ করলেই এখানে লেজার দেখা যাবে।</p>
               {!locked && (
                 <button type="button" onClick={openForm}
-                  className="mt-4 min-h-11 rounded-full bg-emerald-600 px-5 font-semibold text-white">
+                  className="mt-4 min-h-11 rounded-xl bg-emerald-600 px-5 font-semibold active:scale-[0.98] transition-all duration-150 text-white">
                   প্রথম জমা যোগ করুন
                 </button>
               )}
@@ -357,7 +361,7 @@ export default function DepositsPage() {
               <p className="mt-3 font-semibold">খোঁজা বা ছাঁকনিতে কিছু মেলেনি</p>
               <p className="mt-1 text-sm text-muted-foreground">অন্য নাম বা TrxID দিয়ে চেষ্টা করুন।</p>
               <button type="button" onClick={() => { setSearch(""); setFilter("all"); }}
-                className="mt-4 min-h-11 rounded-full border bg-card px-5 font-semibold shadow-xs">
+                className="mt-4 min-h-11 rounded-xl border bg-card px-5 font-semibold active:scale-[0.98] transition-all duration-150 shadow-xs">
                 ফিল্টার রিসেট করুন
               </button>
             </>
@@ -386,7 +390,7 @@ export default function DepositsPage() {
         </div>
         {!locked && (
           <button type="button" onClick={openForm}
-            className="flex min-h-11 items-center gap-1.5 rounded-full bg-emerald-600 px-4 font-semibold text-white shadow-xs lg:hidden">
+            className="flex min-h-11 items-center gap-1.5 rounded-xl bg-emerald-600 px-4 font-semibold active:scale-[0.98] transition-all duration-150 text-white shadow-xs lg:hidden">
             <Plus className="size-5" /> {privileged ? "নতুন জমা" : "জমা সাবমিট"}
           </button>
         )}
@@ -401,62 +405,17 @@ export default function DepositsPage() {
         </div>
       )}
 
-      <div className="grid min-w-0 grid-cols-2 gap-3 lg:grid-cols-3">
-        <div className="min-w-0 rounded-2xl border bg-card p-4 shadow-xs">
-          <span className="flex size-10 items-center justify-center rounded-full bg-emerald-500/10 text-emerald-600 dark:text-emerald-400">
-            <CheckCircle2 className="size-5" />
-          </span>
-          <p className="mt-2 text-xs font-medium text-muted-foreground">ভেরিফায়েড জমা</p>
-          <p className="text-2xl font-bold tabular-nums sm:text-3xl">{formatBDT(data.verifiedTotalPaisa)}</p>
-          <p className="text-xs text-muted-foreground">{toBnDigits(verified.length)}টি জমা</p>
-        </div>
-        <div className="min-w-0 rounded-2xl border bg-card p-4 shadow-xs">
-          <span className={cn("flex size-10 items-center justify-center rounded-full",
-            pending.length > 0
-              ? "bg-amber-500/10 text-amber-600 dark:text-amber-400"
-              : "bg-muted text-muted-foreground")}>
-            <Clock className="size-5" />
-          </span>
-          <p className="mt-2 text-xs font-medium text-muted-foreground">যাচাইয়ের অপেক্ষায়</p>
-          <p className="text-2xl font-bold tabular-nums sm:text-3xl">{formatBDT(data.pendingTotalPaisa)}</p>
-          <p className="text-xs text-muted-foreground">{toBnDigits(pending.length)}টি অপেক্ষমাণ</p>
-        </div>
-        <div className="col-span-2 min-w-0 rounded-2xl border bg-card p-4 shadow-xs lg:col-span-1">
-          <span className="flex size-10 items-center justify-center rounded-full bg-sky-500/10 text-sky-600 dark:text-sky-400">
-            {privileged ? <Users className="size-5" /> : <Wallet className="size-5" />}
-          </span>
-          {privileged ? (
-            <>
-              <p className="mt-2 text-xs font-medium text-muted-foreground">জমা দিয়েছেন</p>
-              <p className="text-2xl font-bold tabular-nums sm:text-3xl">
-                {toBnDigits(uniqueDepositorCount)} / {toBnDigits(activeMembers.length)} জন
-              </p>
-              <p className="text-xs text-muted-foreground">সক্রিয় সদস্য</p>
-            </>
-          ) : (
-            <>
-              <p className="mt-2 text-xs font-medium text-muted-foreground">আমার মোট জমা</p>
-              <p className="text-2xl font-bold tabular-nums sm:text-3xl">{formatBDT(myVerifiedPaisa)}</p>
-              <p className="text-xs text-muted-foreground">
-                {myPendingCount > 0
-                  ? `${toBnDigits(myPendingCount)}টি যাচাইয়ের অপেক্ষায়`
-                  : "ভেরিফায়েড জমা"}
-              </p>
-            </>
-          )}
-        </div>
-      </div>
+      <StatStrip items={[
+        { label: "ভেরিফায়েড জমা", value: formatBDT(data.verifiedTotalPaisa), sub: `${toBnDigits(verified.length)}টি জমা` },
+        { label: "যাচাইয়ের অপেক্ষায়", value: formatBDT(data.pendingTotalPaisa), sub: `${toBnDigits(pending.length)}টি অপেক্ষমাণ` },
+        privileged
+          ? { label: "জমা দিয়েছেন", value: `${toBnDigits(uniqueDepositorCount)}/${toBnDigits(activeMembers.length)} জন`, sub: "সক্রিয় সদস্য" }
+          : { label: "আমার মোট জমা", value: formatBDT(myVerifiedPaisa), sub: myPendingCount > 0 ? `${toBnDigits(myPendingCount)}টি যাচাইয়ের অপেক্ষায়` : "ভেরিফায়েড জমা" },
+      ]} />
 
       {/* One form instance: mobile order pending > form > ledger via
           flex order + `contents`; desktop sticky form left, ledger right. */}
       <div className="flex min-w-0 flex-col gap-4 lg:grid lg:grid-cols-[400px_1fr] lg:items-start lg:gap-6">
-        {!locked && !formVisible && (
-          <button type="button" onClick={openForm} aria-expanded={false}
-            className="order-2 flex min-h-12 w-full items-center justify-between rounded-2xl border bg-card px-4 font-semibold shadow-xs lg:hidden">
-            {privileged ? "নতুন জমা যোগ করুন" : "আমার জমা সাবমিট করুন"}
-            <ChevronDown className="size-5 text-muted-foreground" />
-          </button>
-        )}
         <div className="contents lg:block lg:min-w-0 lg:sticky lg:top-20">{formCard}</div>
         <div className="contents lg:block lg:min-w-0 lg:space-y-4">
           {pendingQueue}
@@ -573,7 +532,7 @@ function DepositForm({ monthKey, members, privileged, editing, saving, onCancel,
             {PRESETS.map((v) => (
               <button key={v} type="button" onClick={() => setAmount(String(v))}
                 className={cn(
-                  "min-h-10 shrink-0 rounded-full border bg-background px-3.5 text-sm font-semibold tabular-nums shadow-xs",
+                  "min-h-10 shrink-0 rounded-xl border bg-background px-3.5 text-sm font-semibold active:scale-[0.98] transition-all duration-150 tabular-nums shadow-xs",
                   amountNum === v && "border-emerald-600 bg-emerald-600 text-white",
                 )}>
                 ৳{toBnDigits(v.toLocaleString("en-IN"))}
@@ -589,7 +548,7 @@ function DepositForm({ monthKey, members, privileged, editing, saving, onCancel,
               <button key={m} type="button" role="radio" aria-checked={method === m}
                 onClick={() => setMethod(m)}
                 className={cn(
-                  "min-h-10 shrink-0 rounded-full border bg-background px-4 text-sm font-semibold shadow-xs",
+                  "min-h-10 shrink-0 rounded-xl border bg-background px-4 text-sm font-semibold active:scale-[0.98] transition-all duration-150 shadow-xs",
                   method === m && METHOD_SOLID[m],
                 )}>
                 {METHOD_LABEL[m]}
@@ -610,12 +569,12 @@ function DepositForm({ monthKey, members, privileged, editing, saving, onCancel,
       </div>
       <div className="mt-4 flex gap-2">
         <button type="submit" disabled={saving}
-          className="min-h-11 flex-1 rounded-full bg-emerald-600 px-4 font-semibold text-white disabled:opacity-50">
+          className="min-h-11 flex-1 rounded-xl bg-emerald-600 px-4 font-semibold active:scale-[0.98] transition-all duration-150 text-white disabled:opacity-50">
           {saving ? "সংরক্ষণ হচ্ছে…" : editing ? "পরিবর্তন সংরক্ষণ করুন" : privileged ? "জমা যোগ করুন" : "জমা সাবমিট করুন"}
         </button>
         {editing && (
           <button type="button" onClick={onCancel}
-            className="min-h-11 rounded-full border px-4 font-semibold hover:bg-accent">
+            className="min-h-11 rounded-xl border px-4 font-semibold active:scale-[0.98] transition-all duration-150 hover:bg-accent">
             বাতিল
           </button>
         )}

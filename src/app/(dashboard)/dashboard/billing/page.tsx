@@ -1,6 +1,6 @@
 "use client";
 
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import {
   AlertCircle,
@@ -115,6 +115,7 @@ export default function BillingPage() {
     queryKey: ["billing", activeMessId],
     enabled: !!activeMessId,
     queryFn: () => api<BillingResponse>(`/api/messes/${activeMessId}/billing`),
+    placeholderData: keepPreviousData,
   });
 
   const submit = useMutation({
@@ -181,7 +182,7 @@ export default function BillingPage() {
         <button
           type="button"
           onClick={() => void refetch()}
-          className="mt-4 inline-flex min-h-11 items-center gap-1.5 rounded-full bg-emerald-600 px-5 text-sm font-semibold text-white shadow-xs"
+          className="mt-4 inline-flex min-h-11 items-center gap-1.5 rounded-xl bg-emerald-600 px-5 text-sm font-semibold active:scale-[0.98] transition-all duration-150 text-white shadow-xs"
         >
           <RefreshCw aria-hidden className="size-4" />
           আবার চেষ্টা করুন
@@ -269,7 +270,7 @@ export default function BillingPage() {
             মেসের বর্তমান প্ল্যান, সদস্য সীমা ও bKash/Nagad দিয়ে প্রো আপগ্রেড
           </p>
         </div>
-        <span className="inline-flex min-h-10 shrink-0 items-center rounded-full bg-emerald-500/10 px-3.5 text-sm font-semibold text-emerald-700 shadow-xs dark:text-emerald-400">
+        <span className="inline-flex min-h-10 shrink-0 items-center rounded-xl bg-emerald-500/10 px-3.5 text-sm font-semibold active:scale-[0.98] transition-all duration-150 text-emerald-700 shadow-xs dark:text-emerald-400">
           {isManager ? "ম্যানেজার" : "সদস্য"}
         </span>
       </div>
@@ -283,7 +284,7 @@ export default function BillingPage() {
           <p className="text-sm font-medium text-emerald-100/90">বর্তমান প্ল্যান</p>
           <span
             className={cn(
-              "inline-flex min-h-6 items-center gap-1 rounded-full px-2.5 text-xs font-bold",
+              "inline-flex min-h-6 items-center gap-1 rounded-xl px-2.5 text-xs font-bold",
               isPro
                 ? "bg-emerald-400/25 text-emerald-50"
                 : "bg-amber-400/25 text-amber-50",
@@ -293,7 +294,7 @@ export default function BillingPage() {
             {isPro ? "প্রো" : "ফ্রি"}
           </span>
           {isExpired && (
-            <span className="inline-flex min-h-6 items-center rounded-full bg-amber-400 px-2.5 text-xs font-bold text-amber-950">
+            <span className="inline-flex min-h-6 items-center rounded-xl bg-amber-400 px-2.5 text-xs font-bold text-amber-950">
               মেয়াদ শেষ
             </span>
           )}
@@ -390,7 +391,7 @@ export default function BillingPage() {
             <div className="flex flex-wrap items-center gap-2">
               <h3 className="font-bold">ফ্রি</h3>
               {!isPro && (
-                <span className="inline-flex min-h-6 items-center rounded-full bg-amber-500/10 px-2.5 text-xs font-bold text-amber-700 dark:text-amber-400">
+                <span className="inline-flex min-h-6 items-center rounded-xl bg-amber-500/10 px-2.5 text-xs font-bold text-amber-700 dark:text-amber-400">
                   বর্তমান প্ল্যান
                 </span>
               )}
@@ -419,21 +420,21 @@ export default function BillingPage() {
                 প্রো
               </h3>
               {isPro ? (
-                <span className="inline-flex min-h-6 items-center rounded-full bg-emerald-500/10 px-2.5 text-xs font-bold text-emerald-700 dark:text-emerald-400">
+                <span className="inline-flex min-h-6 items-center rounded-xl bg-emerald-500/10 px-2.5 text-xs font-bold text-emerald-700 dark:text-emerald-400">
                   বর্তমান প্ল্যান
                 </span>
               ) : (
-                <span className="inline-flex min-h-6 items-center rounded-full bg-emerald-600 px-2.5 text-xs font-bold text-white">
+                <span className="inline-flex min-h-6 items-center rounded-xl bg-emerald-600 px-2.5 text-xs font-bold text-white">
                   সুপারিশকৃত
                 </span>
               )}
               {selectedPlan.labelBn && (
-                <span className="inline-flex min-h-6 items-center rounded-full bg-muted px-2.5 text-xs font-bold text-muted-foreground">
+                <span className="inline-flex min-h-6 items-center rounded-xl bg-muted px-2.5 text-xs font-bold text-muted-foreground">
                   {selectedPlan.labelBn}
                 </span>
               )}
               {cycle === "yearly" && yearlyPlan.amountPaisa < monthlyPlan.amountPaisa * 12 && (
-                <span className="inline-flex min-h-6 items-center rounded-full bg-amber-500/10 px-2.5 text-xs font-bold text-amber-700 dark:text-amber-400">
+                <span className="inline-flex min-h-6 items-center rounded-xl bg-amber-500/10 px-2.5 text-xs font-bold text-amber-700 dark:text-amber-400">
                   সাশ্রয়ী
                 </span>
               )}
@@ -547,7 +548,7 @@ export default function BillingPage() {
                     type="button"
                     onClick={() => void copy(m.number, m.key)}
                     className={cn(
-                      "mt-3 inline-flex min-h-11 items-center gap-1.5 rounded-full px-4 text-sm font-semibold shadow-xs",
+                      "mt-3 inline-flex min-h-11 items-center gap-1.5 rounded-xl px-4 text-sm font-semibold active:scale-[0.98] transition-all duration-150 shadow-xs",
                       m.copyBtn,
                     )}
                   >
@@ -639,7 +640,7 @@ export default function BillingPage() {
             <button
               type="submit"
               disabled={submit.isPending || !number}
-              className="min-h-11 rounded-full bg-emerald-600 px-5 font-semibold text-white shadow-xs disabled:opacity-50 sm:col-span-2"
+              className="min-h-11 rounded-xl bg-emerald-600 px-5 font-semibold active:scale-[0.98] transition-all duration-150 text-white shadow-xs disabled:opacity-50 sm:col-span-2"
             >
               {submit.isPending
                 ? "পাঠানো হচ্ছে…"
@@ -667,7 +668,7 @@ export default function BillingPage() {
         <div className="flex flex-wrap items-center gap-2">
           <h2 className="text-lg font-bold">রিকোয়েস্ট ইতিহাস</h2>
           {data.history.length > 0 && (
-            <span className="inline-flex min-h-6 items-center rounded-full bg-muted px-2.5 text-xs font-semibold text-muted-foreground">
+            <span className="inline-flex min-h-6 items-center rounded-xl bg-muted px-2.5 text-xs font-semibold text-muted-foreground">
               {toBnDigits(data.history.length)}টি
             </span>
           )}
@@ -694,7 +695,7 @@ export default function BillingPage() {
                     <div className="flex flex-wrap items-center gap-2">
                       <span
                         className={cn(
-                          "inline-flex min-h-6 items-center rounded-full px-2.5 text-xs font-bold",
+                          "inline-flex min-h-6 items-center rounded-xl px-2.5 text-xs font-bold",
                           STATUS_CLASS[h.status],
                         )}
                       >

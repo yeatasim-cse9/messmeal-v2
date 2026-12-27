@@ -4,7 +4,7 @@ import { SummarySkeleton } from "@/components/ui/Skeleton";
 import { ToastBanner, useToast } from "@/components/ui/Feedback";
 import { AlertTriangle, CheckCircle2, Copy, Lock, Printer, Store, UtensilsCrossed, Wallet } from "lucide-react";
 
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useMess } from "@/components/providers/MessProvider";
@@ -136,6 +136,7 @@ export default function SummaryPage() {
     queryKey: ["summary", activeMessId, selectedMonth],
     enabled: !!activeMessId,
     queryFn: () => fetchSummary(activeMessId!, selectedMonth),
+    placeholderData: keepPreviousData,
   });
 
   useEffect(() => {
@@ -240,7 +241,7 @@ export default function SummaryPage() {
         <button
           type="button"
           onClick={() => window.print()}
-          className="inline-flex min-h-11 items-center gap-1.5 rounded-full border bg-card px-4 text-sm font-semibold shadow-xs hover:bg-accent print:hidden"
+          className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border bg-card px-4 text-sm font-semibold active:scale-[0.98] transition-all duration-150 shadow-xs hover:bg-accent print:hidden"
         >
           <Printer aria-hidden className="size-4" /> প্রিন্ট / PDF
         </button>
@@ -287,7 +288,7 @@ export default function SummaryPage() {
               setSelectedMonth(nextMonthJump);
               setNextMonthJump(null);
             }}
-            className="min-h-10 rounded-full bg-emerald-600 px-4 text-xs font-semibold text-white shadow-xs"
+            className="min-h-10 rounded-xl bg-emerald-600 px-4 text-xs font-semibold active:scale-[0.98] transition-all duration-150 text-white shadow-xs"
           >
             পরবর্তী মাসে যান
           </button>
@@ -378,7 +379,7 @@ export default function SummaryPage() {
               {balanceCell(m.balancePaisa)}
             </div>
             <button type="button" onClick={() => setBreakdownMember(m)}
-              className="mt-2 flex min-h-10 items-center gap-1.5 rounded-full border px-3.5 text-xs font-semibold hover:bg-accent print:hidden">
+              className="mt-2 flex min-h-10 items-center gap-1.5 rounded-xl border px-3.5 text-xs font-semibold active:scale-[0.98] transition-all duration-150 hover:bg-accent print:hidden">
               <ReceiptText aria-hidden className="size-3.5" /> বিস্তারিত রসিদ
             </button>
             <dl className="mt-2 grid grid-cols-2 gap-x-3 gap-y-1 text-sm text-muted-foreground">
@@ -524,7 +525,7 @@ export default function SummaryPage() {
                       onClick={() => settlementCheckMutation.mutate({ transferKey: key, settled: !settled })}
                       disabled={settlementCheckMutation.isPending}
                       aria-pressed={settled}
-                      className={`min-h-10 rounded-full px-3 text-xs font-semibold print:hidden ${settled ? "bg-emerald-600 text-white" : "bg-amber-500/15 text-amber-700 dark:text-amber-400"}`}>
+                      className={`min-h-10 rounded-xl px-3 text-xs font-semibold active:scale-[0.98] transition-all duration-150 print:hidden ${settled ? "bg-emerald-600 text-white" : "bg-amber-500/15 text-amber-700 dark:text-amber-400"}`}>
                       {settled ? "সম্পন্ন ✓" : "বাকি"}
                     </button>
                   ) : (
@@ -542,7 +543,7 @@ export default function SummaryPage() {
         <button
           type="button"
           onClick={copyShareText}
-          className="mt-4 inline-flex min-h-11 items-center gap-1.5 rounded-full bg-emerald-600 px-4 text-sm font-semibold text-white shadow-xs print:hidden"
+          className="mt-4 inline-flex min-h-11 items-center gap-1.5 rounded-xl bg-emerald-600 px-4 text-sm font-semibold active:scale-[0.98] transition-all duration-150 text-white shadow-xs print:hidden"
         >
           <Copy aria-hidden className="size-4" /> গ্রুপে শেয়ার টেক্সট কপি করুন
         </button>
@@ -553,7 +554,7 @@ export default function SummaryPage() {
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 className="font-semibold">মাস ক্লোজ ও পরবর্তী মাসে জের</h2>
           <span
-            className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${
+            className={`rounded-xl px-2.5 py-0.5 text-xs font-semibold ${
               month.status === "locked"
                 ? "bg-amber-500/15 text-amber-700 dark:text-amber-400"
                 : "bg-emerald-500/15 text-emerald-700 dark:text-emerald-400"
@@ -571,7 +572,7 @@ export default function SummaryPage() {
               <button
                 type="button"
                 onClick={() => setReopenOpen(true)}
-                className="mt-3 min-h-11 rounded-full border px-4 text-sm font-semibold hover:bg-accent"
+                className="mt-3 min-h-11 rounded-xl border px-4 text-sm font-semibold active:scale-[0.98] transition-all duration-150 hover:bg-accent"
               >
                 মাস আনলক করুন
               </button>
@@ -586,7 +587,7 @@ export default function SummaryPage() {
             <button
               type="button"
               onClick={() => setCloseOpen(true)}
-              className="mt-3 min-h-11 rounded-full bg-emerald-600 px-4 text-sm font-semibold text-white shadow-xs"
+              className="mt-3 min-h-11 rounded-xl bg-emerald-600 px-4 text-sm font-semibold active:scale-[0.98] transition-all duration-150 text-white shadow-xs"
             >
               মাস ক্লোজ ও লক করুন
             </button>
@@ -694,7 +695,7 @@ export default function SummaryPage() {
               <button
                 type="button"
                 onClick={() => setCloseOpen(false)}
-                className="min-h-11 rounded-full border px-4 text-sm font-semibold hover:bg-accent"
+                className="min-h-11 rounded-xl border px-4 text-sm font-semibold active:scale-[0.98] transition-all duration-150 hover:bg-accent"
               >
                 বাতিল
               </button>
@@ -705,7 +706,7 @@ export default function SummaryPage() {
                     setCloseOpen(false);
                     setSelectedMonth(getNextMonthKey(selectedMonth));
                   }}
-                  className="min-h-11 rounded-full border px-4 text-sm font-semibold hover:bg-accent"
+                  className="min-h-11 rounded-xl border px-4 text-sm font-semibold active:scale-[0.98] transition-all duration-150 hover:bg-accent"
                 >
                   পরবর্তী মাস দেখুন
                 </button>
@@ -718,7 +719,7 @@ export default function SummaryPage() {
                   (ledger.bakiDuePaisa > 0 && !ackBaki)
                 }
                 onClick={() => closeMutation.mutate()}
-                className="min-h-11 rounded-full bg-emerald-600 px-4 text-sm font-semibold text-white shadow-xs disabled:cursor-not-allowed disabled:opacity-50"
+                className="min-h-11 rounded-xl bg-emerald-600 px-4 text-sm font-semibold active:scale-[0.98] transition-all duration-150 text-white shadow-xs disabled:cursor-not-allowed disabled:opacity-50"
               >
                 {closeMutation.isPending ? "ক্লোজ হচ্ছে…" : "মাস ক্লোজ ও লক করুন"}
               </button>
@@ -749,7 +750,7 @@ export default function SummaryPage() {
               <button
                 type="button"
                 onClick={() => setReopenOpen(false)}
-                className="min-h-11 rounded-full border px-4 text-sm font-semibold hover:bg-accent"
+                className="min-h-11 rounded-xl border px-4 text-sm font-semibold active:scale-[0.98] transition-all duration-150 hover:bg-accent"
               >
                 বাতিল
               </button>
@@ -757,7 +758,7 @@ export default function SummaryPage() {
                 type="button"
                 disabled={reopenMutation.isPending || reopenReason.trim().length < 5}
                 onClick={() => reopenMutation.mutate()}
-                className="min-h-11 rounded-full bg-emerald-600 px-4 text-sm font-semibold text-white shadow-xs disabled:cursor-not-allowed disabled:opacity-50"
+                className="min-h-11 rounded-xl bg-emerald-600 px-4 text-sm font-semibold active:scale-[0.98] transition-all duration-150 text-white shadow-xs disabled:cursor-not-allowed disabled:opacity-50"
               >
                 {reopenMutation.isPending ? "আনলক হচ্ছে…" : "মাস আনলক করুন"}
               </button>

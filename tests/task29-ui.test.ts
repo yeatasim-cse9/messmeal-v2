@@ -39,24 +39,24 @@ describe("formatMemberBreakdownText", () => {
     const text = formatMemberBreakdownText(member);
     expect(text).toContain("চা মেস · ডিসেম্বর ২০২৬");
     expect(text).toContain("রাহিম — হিসাবের বিস্তারিত রসিদ");
-    expect(text).toContain("আগের মাসের জের (ওপেনিং): ৳200");
-    expect(text).toContain("জমা দিয়েছেন: ৳4,000");
-    expect(text).toContain("নিজের পকেট থেকে বাজার/বাকি শোধ: ৳300");
-    expect(text).toContain("= মোট জমা পক্ষ (ক্রেডিট): ৳4,500");
-    expect(text).toContain("খাবারের ভাগ (৪৫ মিল × ৳62.50/মিল): ৳2,812.50");
-    expect(text).toContain("ইউটিলিটি বিলের ভাগ: ৳600");
-    expect(text).toContain("= মোট খরচ পক্ষ (ডেবিট): ৳3,512.50");
-    expect(text).toContain("পেন্ডিং জমা (যাচাই বাকি, হিসাবে যোগ হয়নি): ৳500");
-    expect(text).toContain("নিট ব্যালেন্স: ৳987.50 পাবেন");
+    expect(text).toContain("আগের মাসের জের (ওপেনিং): ৳২০০");
+    expect(text).toContain("জমা দিয়েছেন: ৳৪,০০০");
+    expect(text).toContain("নিজের পকেট থেকে বাজার/বাকি শোধ: ৳৩০০");
+    expect(text).toContain("= মোট জমা পক্ষ (ক্রেডিট): ৳৪,৫০০");
+    expect(text).toContain("খাবারের ভাগ (৪৫ মিল × ৳৬২.৫০/মিল): ৳২,৮১২.৫০");
+    expect(text).toContain("ইউটিলিটি বিলের ভাগ: ৳৬০০");
+    expect(text).toContain("= মোট খরচ পক্ষ (ডেবিট): ৳৩,৫১২.৫০");
+    expect(text).toContain("পেন্ডিং জমা (যাচাই বাকি, হিসাবে যোগ হয়নি): ৳৫০০");
+    expect(text).toContain("নিট ব্যালেন্স: ৳৯৮৭.৫০ পাবেন");
   });
 
   it("negative balance says দেবেন, zero says মিলে গেছে", () => {
     expect(
       formatMemberBreakdownText({ ...member, balancePaisa: -12300 }),
-    ).toContain("নিট ব্যালেন্স: ৳123 দেবেন");
+    ).toContain("নিট ব্যালেন্স: ৳১২৩ দেবেন");
     expect(
       formatMemberBreakdownText({ ...member, balancePaisa: 0 }),
-    ).toContain("নিট ব্যালেন্স: ৳0 মিলে গেছে");
+    ).toContain("নিট ব্যালেন্স: ৳০ মিলে গেছে");
   });
 
   it("omits zero personal/bill/other/pending lines", () => {

@@ -30,13 +30,13 @@ describe("money helpers", () => {
   });
 
   it("formats BDT with South Asian grouping", () => {
-    expect(formatBDT(12500000)).toBe("৳1,25,000");
-    expect(formatBDT(5425)).toBe("৳54.25");
-    expect(formatBDT(5425, { decimals: 0 })).toBe("৳54");
-    expect(formatBDT(50000, { decimals: 2 })).toBe("৳500.00");
-    expect(formatBDT(-50000)).toBe("-৳500");
-    expect(formatBDT(50000, { signed: true })).toBe("+৳500");
-    expect(formatBDT(0)).toBe("৳0");
+    expect(formatBDT(12500000)).toBe("৳১,২৫,০০০");
+    expect(formatBDT(5425)).toBe("৳৫৪.২৫");
+    expect(formatBDT(5425, { decimals: 0 })).toBe("৳৫৪");
+    expect(formatBDT(50000, { decimals: 2 })).toBe("৳৫০০.০০");
+    expect(formatBDT(-50000)).toBe("-৳৫০০");
+    expect(formatBDT(50000, { signed: true })).toBe("+৳৫০০");
+    expect(formatBDT(0)).toBe("৳০");
   });
 
   it("allocateEqualPaisa: exact largest-remainder, zero drift", () => {

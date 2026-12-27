@@ -157,7 +157,7 @@ export default function AuditPage() {
             প্রতিটি পরিবর্তন, সময় ও আগে-পরের পার্থক্য — অপরিবর্তনীয় রেকর্ড
           </p>
         </div>
-        <span className="inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-full border bg-card px-3.5 text-sm font-semibold shadow-xs">
+        <span className="inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-xl border bg-card px-3.5 text-sm font-semibold active:scale-[0.98] transition-all duration-150 shadow-xs">
           <CalendarDays aria-hidden className="size-4 text-emerald-600 dark:text-emerald-400" />
           {formatMonthLabelBn(selectedMonth)}
         </span>
@@ -183,14 +183,14 @@ export default function AuditPage() {
           onChange={(e) => setSearch(e.target.value)}
           placeholder="পরিবর্তন বা সদস্যের নাম খুঁজুন…"
           aria-label="অডিট লগ খুঁজুন"
-          className="min-h-11 w-full min-w-0 rounded-full border bg-card pl-10 pr-11 text-sm shadow-xs"
+          className="min-h-11 w-full min-w-0 rounded-xl border bg-card pl-10 pr-11 text-sm shadow-xs"
         />
         {search && (
           <button
             type="button"
             aria-label="খোঁজা মুছুন"
             onClick={() => setSearch("")}
-            className="absolute right-1 top-1/2 flex min-h-10 min-w-10 -translate-y-1/2 items-center justify-center rounded-full hover:bg-accent"
+            className="absolute right-1 top-1/2 flex min-h-10 min-w-10 -translate-y-1/2 items-center justify-center rounded-xl hover:bg-accent"
           >
             <X aria-hidden className="size-4" />
           </button>
@@ -205,7 +205,7 @@ export default function AuditPage() {
             aria-pressed={pill === p.key}
             onClick={() => setPill(p.key)}
             className={cn(
-              "min-h-10 rounded-full px-4 text-sm font-semibold shadow-xs",
+              "min-h-10 rounded-xl px-4 text-sm font-semibold active:scale-[0.98] transition-all duration-150 shadow-xs",
               pill === p.key
                 ? "bg-emerald-600 text-white"
                 : "border bg-card hover:bg-accent",
@@ -259,7 +259,7 @@ export default function AuditPage() {
           <button
             type="button"
             onClick={() => void query.refetch()}
-            className="mt-4 inline-flex min-h-11 items-center gap-1.5 rounded-full bg-emerald-600 px-5 text-sm font-semibold text-white shadow-xs"
+            className="mt-4 inline-flex min-h-11 items-center gap-1.5 rounded-xl bg-emerald-600 px-5 text-sm font-semibold active:scale-[0.98] transition-all duration-150 text-white shadow-xs"
           >
             <RefreshCw aria-hidden className="size-4" />
             আবার চেষ্টা করুন
@@ -282,7 +282,7 @@ export default function AuditPage() {
             <button
               type="button"
               onClick={clearFilters}
-              className="mt-4 min-h-11 rounded-full border bg-card px-5 text-sm font-semibold shadow-xs hover:bg-accent"
+              className="mt-4 min-h-11 rounded-xl border bg-card px-5 text-sm font-semibold active:scale-[0.98] transition-all duration-150 shadow-xs hover:bg-accent"
             >
               ফিল্টার মুছুন
             </button>
@@ -320,12 +320,12 @@ export default function AuditPage() {
                         <p className={cn("min-w-0 font-semibold", TONE_TEXT[item.tone])}>
                           {item.labelBn}
                         </p>
-                        <span className="inline-flex min-h-6 shrink-0 items-center rounded-full bg-muted px-2.5 text-xs font-semibold text-muted-foreground">
+                        <span className="inline-flex min-h-6 shrink-0 items-center rounded-xl bg-muted px-2.5 text-xs font-semibold text-muted-foreground">
                           {CATEGORY_LABEL[item.category] ?? item.category}
                         </span>
                       </div>
                       <p className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-xs text-muted-foreground">
-                        <span className="inline-flex min-h-6 items-center rounded-full bg-muted/70 px-2.5 font-medium">
+                        <span className="inline-flex min-h-6 items-center rounded-xl bg-muted/70 px-2.5 font-medium">
                           কে করেছেন: {item.actor?.name ?? "অজানা"}
                         </span>
                         <span className="inline-flex items-center gap-1 tabular-nums">
@@ -338,10 +338,10 @@ export default function AuditPage() {
                           type="button"
                           aria-expanded={open}
                           onClick={() => setOpenId(open ? null : item.id)}
-                          className="mt-3 inline-flex min-h-10 items-center gap-1.5 rounded-full border px-3.5 text-sm font-semibold hover:bg-accent"
+                          className="mt-3 inline-flex min-h-10 items-center gap-1.5 rounded-xl border px-3.5 text-sm font-semibold active:scale-[0.98] transition-all duration-150 hover:bg-accent"
                         >
                           {open ? "পার্থক্য লুকান" : "আগে-পরের পার্থক্য দেখুন"}
-                          <span className="inline-flex min-h-6 items-center rounded-full bg-emerald-500/10 px-2 text-xs font-semibold text-emerald-700 dark:text-emerald-400">
+                          <span className="inline-flex min-h-6 items-center rounded-xl bg-emerald-500/10 px-2 text-xs font-semibold text-emerald-700 dark:text-emerald-400">
                             {toBnDigits(diffs.length)}টি ক্ষেত্র
                           </span>
                           <ChevronDown
@@ -392,7 +392,7 @@ export default function AuditPage() {
           type="button"
           onClick={() => void query.fetchNextPage()}
           disabled={query.isFetchingNextPage}
-          className="min-h-11 w-full rounded-full border bg-card text-sm font-semibold shadow-xs hover:bg-accent disabled:opacity-50"
+          className="min-h-11 w-full rounded-xl border bg-card text-sm font-semibold active:scale-[0.98] transition-all duration-150 shadow-xs hover:bg-accent disabled:opacity-50"
         >
           {query.isFetchingNextPage ? "অপেক্ষা করুন…" : "আরও লোড করুন"}
         </button>

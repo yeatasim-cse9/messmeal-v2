@@ -66,7 +66,7 @@ export function MemberBreakdownModal({
             type="button"
             onClick={onClose}
             aria-label="বন্ধ করুন"
-            className="flex min-h-10 min-w-10 shrink-0 items-center justify-center rounded-full border hover:bg-accent"
+            className="flex min-h-10 min-w-10 shrink-0 items-center justify-center rounded-xl border hover:bg-accent"
           >
             <X aria-hidden className="size-4" />
           </button>
@@ -143,14 +143,14 @@ export function MemberBreakdownModal({
             href={`https://wa.me/?text=${encodeURIComponent(text)}`}
             target="_blank"
             rel="noreferrer"
-            className="flex min-h-11 items-center justify-center gap-1.5 rounded-full bg-emerald-600 px-4 text-sm font-semibold text-white"
+            className="flex min-h-11 items-center justify-center gap-1.5 rounded-xl bg-emerald-600 px-4 text-sm font-semibold active:scale-[0.98] transition-all duration-150 text-white"
           >
             <MessageCircle aria-hidden className="size-4" /> WhatsApp-এ পাঠান
           </a>
           <button
             type="button"
             onClick={() => void copy()}
-            className="flex min-h-11 items-center justify-center gap-1.5 rounded-full border px-4 text-sm font-semibold hover:bg-accent"
+            className="flex min-h-11 items-center justify-center gap-1.5 rounded-xl border px-4 text-sm font-semibold active:scale-[0.98] transition-all duration-150 hover:bg-accent"
           >
             <Copy aria-hidden className="size-4" /> কপি করুন
           </button>

@@ -104,3 +104,11 @@
 /* Clean horizontal chip scrollers */
 .no-scrollbar { scrollbar-width: none; -ms-overflow-style: none; }
 .no-scrollbar::-webkit-scrollbar { display: none; }
+
+/* Task 30 motion: shimmer skeleton + fade-in */
+@keyframes shimmer { from { background-position: 200% 0; } to { background-position: -200% 0; } }
+@keyframes fade-in { from { opacity: 0; transform: translateY(2px); } to { opacity: 1; transform: none; } }
+.skeleton-shimmer { background-image: linear-gradient(100deg, transparent 30%, rgba(255,255,255,.55) 50%, transparent 70%); background-size: 200% 100%; animation: shimmer 1.4s ease-in-out infinite; }
+.dark .skeleton-shimmer { background-image: linear-gradient(100deg, transparent 30%, rgba(255,255,255,.08) 50%, transparent 70%); }
+.page-fade-in { animation: fade-in 150ms ease-out; }
+@media (prefers-reduced-motion: reduce) { .skeleton-shimmer,.page-fade-in{animation:none} }

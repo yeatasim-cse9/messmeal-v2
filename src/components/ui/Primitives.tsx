@@ -1,0 +1,59 @@
+"use client";
+import type { ButtonHTMLAttributes, ReactNode } from "react";
+import { cn } from "@/lib/utils";
+
+/** Task 30 locked radii: buttons/inputs rounded-xl, cards rounded-2xl,
+ *  rounded-full ONLY for tiny status badges / avatars. */
+export function Button({ variant = "primary", size = "md", className, ...props }:
+  ButtonHTMLAttributes<HTMLButtonElement> & {
+    variant?: "primary" | "secondary" | "ghost" | "danger";
+    size?: "sm" | "md" | "lg";
+  }) {
+  return <button {...props} className={cn(
+    "inline-flex items-center justify-center gap-1.5 rounded-xl px-4 font-semibold active:scale-[0.98] transition-all duration-150 disabled:opacity-50",
+    size === "sm" ? "min-h-9 text-sm" : size === "lg" ? "min-h-12" : "min-h-11",
+    variant === "primary" && "bg-emerald-600 text-white shadow-xs hover:bg-emerald-700",
+    variant === "secondary" && "border bg-card shadow-xs hover:bg-accent",
+    variant === "ghost" && "hover:bg-accent",
+    variant === "danger" && "border border-destructive/50 text-destructive hover:bg-destructive/10",
+    className)} />;
+}
+export function Card({ className, children }: { className?: string; children: ReactNode }) {
+  return <div className={cn("rounded-2xl border border-border/80 bg-card p-4 shadow-[0_1px_2px_rgba(0,0,0,0.03)]", className)}>{children}</div>;
+}
+export function Badge({ className, children }: { className?: string; children: ReactNode }) {
+  return <span className={cn("inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-semibold", className)}>{children}</span>;
+}
+export const StatusPill = Badge;
+export function SegmentedControl<T extends string>({ options, value, onChange, ariaLabel }: {
+  options: readonly (readonly [T, string])[]; value: T; onChange: (v: T) => void; ariaLabel: string;
+}) {
+  return <div role="tablist" aria-label={ariaLabel} className="grid w-full min-w-0 rounded-xl bg-muted/70 p-1"
+    style={{ gridTemplateColumns: `repeat(${options.length},minmax(0,1fr))` }}>
+    {options.map(([v, label]) => <button key={v} type="button" role="tab" aria-selected={value === v}
+      onClick={() => onChange(v)}
+      className={cn("min-h-10 min-w-0 truncate rounded-[10px] px-2 text-sm font-semibold transition-all duration-150 active:scale-[0.98]",
+        value === v ? "bg-card text-foreground shadow-xs" : "text-muted-foreground hover:text-foreground")}>{label}</button>)}
+  </div>;
+}
+export interface StatItem { label: string; value: ReactNode; sub?: ReactNode; icon?: ReactNode }
+export function StatStrip({ items }: { items: StatItem[] }) {
+  return <div className="grid grid-cols-3 divide-x divide-border/70 rounded-2xl border border-border/80 bg-card p-3 shadow-[0_1px_2px_rgba(0,0,0,0.03)]">
+    {items.slice(0, 3).map((it) => <div key={it.label} className="min-w-0 px-2.5 first:pl-1 last:pr-1">
+      {it.icon}
+      <p className="mt-1 truncate text-[11px] font-medium text-muted-foreground">{it.label}</p>
+      <p className="truncate text-lg font-bold tabular-nums sm:text-2xl">{it.value}</p>
+      {it.sub && <p className="truncate text-[11px] text-muted-foreground tabular-nums">{it.sub}</p>}
+    </div>)}
+  </div>;
+}
+export function PageHeader({ title, subtitle, badges, action }: {
+  title: string; subtitle?: string; badges?: ReactNode; action?: ReactNode;
+}) {
+  return <header className="flex flex-wrap items-start justify-between gap-3">
+    <div className="min-w-0"><h1 className="text-2xl font-bold">{title}</h1>
+      {subtitle && <p className="mt-0.5 text-sm text-muted-foreground">{subtitle}</p>}
+      {badges && <div className="mt-2 flex flex-wrap gap-2">{badges}</div>}</div>
+    {action}
+  </header>;
+}

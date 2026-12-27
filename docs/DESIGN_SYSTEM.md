@@ -58,3 +58,14 @@ Brand names stay: bKash, Nagad, Rocket, TrxID, Messmeal, Super Admin.
 Receipt picker/lightbox (মেমো দেখুন), breakdown slip modal, entry flags
 (প্রশ্ন করুন/সমাধান ✓), bazaar duty tab inside expenses (খরচ ও বাকি |
 বাজার ডিউটি segmented, no new nav item). Same chip/toast/dialog rules.
+
+## Task 30 locked tokens
+Buttons/inputs/selectors `rounded-xl` (12px, min-h-11, active:scale-[0.98]);
+cards `rounded-2xl` (16px, border-border/80, p-4); `rounded-full` ONLY tiny
+status badges/avatars. Primitives in `src/components/ui/Primitives.tsx`
+(Button/Card/Badge/StatusPill/SegmentedControl/StatStrip/PageHeader).
+3-KPI pages use StatStrip (grid-cols-3 divide-x, no 2+1 orphan).
+Filter chips flex-wrap, never clipped scrollers. One "+ নতুন" button opens
+form (no duplicate accordion). Route loading.tsx per dashboard/admin route
+with shimmer skeleton; RouteProgressBar; keepPreviousData on month queries.
+Bengali digits in money/KPI display (formatBDT).

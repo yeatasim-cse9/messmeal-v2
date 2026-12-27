@@ -72,13 +72,13 @@ function JoinSkeleton() {
             <Skeleton className="h-3 w-36" />
           </div>
         </div>
-        <Skeleton className="mx-auto mt-6 h-7 w-44 max-w-full rounded-full" />
+        <Skeleton className="mx-auto mt-6 h-7 w-44 max-w-full rounded-xl" />
         <Skeleton className="mx-auto mt-5 h-6 w-56 max-w-full" />
         <Skeleton className="mt-3 h-4 w-full" />
         <Skeleton className="mt-2 h-4 w-5/6" />
         <Skeleton className="mt-2 h-4 w-2/3" />
-        <Skeleton className="mt-6 h-11 w-full rounded-full" />
-        <Skeleton className="mt-2 h-11 w-full rounded-full" />
+        <Skeleton className="mt-6 h-11 w-full rounded-xl" />
+        <Skeleton className="mt-2 h-11 w-full rounded-xl" />
       </div>
     </main>
   );
@@ -154,20 +154,20 @@ export default function JoinCodePage() {
             <button
               type="button"
               onClick={() => void refetch()}
-              className="inline-flex min-h-11 items-center justify-center rounded-full border px-4 text-sm font-semibold hover:bg-accent"
+              className="inline-flex min-h-11 items-center justify-center rounded-xl border px-4 text-sm font-semibold active:scale-[0.98] transition-all duration-150 hover:bg-accent"
             >
               আবার চেষ্টা করুন
             </button>
             <Link
               href="/dashboard"
-              className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-full bg-emerald-600 px-4 text-sm font-semibold text-white shadow-xs"
+              className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl bg-emerald-600 px-4 text-sm font-semibold active:scale-[0.98] transition-all duration-150 text-white shadow-xs"
             >
               <LayoutDashboard aria-hidden className="size-4" />
               ড্যাশবোর্ডে যান
             </Link>
             <Link
               href="/"
-              className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-full border px-4 text-sm font-semibold hover:bg-accent"
+              className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl border px-4 text-sm font-semibold active:scale-[0.98] transition-all duration-150 hover:bg-accent"
             >
               <Home aria-hidden className="size-4" />
               হোমে যান
@@ -195,7 +195,7 @@ export default function JoinCodePage() {
         <Brand />
 
         <div className="mt-6 flex min-w-0 justify-center">
-          <span className="inline-flex min-h-10 max-w-full items-center gap-1.5 rounded-full bg-emerald-500/10 px-3.5 text-sm font-semibold text-emerald-700 dark:text-emerald-400">
+          <span className="inline-flex min-h-10 max-w-full items-center gap-1.5 rounded-xl bg-emerald-500/10 px-3.5 text-sm font-semibold active:scale-[0.98] transition-all duration-150 text-emerald-700 dark:text-emerald-400">
             <Users aria-hidden className="size-4 shrink-0" />
             <span className="min-w-0 truncate">{preview.messName}</span>
           </span>
@@ -244,7 +244,7 @@ export default function JoinCodePage() {
         {user ? (
           <>
             <div className="mt-5 flex min-w-0 justify-center">
-              <span className="inline-flex min-h-10 max-w-full items-center gap-2 rounded-full border bg-muted/50 px-3.5 text-sm">
+              <span className="inline-flex min-h-10 max-w-full items-center gap-2 rounded-xl border bg-muted/50 px-3.5 text-sm">
                 <span
                   aria-hidden
                   className="flex size-6 shrink-0 items-center justify-center rounded-full bg-emerald-600 text-xs font-bold text-white"
@@ -266,7 +266,7 @@ export default function JoinCodePage() {
               type="button"
               onClick={() => void join()}
               disabled={busy}
-              className="mt-4 flex min-h-11 w-full min-w-0 items-center justify-center gap-1.5 rounded-full bg-emerald-600 px-4 text-sm font-semibold text-white shadow-xs disabled:opacity-50"
+              className="mt-4 flex min-h-11 w-full min-w-0 items-center justify-center gap-1.5 rounded-xl bg-emerald-600 px-4 text-sm font-semibold active:scale-[0.98] transition-all duration-150 text-white shadow-xs disabled:opacity-50"
             >
               <CheckCircle2 aria-hidden className="size-4 shrink-0" />
               <span className="min-w-0 break-words">{confirmLabel}</span>
@@ -276,7 +276,7 @@ export default function JoinCodePage() {
           <>
             <Link
               href={`/login?next=${encodeURIComponent(`/join/${code}`)}`}
-              className="mt-5 flex min-h-11 w-full min-w-0 items-center justify-center gap-1.5 rounded-full bg-emerald-600 px-4 text-sm font-semibold text-white shadow-xs"
+              className="mt-5 flex min-h-11 w-full min-w-0 items-center justify-center gap-1.5 rounded-xl bg-emerald-600 px-4 text-sm font-semibold active:scale-[0.98] transition-all duration-150 text-white shadow-xs"
             >
               <LogIn aria-hidden className="size-4 shrink-0" />
               লগইন করে যোগ দিন
@@ -291,7 +291,7 @@ export default function JoinCodePage() {
           type="button"
           disabled={busy}
           onClick={() => router.replace(user ? "/dashboard" : "/")}
-          className="mt-2 min-h-11 w-full rounded-full border px-4 text-sm font-semibold hover:bg-accent disabled:opacity-50"
+          className="mt-2 min-h-11 w-full rounded-xl border px-4 text-sm font-semibold active:scale-[0.98] transition-all duration-150 hover:bg-accent disabled:opacity-50"
         >
           এখন না
         </button>

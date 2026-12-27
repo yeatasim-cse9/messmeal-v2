@@ -1,14 +1,15 @@
 "use client";
 
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
-  Check, ChevronDown, Crown, Link2, MessageCircle, Pencil, Plus, RefreshCw,
+  Check, Crown, Link2, MessageCircle, Pencil, Plus, RefreshCw,
   Search, Undo2, UserCheck, UserMinus, Users, X,
 } from "lucide-react";
 import { useMess } from "@/components/providers/MessProvider";
 import { ConfirmDialog, ToastBanner, useToast } from "@/components/ui/Feedback";
+import { StatStrip } from "@/components/ui/Primitives";
 import { MembersSkeleton } from "@/components/ui/Skeleton";
 import { toBnDigits } from "@/lib/date";
 import type { PublicMembership } from "@/lib/mess-types";
@@ -40,7 +41,7 @@ async function api<T>(url: string, init?: RequestInit): Promise<T> {
 const inputCls =
   "mt-1 block min-h-11 w-full min-w-0 max-w-full rounded-xl border bg-background px-3 text-sm";
 const actionCls =
-  "inline-flex min-h-10 items-center gap-1 rounded-full border px-3 text-xs font-semibold hover:bg-accent";
+  "inline-flex min-h-10 items-center gap-1 rounded-xl border px-3 text-xs font-semibold active:scale-[0.98] transition-all duration-150 hover:bg-accent";
 
 function RoleSegmented({ value, onChange, idPrefix }: {
   value: "member" | "co_manager";
@@ -105,6 +106,7 @@ export default function MembersPage() {
     queryKey: ["members", activeMessId],
     enabled: !!activeMessId,
     queryFn: () => api<MembersResponse>(`/api/messes/${activeMessId}/members?includeLeft=true`),
+    placeholderData: keepPreviousData,
   });
 
   const invalidate = () => {
@@ -249,7 +251,7 @@ export default function MembersPage() {
   const kpis = [
     { label: "সক্রিয় সদস্য", icon: Users, value: toBnDigits(activeCount),
       sub: "বর্তমানে মেসে আছেন", tone: "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400" },
-    { label: "অ্যাকাউন্ট লিংকড", icon: UserCheck,
+    { label: "লিংকড", icon: UserCheck,
       value: `${toBnDigits(claimedCount)} / ${toBnDigits(activeCount)} জন`,
       sub: "নিজের অ্যাকাউন্টে যুক্ত", tone: "bg-sky-500/10 text-sky-600 dark:text-sky-400" },
     { label: "বিদায়ী সদস্য", icon: UserMinus, value: `${toBnDigits(leftCount)} জন`,
@@ -272,27 +274,13 @@ export default function MembersPage() {
         </div>
         {privileged && (
           <button type="button" onClick={openForm}
-            className="inline-flex min-h-11 items-center gap-1 rounded-full bg-emerald-600 px-4 text-sm font-semibold text-white shadow-xs lg:hidden">
+            className="inline-flex min-h-11 items-center gap-1 rounded-xl bg-emerald-600 px-4 text-sm font-semibold active:scale-[0.98] transition-all duration-150 text-white shadow-xs lg:hidden">
             <Plus aria-hidden className="size-4" /> নতুন সদস্য
           </button>
         )}
       </div>
 
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-3">
-        {kpis.map((k, i) => (
-          <div key={k.label}
-            className={cn("min-w-0 rounded-2xl border bg-card p-4 shadow-xs", i === 2 && "col-span-2 lg:col-span-1")}>
-            <div className="flex items-center gap-2">
-              <span className={cn("flex size-9 shrink-0 items-center justify-center rounded-full", k.tone)}>
-                <k.icon aria-hidden className="size-4" />
-              </span>
-              <p className="truncate text-sm font-medium text-muted-foreground">{k.label}</p>
-            </div>
-            <p className="mt-2 text-2xl font-bold tabular-nums sm:text-3xl">{k.value}</p>
-            <p className="mt-1 text-xs text-muted-foreground">{k.sub}</p>
-          </div>
-        ))}
-      </div>
+      <StatStrip items={kpis.map((k) => ({ label: k.label, value: k.value, sub: k.sub }))} />
 
       {privileged && data?.messInviteCode && (
         <div className="min-w-0 rounded-2xl border bg-card p-4 shadow-xs">
@@ -303,9 +291,9 @@ export default function MembersPage() {
             <h2 className="font-semibold">মেস ইনভাইট লিংক</h2>
           </div>
           <p className="mt-2 break-all rounded-xl bg-muted/60 px-3 py-2 font-mono text-xs sm:text-sm">{inviteUrl}</p>
-          <div className="mt-3 flex flex-wrap gap-2">
+          <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-border/60 pt-2.5">
             <button type="button"
-              className="inline-flex min-h-10 items-center gap-1.5 rounded-full bg-emerald-600 px-4 text-sm font-semibold text-white shadow-xs"
+              className="inline-flex min-h-10 items-center gap-1.5 rounded-xl bg-emerald-600 px-4 text-sm font-semibold active:scale-[0.98] transition-all duration-150 text-white shadow-xs"
               onClick={async () => {
                 await copy(inviteUrl, "ইনভাইট লিংক কপি হয়েছে");
                 setInviteCopied(true);
@@ -316,12 +304,12 @@ export default function MembersPage() {
             </button>
             <a href={`https://wa.me/?text=${encodeURIComponent(`আমাদের মেসে যোগ দিন: ${inviteUrl}`)}`}
               target="_blank" rel="noreferrer"
-              className="inline-flex min-h-10 items-center gap-1.5 rounded-full border px-4 text-sm font-semibold hover:bg-accent">
+              className="inline-flex min-h-10 items-center gap-1.5 rounded-xl border px-4 text-sm font-semibold active:scale-[0.98] transition-all duration-150 hover:bg-accent">
               <MessageCircle aria-hidden className="size-4" /> WhatsApp-এ পাঠান
             </a>
             <button type="button" onClick={() => setRotateConfirm(true)}
               disabled={rotateInvite.isPending}
-              className="inline-flex min-h-10 items-center gap-1.5 rounded-full border px-4 text-sm font-semibold text-destructive hover:bg-destructive/10 disabled:opacity-50">
+              className="inline-flex min-h-10 items-center gap-1.5 rounded-xl border px-4 text-sm font-semibold active:scale-[0.98] transition-all duration-150 text-destructive hover:bg-destructive/10 disabled:opacity-50">
               <RefreshCw aria-hidden className="size-4" /> নতুন লিংক তৈরি করুন
             </button>
           </div>
@@ -331,11 +319,6 @@ export default function MembersPage() {
       <div className="grid gap-6 lg:grid-cols-[380px_1fr] lg:items-start">
         {privileged ? (
           <div ref={formRef} className="min-w-0 scroll-mt-20 lg:sticky lg:top-20">
-            <button type="button" onClick={() => setFormOpen((v) => !v)} aria-expanded={formOpen}
-              className="flex min-h-11 w-full items-center justify-between rounded-2xl border bg-card px-4 font-semibold shadow-xs lg:hidden">
-              নতুন সদস্য যোগ করুন
-              <ChevronDown aria-hidden className={cn("size-5 transition-transform", formOpen && "rotate-180")} />
-            </button>
             <form
               className={cn("mt-3 min-w-0 overflow-hidden rounded-2xl border bg-card p-4 shadow-xs lg:mt-0 lg:block",
                 formOpen || activeCount === 0 ? "block" : "hidden")}
@@ -371,13 +354,13 @@ export default function MembersPage() {
                 <div className="mt-3 rounded-2xl border border-amber-500/40 bg-amber-500/10 p-3.5 text-sm">
                   <p>{planError}</p>
                   <Link href="/dashboard/billing"
-                    className="mt-2 inline-flex min-h-10 items-center rounded-full bg-emerald-600 px-4 font-semibold text-white shadow-xs">
+                    className="mt-2 inline-flex min-h-10 items-center rounded-xl bg-emerald-600 px-4 font-semibold active:scale-[0.98] transition-all duration-150 text-white shadow-xs">
                     প্রো প্ল্যান দেখুন
                   </Link>
                 </div>
               )}
               <button type="submit" disabled={addMember.isPending}
-                className="mt-4 min-h-11 w-full rounded-full bg-emerald-600 font-semibold text-white shadow-xs disabled:opacity-50">
+                className="mt-4 min-h-11 w-full rounded-xl bg-emerald-600 font-semibold active:scale-[0.98] transition-all duration-150 text-white shadow-xs disabled:opacity-50">
                 {addMember.isPending ? "যোগ হচ্ছে…" : "সদস্য যোগ করুন"}
               </button>
             </form>
@@ -398,10 +381,10 @@ export default function MembersPage() {
             <Search aria-hidden className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
             <input value={search} onChange={(e) => setSearch(e.target.value)}
               placeholder="নাম বা মোবাইল খুঁজুন…" aria-label="সদস্য খুঁজুন"
-              className="min-h-11 w-full min-w-0 rounded-full border bg-card pl-10 pr-11 text-sm shadow-xs" />
+              className="min-h-11 w-full min-w-0 rounded-xl border bg-card pl-10 pr-11 text-sm shadow-xs" />
             {search && (
               <button type="button" aria-label="খোঁজা মুছুন" onClick={() => setSearch("")}
-                className="absolute right-1 top-1/2 flex min-h-10 min-w-10 -translate-y-1/2 items-center justify-center rounded-full hover:bg-accent">
+                className="absolute right-1 top-1/2 flex min-h-10 min-w-10 -translate-y-1/2 items-center justify-center rounded-xl hover:bg-accent">
                 <X aria-hidden className="size-4" />
               </button>
             )}
@@ -420,7 +403,7 @@ export default function MembersPage() {
               </p>
               {search && (
                 <button type="button" onClick={() => setSearch("")}
-                  className="mt-4 min-h-10 rounded-full border px-4 text-sm font-semibold hover:bg-accent">
+                  className="mt-4 min-h-10 rounded-xl border px-4 text-sm font-semibold active:scale-[0.98] transition-all duration-150 hover:bg-accent">
                   ফিল্টার রিসেট করুন
                 </button>
               )}
@@ -553,7 +536,7 @@ function EditDialog({ member, isManager, busy, onClose, onSave }: {
         <div className="flex items-center justify-between">
           <h2 className="text-lg font-bold">সদস্য সম্পাদনা</h2>
           <button type="button" aria-label="বন্ধ করুন" onClick={onClose} disabled={busy}
-            className="flex min-h-10 min-w-10 items-center justify-center rounded-full hover:bg-accent disabled:opacity-50">
+            className="flex min-h-10 min-w-10 items-center justify-center rounded-xl hover:bg-accent disabled:opacity-50">
             <X aria-hidden className="size-5" />
           </button>
         </div>
@@ -577,11 +560,11 @@ function EditDialog({ member, isManager, busy, onClose, onSave }: {
         )}
         <div className="mt-5 grid grid-cols-2 gap-2">
           <button type="button" onClick={onClose} disabled={busy}
-            className="min-h-11 rounded-full border font-semibold hover:bg-accent disabled:opacity-50">
+            className="min-h-11 rounded-xl border font-semibold active:scale-[0.98] transition-all duration-150 hover:bg-accent disabled:opacity-50">
             ফিরে যান
           </button>
           <button type="submit" disabled={busy}
-            className="min-h-11 rounded-full bg-emerald-600 font-semibold text-white shadow-xs disabled:opacity-50">
+            className="min-h-11 rounded-xl bg-emerald-600 font-semibold active:scale-[0.98] transition-all duration-150 text-white shadow-xs disabled:opacity-50">
             {busy ? "সংরক্ষণ হচ্ছে…" : "সংরক্ষণ করুন"}
           </button>
         </div>

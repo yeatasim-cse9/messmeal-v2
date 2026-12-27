@@ -1,6 +1,6 @@
 "use client";
 
-import { useQuery } from "@tanstack/react-query";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -54,11 +54,13 @@ export default function DashboardPage() {
     queryKey: ["summary", activeMessId, selectedMonth],
     enabled: !!activeMessId,
     queryFn: () => fetchSummary(activeMessId!, selectedMonth),
+    placeholderData: keepPreviousData,
   });
   const prevQuery = useQuery({
     queryKey: ["summary", activeMessId, prevMonth],
     enabled: !!activeMessId,
     queryFn: () => fetchSummary(activeMessId!, prevMonth),
+    placeholderData: keepPreviousData,
   });
 
   if (isLoading) return <DashboardSkeleton />;
@@ -113,7 +115,7 @@ export default function DashboardPage() {
   return (
     <div className="space-y-4">
       <section className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-emerald-950 via-emerald-900 to-teal-900 p-5 text-white shadow-md tabular-nums">
-        <div aria-hidden className="pointer-events-none absolute -right-16 -top-20 size-56 rounded-full bg-emerald-400/20 blur-3xl" />
+        <div aria-hidden className="pointer-events-none absolute -right-16 -top-20 size-56 rounded-xl bg-emerald-400/20 blur-3xl" />
         <div className="relative">
           <div className="flex flex-wrap items-start justify-between gap-2">
             <div className="min-w-0">
@@ -168,7 +170,7 @@ export default function DashboardPage() {
                 {myRow.balancePaisa > 0 ? "পাবেন" : myRow.balancePaisa < 0 ? "দেবেন" : "মিলে গেছে"}
               </span>
               <button type="button" onClick={() => setBreakdownMember(myRow)}
-                className="flex min-h-10 items-center gap-1.5 rounded-full border px-3.5 text-xs font-semibold hover:bg-accent">
+                className="flex min-h-10 items-center gap-1.5 rounded-xl border px-3.5 text-xs font-semibold active:scale-[0.98] transition-all duration-150 hover:bg-accent">
                 <ReceiptText aria-hidden className="size-3.5" /> বিস্তারিত রসিদ
               </button>
             </span>
@@ -189,7 +191,7 @@ export default function DashboardPage() {
           </div>
           {projection && (
             <div className="mt-3 flex flex-wrap items-center gap-2 rounded-xl bg-muted/60 px-3 py-2.5 text-sm tabular-nums">
-              <span className="rounded-full bg-amber-500/15 px-2 py-0.5 text-xs font-semibold text-amber-700 dark:text-amber-400">আনুমানিক</span>
+              <span className="rounded-xl bg-amber-500/15 px-2 py-0.5 text-xs font-semibold text-amber-700 dark:text-amber-400">আনুমানিক</span>
               <span>
                 মিলের হার {formatBDT(Math.round(ledger.mealRatePaisa), { decimals: 2 })}/মিল · দৈনিক গড় {toBnDigits(projection.dailyAvgMeals.toFixed(1))} মিল — মাস শেষে{" "}
                 {projection.projectedEndBalancePaisa > 0
@@ -203,16 +205,16 @@ export default function DashboardPage() {
         </section>
       )}
 
-      <div className="no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4 pb-1">
+      <div className="flex flex-wrap gap-2 pb-1">
         {quickActions.map(({ href, label, icon: Icon, chip }) => (
           <Link key={href + label} href={href}
-            className="flex min-h-11 shrink-0 items-center gap-2 rounded-full border bg-card py-1.5 pl-1.5 pr-4 text-sm font-semibold shadow-xs">
+            className="flex min-h-11 shrink-0 items-center gap-2 rounded-xl border bg-card py-1.5 pl-1.5 pr-4 text-sm font-semibold active:scale-[0.98] transition-all duration-150 shadow-xs">
             <span className={`flex size-8 items-center justify-center rounded-full ${chip}`}><Icon className="size-4" /></span>
             {label}
           </Link>
         ))}
         <Link href="/dashboard/summary"
-          className="flex min-h-11 shrink-0 items-center gap-2 rounded-full border bg-card py-1.5 pl-1.5 pr-4 text-sm font-semibold shadow-xs">
+          className="flex min-h-11 shrink-0 items-center gap-2 rounded-xl border bg-card py-1.5 pl-1.5 pr-4 text-sm font-semibold active:scale-[0.98] transition-all duration-150 shadow-xs">
           <span className="flex size-8 items-center justify-center rounded-full bg-violet-500/10 text-violet-600 dark:text-violet-400"><BarChart3 className="size-4" /></span>
           সারাংশ
         </Link>
@@ -240,7 +242,7 @@ export default function DashboardPage() {
       {ledger.bakiDuePaisa > 0 && (
         <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-amber-500/40 bg-amber-500/5 px-4 py-3 shadow-xs tabular-nums">
           <p className="text-sm">দোকানে বাকি <span className="font-bold text-amber-700 dark:text-amber-400">{formatBDT(ledger.bakiDuePaisa)}</span></p>
-          <Link href="/dashboard/expenses" className="flex min-h-10 items-center rounded-full border bg-card px-4 text-sm font-semibold shadow-xs">বাকি শোধ করুন</Link>
+          <Link href="/dashboard/expenses" className="flex min-h-10 items-center rounded-xl border bg-card px-4 text-sm font-semibold active:scale-[0.98] transition-all duration-150 shadow-xs">বাকি শোধ করুন</Link>
         </div>
       )}
       {ledger.cashInHandPaisa < 0 && (
@@ -291,7 +293,7 @@ export default function DashboardPage() {
                     <span className={`block font-bold ${m.balancePaisa > 0 ? "text-emerald-600 dark:text-emerald-400" : m.balancePaisa < 0 ? "text-rose-600 dark:text-rose-400" : "text-muted-foreground"}`}>
                       {formatBDT(Math.abs(m.balancePaisa))}
                     </span>
-                    <span className={`mt-0.5 inline-block rounded-full px-2 py-0.5 text-[11px] font-semibold ${m.balancePaisa > 0 ? "bg-emerald-500/10 text-emerald-700 dark:text-emerald-400" : m.balancePaisa < 0 ? "bg-rose-500/10 text-rose-700 dark:text-rose-400" : "bg-muted text-muted-foreground"}`}>
+                    <span className={`mt-0.5 inline-block rounded-xl px-2 py-0.5 text-[11px] font-semibold ${m.balancePaisa > 0 ? "bg-emerald-500/10 text-emerald-700 dark:text-emerald-400" : m.balancePaisa < 0 ? "bg-rose-500/10 text-rose-700 dark:text-rose-400" : "bg-muted text-muted-foreground"}`}>
                       {m.balancePaisa > 0 ? "পাবেন" : m.balancePaisa < 0 ? "দেবেন" : "মিলে গেছে"}
                     </span>
                   </span>

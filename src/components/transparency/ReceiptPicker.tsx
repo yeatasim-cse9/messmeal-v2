@@ -62,7 +62,7 @@ export function ReceiptPicker({
             <label
               htmlFor={inputId}
               className={cn(
-                "flex min-h-10 cursor-pointer items-center rounded-full border px-4 text-sm font-semibold hover:bg-accent",
+                "flex min-h-10 cursor-pointer items-center rounded-xl border px-4 text-sm font-semibold active:scale-[0.98] transition-all duration-150 hover:bg-accent",
                 (disabled || busy) && "pointer-events-none opacity-50",
               )}
             >
@@ -72,7 +72,7 @@ export function ReceiptPicker({
               type="button"
               disabled={disabled || busy}
               onClick={() => onChange(null)}
-              className="min-h-10 rounded-full border border-destructive/50 px-4 text-sm font-semibold text-destructive hover:bg-destructive/10 disabled:opacity-50"
+              className="min-h-10 rounded-xl border border-destructive/50 px-4 text-sm font-semibold active:scale-[0.98] transition-all duration-150 text-destructive hover:bg-destructive/10 disabled:opacity-50"
             >
               মেমো সরান
             </button>
@@ -82,7 +82,7 @@ export function ReceiptPicker({
         <label
           htmlFor={inputId}
           className={cn(
-            "mt-1.5 flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-xl border border-dashed px-4 text-sm font-semibold text-muted-foreground hover:bg-accent",
+            "mt-1.5 flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-xl border border-dashed px-4 text-sm font-semibold active:scale-[0.98] transition-all duration-150 text-muted-foreground hover:bg-accent",
             (disabled || busy) && "pointer-events-none opacity-50",
           )}
         >
@@ -138,7 +138,7 @@ export function ReceiptLightbox({
         <button
           type="button"
           onClick={onClose}
-          className="mx-auto mt-3 flex min-h-11 items-center gap-1.5 rounded-full bg-white px-5 font-semibold text-black"
+          className="mx-auto mt-3 flex min-h-11 items-center gap-1.5 rounded-xl bg-white px-5 font-semibold active:scale-[0.98] transition-all duration-150 text-black"
         >
           <X aria-hidden className="size-4" /> বন্ধ করুন
         </button>
@@ -155,7 +155,7 @@ export function ReceiptChip({ src, title }: { src: string; title?: string }) {
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="flex min-h-10 items-center gap-1.5 rounded-full border border-sky-500 bg-sky-500/10 px-3 text-xs font-semibold text-sky-700 dark:text-sky-300"
+        className="flex min-h-10 items-center gap-1.5 rounded-xl border border-sky-500 bg-sky-500/10 px-3 text-xs font-semibold active:scale-[0.98] transition-all duration-150 text-sky-700 dark:text-sky-300"
       >
         <ReceiptText aria-hidden className="size-3.5" /> মেমো দেখুন
       </button>

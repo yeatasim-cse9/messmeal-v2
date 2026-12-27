@@ -22,6 +22,8 @@ export interface FormatBDTOptions {
 }
 
 /** e.g. formatBDT(12500000) -> "৳1,25,000", formatBDT(5425) -> "৳54.25" */
+const BN_DIGITS = "০১২৩৪৫৬৭৮৯";
+export function toBnDigitsLocal(v: string): string { return v.replace(/[0-9]/g, (d) => BN_DIGITS[Number(d)]!); }
 export function formatBDT(paisa: number, opts: FormatBDTOptions = {}): string {
   const decimals = opts.decimals ?? (paisa % 100 === 0 ? 0 : 2);
   const sign = paisa < 0 ? "-" : opts.signed && paisa > 0 ? "+" : "";
@@ -29,7 +31,7 @@ export function formatBDT(paisa: number, opts: FormatBDTOptions = {}): string {
     minimumFractionDigits: decimals,
     maximumFractionDigits: decimals,
   }).format(Math.abs(paisa) / 100);
-  return `${sign}৳${formatted}`;
+  return `${sign}৳${toBnDigitsLocal(formatted)}`;
 }
 
 function dedupeKeys(keys: string[]): string[] {

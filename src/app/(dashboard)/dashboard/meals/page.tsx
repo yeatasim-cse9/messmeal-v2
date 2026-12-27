@@ -1,13 +1,14 @@
 "use client";
 
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
 import {
-  CalendarDays, ChevronLeft, ChevronRight, Clock, Lock, Search,
-  User, UtensilsCrossed, X,
+  ChevronLeft, ChevronRight, Clock, Lock, Search,
+  UtensilsCrossed, X,
 } from "lucide-react";
 import { useMess } from "@/components/providers/MessProvider";
 import { ToastBanner, useToast } from "@/components/ui/Feedback";
+import { StatStrip } from "@/components/ui/Primitives";
 import { MealsSkeleton } from "@/components/ui/Skeleton";
 import {
   formatMonthLabelBn, getDhakaTodayISO, lastDayOfMonth, toBnDigits,
@@ -76,7 +77,7 @@ function Stepper({ label, value, max, disabled, onChange }: {
   return (
     <div className="flex items-center gap-2">
       <span className="w-12 text-xs font-medium text-muted-foreground">{label}</span>
-      <div className="flex items-center rounded-full border bg-background p-0.5 shadow-xs">
+      <div className="flex items-center rounded-xl border bg-background p-0.5 shadow-xs">
         <button type="button" aria-label={`${label} কমান`} disabled={disabled || value <= 0}
           className="flex size-10 items-center justify-center rounded-full text-lg font-bold hover:bg-accent disabled:opacity-40"
           onClick={() => step(-0.5)}>−</button>
@@ -120,6 +121,7 @@ export default function MealsPage() {
     enabled: !!activeMessId,
     queryFn: () =>
       api<MealsResponse>(`/api/messes/${activeMessId}/months/${selectedMonth}/meals`),
+    placeholderData: keepPreviousData,
   });
 
   const invalidate = () => {
@@ -190,44 +192,19 @@ export default function MealsPage() {
         </div>
       )}
 
-      <div className="grid min-w-0 grid-cols-2 gap-3 lg:grid-cols-3">
-        <div className="min-w-0 rounded-2xl border bg-card p-4 shadow-xs">
-          <span className="flex size-10 items-center justify-center rounded-full bg-emerald-500/10 text-emerald-600 dark:text-emerald-400">
-            <UtensilsCrossed className="size-5" />
-          </span>
-          <p className="mt-2 text-xs font-medium text-muted-foreground">মোট মাসিক মিল</p>
-          <p className="text-2xl font-bold tabular-nums sm:text-3xl">{fmt(totalMonthlyMeals)}</p>
-          <p className="text-xs text-muted-foreground tabular-nums">
-            {toBnDigits(activeDays)} দিনে মিল হয়েছে
-          </p>
-        </div>
-        <div className="min-w-0 rounded-2xl border bg-card p-4 shadow-xs">
-          <span className="flex size-10 items-center justify-center rounded-full bg-amber-500/10 text-amber-600 dark:text-amber-400">
-            <CalendarDays className="size-5" />
-          </span>
-          <p className="mt-2 text-xs font-medium text-muted-foreground">নির্বাচিত দিনের মিল</p>
-          <p className="text-2xl font-bold tabular-nums sm:text-3xl">{fmt(selectedDayTotal)}</p>
-          <p className="text-xs text-muted-foreground tabular-nums">{toBnDigits(matrixDate)}</p>
-        </div>
-        <div className="col-span-2 min-w-0 rounded-2xl border bg-card p-4 shadow-xs lg:col-span-1">
-          <span className="flex size-10 items-center justify-center rounded-full bg-sky-500/10 text-sky-600 dark:text-sky-400">
-            <User className="size-5" />
-          </span>
-          <p className="mt-2 text-xs font-medium text-muted-foreground">আমার মোট মিল</p>
-          <p className="text-2xl font-bold tabular-nums sm:text-3xl">{fmt(myTotal)}</p>
-          <p className="text-xs text-muted-foreground tabular-nums">
-            কাটঅফ রাত {toBnDigits(data.mealCutoffHour)}:০০
-          </p>
-        </div>
-      </div>
+      <StatStrip items={[
+        { label: "মোট মাসিক মিল", value: fmt(totalMonthlyMeals), sub: `${toBnDigits(activeDays)} দিনে মিল হয়েছে` },
+        { label: "নির্বাচিত দিন", value: fmt(selectedDayTotal), sub: toBnDigits(matrixDate) },
+        { label: "আমার মোট মিল", value: fmt(myTotal), sub: `কাটঅফ রাত ${toBnDigits(data.mealCutoffHour)}:০০` },
+      ]} />
 
       <div role="tablist" aria-label="মিলের দৃশ্য"
-        className="flex min-w-0 gap-1 rounded-full border bg-card p-1 shadow-xs">
+        className="flex min-w-0 gap-1 rounded-xl border bg-card p-1 shadow-xs">
         {tabs.map((t) => (
           <button key={t.key} type="button" role="tab" aria-selected={tab === t.key}
             onClick={() => setTabChoice(t.key)}
             className={cn(
-              "min-h-11 flex-1 rounded-full px-3 text-sm font-semibold",
+              "min-h-11 flex-1 rounded-xl px-3 text-sm font-semibold active:scale-[0.98] transition-all duration-150",
               tab === t.key
                 ? "bg-emerald-600 text-white"
                 : "text-muted-foreground hover:bg-accent",
@@ -296,30 +273,30 @@ function MatrixTab({ date, monthKey, members, entries, locked, saving, onDateCha
   return (
     <div className="space-y-3">
       <div className="flex flex-wrap items-center gap-2">
-        <div className="flex items-center gap-1 rounded-full border bg-card p-1 shadow-xs">
+        <div className="flex items-center gap-1 rounded-xl border bg-card p-1 shadow-xs">
           <button type="button" aria-label="আগের দিন" disabled={date <= min}
-            className="flex min-h-10 min-w-10 items-center justify-center rounded-full hover:bg-accent disabled:opacity-40"
+            className="flex min-h-10 min-w-10 items-center justify-center rounded-xl hover:bg-accent disabled:opacity-40"
             onClick={() => onDateChange(addDaysISO(date, -1))}>
             <ChevronLeft className="size-5" />
           </button>
           <input type="date" aria-label="তারিখ বেছে নিন"
-            className="min-h-10 rounded-full bg-transparent px-1 text-sm tabular-nums outline-none"
+            className="min-h-10 rounded-xl bg-transparent px-1 text-sm tabular-nums outline-none"
             value={date} min={min} max={max}
             onChange={(e) => e.target.value && onDateChange(e.target.value)} />
           <button type="button" aria-label="পরের দিন" disabled={date >= max}
-            className="flex min-h-10 min-w-10 items-center justify-center rounded-full hover:bg-accent disabled:opacity-40"
+            className="flex min-h-10 min-w-10 items-center justify-center rounded-xl hover:bg-accent disabled:opacity-40"
             onClick={() => onDateChange(addDaysISO(date, 1))}>
             <ChevronRight className="size-5" />
           </button>
         </div>
         <button type="button" disabled={locked}
-          className="min-h-10 rounded-full border bg-card px-4 text-sm font-semibold shadow-xs disabled:opacity-40"
+          className="min-h-10 rounded-xl border bg-card px-4 text-sm font-semibold active:scale-[0.98] transition-all duration-150 shadow-xs disabled:opacity-40"
           onClick={() => setRows(Object.fromEntries(members.map((m) => [m.id,
             { breakfast: 0.5, lunch: 1, dinner: 1, guestMeals: rows[m.id]?.guestMeals ?? 0 }])) )}>
           সবাইকে ডিফল্ট (০.৫/১/১)
         </button>
         <button type="button" disabled={locked}
-          className="min-h-10 rounded-full border bg-card px-4 text-sm font-semibold shadow-xs disabled:opacity-40"
+          className="min-h-10 rounded-xl border bg-card px-4 text-sm font-semibold active:scale-[0.98] transition-all duration-150 shadow-xs disabled:opacity-40"
           onClick={() => setRows(Object.fromEntries(members.map((m) => [m.id, { ...ZERO }])) )}>
           সব ০ করুন
         </button>
@@ -347,7 +324,7 @@ function MatrixTab({ date, monthKey, members, entries, locked, saving, onDateCha
         )}
       </div>
 
-      <div className="fixed inset-x-3 bottom-4 z-40 md:left-56 md:right-0 md:bottom-4 lg:left-64">
+      <div className="sticky bottom-3 z-20">
         <div className="mx-auto flex max-w-4xl items-center justify-between gap-3 rounded-2xl border bg-card/95 px-4 py-3 shadow-lg backdrop-blur">
           <span className="flex flex-wrap items-center gap-2 tabular-nums">
             <span>দিনের মোট মিল: <strong>{fmt(dailyTotal)}</strong></span>
@@ -358,7 +335,7 @@ function MatrixTab({ date, monthKey, members, entries, locked, saving, onDateCha
             )}
           </span>
           <button type="button"
-            className="min-h-11 shrink-0 rounded-full bg-emerald-600 px-5 font-semibold text-white shadow-xs disabled:opacity-40"
+            className="min-h-11 shrink-0 rounded-xl bg-emerald-600 px-5 font-semibold active:scale-[0.98] transition-all duration-150 text-white shadow-xs disabled:opacity-40"
             disabled={locked || saving || members.length === 0}
             onClick={() => onSave(members.map((m) => ({ memberId: m.id, ...(rows[m.id] ?? ZERO) })))}>
             {saving ? "সংরক্ষণ হচ্ছে…" : "মিল সংরক্ষণ করুন"}
@@ -408,14 +385,14 @@ function SelfTab({ cutoffHour, myRole, locked, myEntries, saving, onSave }: {
           <button key={d} type="button" aria-pressed={date === d}
             onClick={() => setDate(d)}
             className={cn(
-              "min-h-11 rounded-full border bg-card px-4 text-sm font-semibold tabular-nums shadow-xs",
+              "min-h-11 rounded-xl border bg-card px-4 text-sm font-semibold active:scale-[0.98] transition-all duration-150 tabular-nums shadow-xs",
               date === d && "border-emerald-600 bg-emerald-600 text-white",
             )}>
             {label} ({toBnDigits(d)})
           </button>
         ))}
         <input type="date" aria-label="তারিখ বেছে নিন" value={date}
-          className="min-h-11 rounded-full border bg-card px-3 text-sm tabular-nums shadow-xs"
+          className="min-h-11 rounded-xl border bg-card px-3 text-sm tabular-nums shadow-xs"
           onChange={(e) => e.target.value && setDate(e.target.value)} />
       </div>
       <div className="rounded-2xl border bg-card p-5 shadow-xs">
@@ -428,7 +405,7 @@ function SelfTab({ cutoffHour, myRole, locked, myEntries, saving, onSave }: {
       {!check.allowed && <p className="text-sm font-medium text-destructive">{check.reason}</p>}
       {locked && <p className="text-sm font-medium text-destructive">এই মাসের হিসাব লক করা আছে।</p>}
       <button type="button"
-        className="min-h-11 rounded-full bg-emerald-600 px-5 font-semibold text-white shadow-xs disabled:opacity-40"
+        className="min-h-11 rounded-xl bg-emerald-600 px-5 font-semibold active:scale-[0.98] transition-all duration-150 text-white shadow-xs disabled:opacity-40"
         disabled={disabled || saving}
         onClick={() => onSave({ date, ...counts })}>
         {saving ? "সংরক্ষণ হচ্ছে…" : "আমার মিল সংরক্ষণ করুন"}
@@ -467,18 +444,18 @@ function LogTab({ data }: { data: MealsResponse }) {
         <Search aria-hidden className="absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
         <input value={search} onChange={(e) => setSearch(e.target.value)}
           placeholder="নাম বা তারিখ খুঁজুন…" aria-label="নাম বা তারিখ খুঁজুন"
-          className="min-h-11 w-full rounded-full border bg-card pl-10 pr-11 shadow-xs outline-none focus:border-emerald-500" />
+          className="min-h-11 w-full rounded-xl border bg-card pl-10 pr-11 shadow-xs outline-none focus:border-emerald-500" />
         {search && (
           <button type="button" aria-label="খোঁজা মুছুন" onClick={() => setSearch("")}
-            className="absolute right-1 top-1/2 flex min-h-10 min-w-10 -translate-y-1/2 items-center justify-center rounded-full hover:bg-accent">
+            className="absolute right-1 top-1/2 flex min-h-10 min-w-10 -translate-y-1/2 items-center justify-center rounded-xl hover:bg-accent">
             <X className="size-4" />
           </button>
         )}
       </div>
-      <div className="no-scrollbar flex w-full min-w-0 gap-2 overflow-x-auto pb-1">
+      <div className="flex w-full min-w-0 flex-wrap gap-2 pb-1">
         {data.members.map((m) => (
           <span key={m.id}
-            className="shrink-0 rounded-full border bg-card px-3.5 py-2 text-sm font-medium tabular-nums shadow-xs">
+            className="shrink-0 rounded-xl border bg-card px-3.5 py-2 text-sm font-medium tabular-nums shadow-xs">
             {m.displayName}: <strong>{fmt(data.memberTotals[m.id]?.totalMeals ?? 0)}</strong>
           </span>
         ))}
@@ -498,7 +475,7 @@ function LogTab({ data }: { data: MealsResponse }) {
           </p>
           {search && (
             <button type="button" onClick={() => setSearch("")}
-              className="mt-4 min-h-11 rounded-full border bg-card px-5 font-semibold shadow-xs">
+              className="mt-4 min-h-11 rounded-xl border bg-card px-5 font-semibold active:scale-[0.98] transition-all duration-150 shadow-xs">
               ফিল্টার রিসেট করুন
             </button>
           )}

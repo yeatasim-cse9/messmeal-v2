@@ -32,9 +32,9 @@ const cardCls = "min-w-0 rounded-2xl border bg-card p-4 shadow-xs";
 const inputCls =
   "mt-1 block min-h-11 w-full min-w-0 max-w-full rounded-xl border bg-background px-3 text-sm outline-none focus:ring-2 focus:ring-ring disabled:opacity-60";
 const primaryBtn =
-  "inline-flex min-h-11 items-center justify-center gap-1.5 rounded-full bg-emerald-600 px-4 text-sm font-semibold text-white shadow-xs disabled:opacity-50";
+  "inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl bg-emerald-600 px-4 text-sm font-semibold active:scale-[0.98] transition-all duration-150 text-white shadow-xs disabled:opacity-50";
 const ghostBtn =
-  "inline-flex min-h-11 items-center justify-center gap-1.5 rounded-full border bg-card px-4 text-sm font-semibold hover:bg-accent disabled:opacity-50";
+  "inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl border bg-card px-4 text-sm font-semibold active:scale-[0.98] transition-all duration-150 hover:bg-accent disabled:opacity-50";
 
 const ROLE_LABEL: Record<string, string> = {
   manager: "ম্যানেজার",
@@ -367,7 +367,7 @@ export default function SettingsPage() {
             </span>
             <button
               type="button"
-              className="inline-flex min-h-10 items-center gap-1 rounded-full border bg-card px-3 text-xs font-semibold hover:bg-accent"
+              className="inline-flex min-h-10 items-center gap-1 rounded-xl border bg-card px-3 text-xs font-semibold active:scale-[0.98] transition-all duration-150 hover:bg-accent"
               onClick={() => void copyText(activeMess.inviteCode!, "ইনভাইট কোড")}
             >
               <Copy aria-hidden className="size-3.5" /> কপি করুন
@@ -463,7 +463,7 @@ export default function SettingsPage() {
             accept=".json,application/json"
             aria-invalid={!!importError}
             aria-describedby={importError ? "settings-import-error" : undefined}
-            className="mt-1 block min-h-11 w-full min-w-0 max-w-full rounded-xl border bg-background px-3 py-2 text-sm file:mr-3 file:rounded-full file:border-0 file:bg-emerald-600 file:px-3 file:py-1.5 file:text-sm file:font-semibold file:text-white"
+            className="mt-1 block min-h-11 w-full min-w-0 max-w-full rounded-xl border bg-background px-3 py-2 text-sm file:mr-3 file:rounded-xl file:border-0 file:bg-emerald-600 file:px-3 file:py-1.5 file:text-sm file:font-semibold active:scale-[0.98] transition-all duration-150 file:text-white"
             onChange={async (e) => {
               const file = e.target.files?.[0];
               setPreview(null);
@@ -531,7 +531,7 @@ export default function SettingsPage() {
             এই মাসের হিসাব তৈরি হলে শেয়ার করা যাবে।
           </p>
         )}
-        <div className="mt-3 flex flex-wrap gap-2">
+        <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-border/60 pt-2.5">
           {shareText ? (
             <a
               className={primaryBtn}
@@ -570,7 +570,7 @@ export default function SettingsPage() {
           {!isSoleManager && (
             <button
               type="button"
-              className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-full border border-destructive/40 px-4 text-sm font-semibold text-destructive hover:bg-destructive/10 disabled:opacity-50"
+              className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl border border-destructive/40 px-4 text-sm font-semibold active:scale-[0.98] transition-all duration-150 text-destructive hover:bg-destructive/10 disabled:opacity-50"
               disabled={lifecycleMutation.isPending}
               onClick={() => setConfirm("leave")}
             >
@@ -581,7 +581,7 @@ export default function SettingsPage() {
           {isManager && (
             <button
               type="button"
-              className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-full bg-destructive px-4 text-sm font-semibold text-white shadow-xs hover:opacity-90 disabled:opacity-50"
+              className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl bg-destructive px-4 text-sm font-semibold active:scale-[0.98] transition-all duration-150 text-white shadow-xs hover:opacity-90 disabled:opacity-50"
               disabled={lifecycleMutation.isPending}
               onClick={() => setConfirm("archive")}
             >

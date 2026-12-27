@@ -42,7 +42,7 @@ export function ToastBanner({ toast }: { toast: ToastState | null }) {
       role="status"
       aria-live="polite"
       className={cn(
-        "fixed bottom-4 left-1/2 z-50 flex max-w-[calc(100vw-2rem)] -translate-x-1/2 items-center gap-2 rounded-full px-4 py-2.5 text-sm font-medium text-white shadow-lg md:bottom-6",
+        "fixed bottom-4 left-1/2 z-50 flex max-w-[calc(100vw-2rem)] -translate-x-1/2 items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-medium text-white shadow-lg md:bottom-6",
         toast.tone === "success" ? "bg-emerald-700" : "bg-destructive",
       )}
     >
@@ -100,7 +100,7 @@ export function ConfirmDialog({
             type="button"
             onClick={onCancel}
             disabled={busy}
-            className="min-h-11 rounded-full border font-semibold hover:bg-accent disabled:opacity-50"
+            className="min-h-11 rounded-xl border font-semibold active:scale-[0.98] transition-all duration-150 hover:bg-accent disabled:opacity-50"
           >
             ফিরে যান
           </button>
@@ -108,7 +108,7 @@ export function ConfirmDialog({
             type="button"
             onClick={onConfirm}
             disabled={busy}
-            className="min-h-11 rounded-full bg-destructive font-semibold text-white disabled:opacity-50"
+            className="min-h-11 rounded-xl bg-destructive font-semibold active:scale-[0.98] transition-all duration-150 text-white disabled:opacity-50"
           >
             {busy ? "অপেক্ষা করুন…" : confirmLabel}
           </button>

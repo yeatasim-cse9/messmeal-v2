@@ -129,7 +129,7 @@ export function EntryFlags({
             type="button"
             onClick={() => setExpanded((v) => !v)}
             aria-expanded={expanded}
-            className="flex min-h-10 items-center gap-1.5 rounded-full bg-amber-500/15 px-3 text-xs font-semibold text-amber-700 dark:text-amber-400"
+            className="flex min-h-10 items-center gap-1.5 rounded-xl bg-amber-500/15 px-3 text-xs font-semibold active:scale-[0.98] transition-all duration-150 text-amber-700 dark:text-amber-400"
           >
             <HelpCircle aria-hidden className="size-3.5" />
             {toBnDigits(openFlags.length)}টি প্রশ্ন
@@ -144,7 +144,7 @@ export function EntryFlags({
             type="button"
             onClick={() => setExpanded((v) => !v)}
             aria-expanded={expanded}
-            className="flex min-h-10 items-center gap-1.5 rounded-full bg-emerald-500/10 px-3 text-xs font-semibold text-emerald-700 dark:text-emerald-300"
+            className="flex min-h-10 items-center gap-1.5 rounded-xl bg-emerald-500/10 px-3 text-xs font-semibold active:scale-[0.98] transition-all duration-150 text-emerald-700 dark:text-emerald-300"
           >
             <CheckCircle2 aria-hidden className="size-3.5" />
             সমাধান ✓
@@ -158,7 +158,7 @@ export function EntryFlags({
           type="button"
           onClick={() => setAsking((v) => !v)}
           aria-expanded={asking}
-          className="flex min-h-10 items-center gap-1.5 rounded-full border px-3 text-xs font-semibold hover:bg-accent"
+          className="flex min-h-10 items-center gap-1.5 rounded-xl border px-3 text-xs font-semibold active:scale-[0.98] transition-all duration-150 hover:bg-accent"
         >
           <HelpCircle aria-hidden className="size-3.5" /> প্রশ্ন করুন
         </button>
@@ -188,14 +188,14 @@ export function EntryFlags({
             <button
               type="submit"
               disabled={ask.isPending || note.trim().length < 3}
-              className="min-h-10 rounded-full bg-emerald-600 px-4 text-sm font-semibold text-white disabled:opacity-50"
+              className="min-h-10 rounded-xl bg-emerald-600 px-4 text-sm font-semibold active:scale-[0.98] transition-all duration-150 text-white disabled:opacity-50"
             >
               {ask.isPending ? "পাঠানো হচ্ছে…" : "প্রশ্ন পাঠান"}
             </button>
             <button
               type="button"
               onClick={() => setAsking(false)}
-              className="min-h-10 rounded-full border px-4 text-sm font-semibold hover:bg-accent"
+              className="min-h-10 rounded-xl border px-4 text-sm font-semibold active:scale-[0.98] transition-all duration-150 hover:bg-accent"
             >
               বাতিল
             </button>
@@ -223,7 +223,7 @@ export function EntryFlags({
                   </span>
                   <span
                     className={cn(
-                      "rounded-full px-2 py-0.5 text-[11px] font-semibold",
+                      "rounded-xl px-2 py-0.5 text-[11px] font-semibold",
                       resolved
                         ? "bg-emerald-500/10 text-emerald-700 dark:text-emerald-300"
                         : "bg-amber-500/15 text-amber-700 dark:text-amber-400",
@@ -262,7 +262,7 @@ export function EntryFlags({
                       type="button"
                       disabled={resolve.isPending}
                       onClick={() => resolve.mutate(flag)}
-                      className="min-h-10 rounded-full bg-emerald-600 px-4 text-sm font-semibold text-white disabled:opacity-50"
+                      className="min-h-10 rounded-xl bg-emerald-600 px-4 text-sm font-semibold active:scale-[0.98] transition-all duration-150 text-white disabled:opacity-50"
                     >
                       সমাধান হয়েছে ✓
                     </button>

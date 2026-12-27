@@ -61,12 +61,12 @@ describe("buildSettlementShareText", () => {
       ],
     });
     expect(text).toContain("ব্যাচেলর মেস — ডিসেম্বর ২০২৬ মাসের হিসাব");
-    expect(text).toContain("Meal Rate: ৳54.25 / মিল");
-    expect(text).toContain("হাতে নগদ (Mess Fund): ৳1,500");
-    expect(text).toContain("দোকানে বাকি: ৳260");
+    expect(text).toContain("Meal Rate: ৳৫৪.২৫ / মিল");
+    expect(text).toContain("হাতে নগদ (Mess Fund): ৳১,৫০০");
+    expect(text).toContain("দোকানে বাকি: ৳২৬০");
     expect(text).toContain("সেটেলমেন্ট (মেস ফান্ড ভিত্তিক):");
-    expect(text).toContain("1. রাকিব → Mess Fund: ৳500");
-    expect(text).toContain("2. Mess Fund → দোকান (বাকি): ৳260");
+    expect(text).toContain("1. রাকিব → Mess Fund: ৳৫০০");
+    expect(text).toContain("2. Mess Fund → দোকান (বাকি): ৳২৬০");
   });
 
   it("formats p2p mode with reason", () => {
@@ -78,7 +78,7 @@ describe("buildSettlementShareText", () => {
       ],
     });
     expect(text).toContain("সরাসরি P2P, ন্যূনতম লেনদেন");
-    expect(text).toContain("রাকিব → সাকিব: ৳123.45 (মিলের হিসাব)");
+    expect(text).toContain("রাকিব → সাকিব: ৳১২৩.৪৫ (মিলের হিসাব)");
   });
 
   it("handles empty settlement", () => {

@@ -5,7 +5,7 @@ export function Skeleton({ className = "" }: { className?: string }) {
   return (
     <div
       aria-hidden
-      className={`animate-pulse rounded-xl bg-muted ${className}`}
+      className={`skeleton-shimmer rounded-xl bg-muted ${className}`}
     />
   );
 }
@@ -17,7 +17,7 @@ export function DashboardSkeleton() {
       <Skeleton className="h-44 rounded-2xl bg-emerald-950/80 dark:bg-emerald-950" />
       <div className="flex gap-2 overflow-hidden">
         {Array.from({ length: 5 }).map((_, i) => (
-          <Skeleton key={i} className="h-10 w-24 shrink-0 rounded-full" />
+          <Skeleton key={i} className="h-10 w-24 shrink-0 rounded-xl" />
         ))}
       </div>
       <div className="grid grid-cols-2 gap-3">
@@ -54,17 +54,17 @@ export function DepositsSkeleton() {
           <Skeleton className="h-8 w-32" />
           <Skeleton className="h-4 w-72 max-w-full" />
         </div>
-        <Skeleton className="h-10 w-36 rounded-full" />
+        <Skeleton className="h-10 w-36 rounded-xl" />
       </div>
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-3">
+      <div className="grid grid-cols-3 gap-3">
         <Skeleton className="h-28 rounded-2xl" />
         <Skeleton className="h-28 rounded-2xl" />
-        <Skeleton className="col-span-2 h-28 rounded-2xl lg:col-span-1" />
+        <Skeleton className="h-28 rounded-2xl" />
       </div>
       <div className="grid gap-6 lg:grid-cols-[400px_1fr] lg:items-start">
         <Skeleton className="h-96 rounded-2xl" />
         <div className="space-y-3">
-          <Skeleton className="h-11 rounded-full" />
+          <Skeleton className="h-11 rounded-xl" />
           <Skeleton className="h-32 rounded-2xl" />
           <Skeleton className="h-32 rounded-2xl" />
         </div>
@@ -81,16 +81,16 @@ function HeaderKpiSkeleton() {
           <Skeleton className="h-8 w-40" />
           <Skeleton className="h-4 w-72 max-w-full" />
           <div className="flex gap-2">
-            <Skeleton className="h-6 w-24 rounded-full" />
-            <Skeleton className="h-6 w-20 rounded-full" />
+            <Skeleton className="h-6 w-24 rounded-xl" />
+            <Skeleton className="h-6 w-20 rounded-xl" />
           </div>
         </div>
-        <Skeleton className="h-11 w-36 rounded-full" />
+        <Skeleton className="h-11 w-36 rounded-xl" />
       </div>
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-3">
+      <div className="grid grid-cols-3 gap-3">
         <Skeleton className="h-28 rounded-2xl" />
         <Skeleton className="h-28 rounded-2xl" />
-        <Skeleton className="col-span-2 h-28 rounded-2xl lg:col-span-1" />
+        <Skeleton className="h-28 rounded-2xl" />
       </div>
     </>
   );
@@ -101,7 +101,7 @@ export function MealsSkeleton() {
   return (
     <div className="space-y-4" role="status" aria-label="লোড হচ্ছে">
       <HeaderKpiSkeleton />
-      <Skeleton className="h-11 rounded-full" />
+      <Skeleton className="h-11 rounded-xl" />
       <div className="grid grid-cols-1 gap-3 xl:grid-cols-2">
         {Array.from({ length: 4 }).map((_, i) => (
           <Skeleton key={i} className="h-36 rounded-2xl" />
@@ -119,7 +119,7 @@ export function ExpensesSkeleton() {
       <div className="grid gap-6 lg:grid-cols-[400px_1fr] lg:items-start">
         <Skeleton className="h-[28rem] rounded-2xl" />
         <div className="space-y-3">
-          <Skeleton className="h-11 rounded-full" />
+          <Skeleton className="h-11 rounded-xl" />
           <Skeleton className="h-32 rounded-2xl" />
           <Skeleton className="h-32 rounded-2xl" />
           <Skeleton className="h-32 rounded-2xl" />
@@ -137,7 +137,7 @@ export function BillsSkeleton() {
       <div className="grid gap-6 lg:grid-cols-[400px_1fr] lg:items-start">
         <Skeleton className="h-96 rounded-2xl" />
         <div className="space-y-3">
-          <Skeleton className="h-11 rounded-full" />
+          <Skeleton className="h-11 rounded-xl" />
           <Skeleton className="h-32 rounded-2xl" />
           <Skeleton className="h-32 rounded-2xl" />
         </div>
@@ -155,7 +155,7 @@ export function MembersSkeleton() {
       <div className="grid gap-6 lg:grid-cols-[380px_1fr] lg:items-start">
         <Skeleton className="h-80 rounded-2xl" />
         <div className="space-y-3">
-          <Skeleton className="h-11 rounded-full" />
+          <Skeleton className="h-11 rounded-xl" />
           <Skeleton className="h-28 rounded-2xl" />
           <Skeleton className="h-28 rounded-2xl" />
           <Skeleton className="h-28 rounded-2xl" />
@@ -174,7 +174,7 @@ export function SummarySkeleton() {
           <Skeleton className="h-8 w-44" />
           <Skeleton className="h-4 w-64 max-w-full" />
         </div>
-        <Skeleton className="h-11 w-36 rounded-full" />
+        <Skeleton className="h-11 w-36 rounded-xl" />
       </div>
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         {Array.from({ length: 4 }).map((_, i) => (
@@ -195,10 +195,10 @@ export function AuditSkeleton() {
       <div className="space-y-2">
         <Skeleton className="h-8 w-36" />
         <Skeleton className="h-4 w-80 max-w-full" />
-        <Skeleton className="h-6 w-28 rounded-full" />
+        <Skeleton className="h-6 w-28 rounded-xl" />
       </div>
       <Skeleton className="h-24 rounded-2xl" />
-      <Skeleton className="h-11 rounded-full" />
+      <Skeleton className="h-11 rounded-xl" />
       {Array.from({ length: 4 }).map((_, i) => (
         <Skeleton key={i} className="h-28 rounded-2xl" />
       ))}

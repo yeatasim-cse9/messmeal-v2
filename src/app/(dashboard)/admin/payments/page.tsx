@@ -274,7 +274,7 @@ function PlanSettingsForm({
       <button
         type="submit"
         disabled={save.isPending}
-        className="mt-4 min-h-11 w-full rounded-full bg-emerald-600 px-5 font-semibold text-white shadow-xs disabled:opacity-50 sm:w-auto"
+        className="mt-4 min-h-11 w-full rounded-xl bg-emerald-600 px-5 font-semibold active:scale-[0.98] transition-all duration-150 text-white shadow-xs disabled:opacity-50 sm:w-auto"
       >
         {save.isPending ? "সংরক্ষণ হচ্ছে…" : "সংরক্ষণ করুন"}
       </button>
@@ -304,7 +304,7 @@ function PlanSettingsSection({
             <Skeleton key={i} className="h-16 rounded-xl" />
           ))}
         </div>
-        <Skeleton className="mt-4 h-11 w-40 rounded-full" />
+        <Skeleton className="mt-4 h-11 w-40 rounded-xl" />
       </div>
     );
   }
@@ -327,7 +327,7 @@ function PlanSettingsSection({
           <button
             type="button"
             onClick={() => void refetch()}
-            className="mt-4 inline-flex min-h-11 items-center justify-center rounded-full border bg-card px-4 text-sm font-semibold hover:bg-accent"
+            className="mt-4 inline-flex min-h-11 items-center justify-center rounded-xl border bg-card px-4 text-sm font-semibold active:scale-[0.98] transition-all duration-150 hover:bg-accent"
           >
             আবার চেষ্টা করুন
           </button>
@@ -547,7 +547,7 @@ export default function AdminPaymentsPage() {
           </p>
           <Link
             href="/dashboard"
-            className="mt-4 inline-flex min-h-11 items-center justify-center rounded-full bg-emerald-600 px-4 text-sm font-semibold text-white shadow-xs"
+            className="mt-4 inline-flex min-h-11 items-center justify-center rounded-xl bg-emerald-600 px-4 text-sm font-semibold active:scale-[0.98] transition-all duration-150 text-white shadow-xs"
           >
             ড্যাশবোর্ডে ফিরে যান
           </Link>
@@ -562,23 +562,23 @@ export default function AdminPaymentsPage() {
       {header}
       {segmented}
 
-      <div className="grid min-w-0 grid-cols-2 gap-3 lg:grid-cols-3">
-        {kpis.map((k, i) => (
+      <div className="grid min-w-0 grid-cols-3 divide-x divide-border/70 rounded-2xl border border-border/80 bg-card p-3 shadow-[0_1px_2px_rgba(0,0,0,0.03)]">
+        {kpis.map((k) => (
           <button
             key={k.key}
             type="button"
             onClick={() => setStatus(k.key)}
             aria-pressed={status === k.key}
             className={cn(
-              "min-w-0 rounded-2xl border bg-card p-4 text-left shadow-xs",
-              i === 2 && "col-span-2 lg:col-span-1",
-              status === k.key && "border-emerald-600",
+              "min-w-0 px-2.5 py-1 text-left first:pl-1 last:pr-1 rounded-xl active:scale-[0.98] transition-all duration-150",
+              
+              status === k.key && "bg-emerald-500/10",
             )}
           >
             <span className={cn("flex size-9 items-center justify-center rounded-full", k.tone)}>
               {k.icon}
             </span>
-            <span className="mt-2 block text-2xl font-bold tabular-nums">
+            <span className="mt-1 block truncate text-lg font-bold tabular-nums sm:text-2xl">
               {k.value === undefined ? "—" : toBnDigits(k.value)}
             </span>
             <span className="block text-sm text-muted-foreground">{k.label}</span>
@@ -595,7 +595,7 @@ export default function AdminPaymentsPage() {
             aria-selected={status === t.key}
             onClick={() => setStatus(t.key)}
             className={cn(
-              "inline-flex min-h-10 items-center gap-1.5 rounded-full px-4 text-sm font-semibold",
+              "inline-flex min-h-10 items-center gap-1.5 rounded-xl px-4 text-sm font-semibold active:scale-[0.98] transition-all duration-150",
               status === t.key
                 ? "bg-emerald-600 text-white shadow-xs"
                 : "border bg-card hover:bg-accent",
@@ -628,7 +628,7 @@ export default function AdminPaymentsPage() {
           <button
             type="button"
             onClick={() => void listQuery.refetch()}
-            className="mt-3 inline-flex min-h-11 items-center justify-center rounded-full border bg-card px-4 text-sm font-semibold hover:bg-accent"
+            className="mt-3 inline-flex min-h-11 items-center justify-center rounded-xl border bg-card px-4 text-sm font-semibold active:scale-[0.98] transition-all duration-150 hover:bg-accent"
           >
             আবার চেষ্টা করুন
           </button>
@@ -706,7 +706,7 @@ export default function AdminPaymentsPage() {
                   <button
                     type="button"
                     onClick={() => void copy(item.trxId, "TrxID")}
-                    className="inline-flex min-h-10 items-center gap-1 rounded-full border bg-card px-3 text-xs font-semibold hover:bg-accent"
+                    className="inline-flex min-h-10 items-center gap-1 rounded-xl border bg-card px-3 text-xs font-semibold active:scale-[0.98] transition-all duration-150 hover:bg-accent"
                   >
                     <Copy aria-hidden className="size-3.5" /> কপি করুন
                   </button>
@@ -720,7 +720,7 @@ export default function AdminPaymentsPage() {
                     <button
                       type="button"
                       onClick={() => void copy(item.senderPhone!, "প্রেরকের নম্বর")}
-                      className="inline-flex min-h-10 items-center gap-1 rounded-full border bg-card px-3 text-xs font-semibold hover:bg-accent"
+                      className="inline-flex min-h-10 items-center gap-1 rounded-xl border bg-card px-3 text-xs font-semibold active:scale-[0.98] transition-all duration-150 hover:bg-accent"
                     >
                       <Copy aria-hidden className="size-3.5" /> কপি করুন
                     </button>
@@ -777,12 +777,12 @@ export default function AdminPaymentsPage() {
                     placeholder="যাচাইয়ের নোট লিখুন"
                     className="mt-1 block min-h-11 w-full min-w-0 max-w-full rounded-xl border bg-background px-3 text-sm outline-none focus:ring-2 focus:ring-ring"
                   />
-                  <div className="mt-3 flex flex-wrap gap-2">
+                  <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-border/60 pt-2.5">
                     <button
                       type="button"
                       disabled={decide.isPending}
                       onClick={() => setConfirm({ item, decision: "approve" })}
-                      className="inline-flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-full bg-emerald-600 px-4 text-sm font-semibold text-white shadow-xs disabled:opacity-50"
+                      className="inline-flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-xl bg-emerald-600 px-4 text-sm font-semibold active:scale-[0.98] transition-all duration-150 text-white shadow-xs disabled:opacity-50"
                     >
                       <CheckCircle2 aria-hidden className="size-4" />
                       {busy ? "অপেক্ষা করুন…" : "অনুমোদন করুন"}
@@ -791,7 +791,7 @@ export default function AdminPaymentsPage() {
                       type="button"
                       disabled={decide.isPending}
                       onClick={() => setConfirm({ item, decision: "reject" })}
-                      className="inline-flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-full bg-rose-600 px-4 text-sm font-semibold text-white shadow-xs disabled:opacity-50"
+                      className="inline-flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-xl bg-rose-600 px-4 text-sm font-semibold active:scale-[0.98] transition-all duration-150 text-white shadow-xs disabled:opacity-50"
                     >
                       <XCircle aria-hidden className="size-4" />
                       বাতিল করুন

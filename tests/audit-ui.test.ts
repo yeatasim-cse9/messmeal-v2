@@ -51,7 +51,7 @@ describe("extractChangedFields", () => {
     );
     expect(diffs).toEqual([
       { field: "desc", beforeText: "চাল", afterText: "চাল ও ডাল" },
-      { field: "amountPaisa", beforeText: "৳1,000", afterText: "৳1,250.50" },
+      { field: "amountPaisa", beforeText: "৳১,০০০", afterText: "৳১,২৫০.৫০" },
     ]);
   });
 
@@ -62,7 +62,7 @@ describe("extractChangedFields", () => {
       createdAt: "x",
     });
     expect(diffs.map((d) => d.field)).toEqual(["name", "amountPaisa"]);
-    expect(diffs[1]?.afterText).toBe("৳800");
+    expect(diffs[1]?.afterText).toBe("৳৮০০");
     expect(diffs[0]?.beforeText).toBe("—");
   });
 

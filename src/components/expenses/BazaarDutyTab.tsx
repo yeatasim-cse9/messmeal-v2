@@ -165,7 +165,7 @@ export function BazaarDutyTab({
         <button
           type="button"
           onClick={() => void refetch()}
-          className="mt-3 min-h-10 rounded-full border bg-card px-4 text-sm font-semibold shadow-xs"
+          className="mt-3 min-h-10 rounded-xl border bg-card px-4 text-sm font-semibold active:scale-[0.98] transition-all duration-150 shadow-xs"
         >
           আবার চেষ্টা করুন
         </button>
@@ -247,7 +247,7 @@ export function BazaarDutyTab({
               })
             }
             className={cn(
-              "min-h-10 rounded-full px-4 text-sm font-semibold disabled:opacity-50",
+              "min-h-10 rounded-xl px-4 text-sm font-semibold active:scale-[0.98] transition-all duration-150 disabled:opacity-50",
               duty.status === "completed"
                 ? "bg-emerald-600 text-white"
                 : "border hover:bg-accent",
@@ -266,7 +266,7 @@ export function BazaarDutyTab({
               })
             }
             className={cn(
-              "min-h-10 rounded-full px-4 text-sm font-semibold disabled:opacity-50",
+              "min-h-10 rounded-xl px-4 text-sm font-semibold active:scale-[0.98] transition-all duration-150 disabled:opacity-50",
               duty.status === "missed"
                 ? "bg-rose-600 text-white"
                 : "border hover:bg-accent",
@@ -278,7 +278,7 @@ export function BazaarDutyTab({
             type="button"
             onClick={() => setConfirmDelete(duty)}
             aria-label={`${memberName(duty)}-এর ডিউটি মুছুন`}
-            className="flex min-h-10 items-center gap-1 rounded-full border border-destructive/50 px-3 text-sm font-semibold text-destructive hover:bg-destructive/10"
+            className="flex min-h-10 items-center gap-1 rounded-xl border border-destructive/50 px-3 text-sm font-semibold active:scale-[0.98] transition-all duration-150 text-destructive hover:bg-destructive/10"
           >
             <Trash2 aria-hidden className="size-4" /> মুছুন
           </button>
@@ -369,7 +369,7 @@ export function BazaarDutyTab({
               <button
                 type="submit"
                 disabled={createDuty.isPending || !assignDate || !assignMember}
-                className="flex min-h-11 items-center gap-1.5 rounded-full bg-emerald-600 px-5 font-semibold text-white disabled:opacity-50"
+                className="flex min-h-11 items-center gap-1.5 rounded-xl bg-emerald-600 px-5 font-semibold active:scale-[0.98] transition-all duration-150 text-white disabled:opacity-50"
               >
                 <Plus aria-hidden className="size-4" />
                 {createDuty.isPending ? "দেওয়া হচ্ছে…" : "ডিউটি দিন"}
@@ -378,7 +378,7 @@ export function BazaarDutyTab({
                 type="button"
                 disabled={rotation.length === 0 || createRotation.isPending}
                 onClick={() => setConfirmRotation(true)}
-                className="flex min-h-11 items-center gap-1.5 rounded-full border px-5 font-semibold hover:bg-accent disabled:opacity-50"
+                className="flex min-h-11 items-center gap-1.5 rounded-xl border px-5 font-semibold active:scale-[0.98] transition-all duration-150 hover:bg-accent disabled:opacity-50"
               >
                 <RefreshCw aria-hidden className="size-4" />
                 অটো-রোটেশন

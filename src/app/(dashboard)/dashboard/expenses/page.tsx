@@ -1,12 +1,13 @@
 "use client";
 
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import {
-  ChevronDown, Lock, Plus, Receipt, Search, ShoppingBasket, Store, X,
+  Lock, Plus, Search, ShoppingBasket, X,
 } from "lucide-react";
 import { useMess } from "@/components/providers/MessProvider";
 import { ConfirmDialog, ToastBanner, useToast } from "@/components/ui/Feedback";
+import { StatStrip } from "@/components/ui/Primitives";
 import { ExpensesSkeleton } from "@/components/ui/Skeleton";
 import { formatMonthLabelBn, lastDayOfMonth, toBnDigits } from "@/lib/date";
 import { formatBDT, paisaToTaka } from "@/lib/money";
@@ -83,6 +84,7 @@ export default function ExpensesPage() {
     queryKey: ["expenses", activeMessId, selectedMonth],
     enabled: !!activeMessId,
     queryFn: () => api<ExpensesResponse>(`${base}/expenses`),
+    placeholderData: keepPreviousData,
   });
 
   const invalidate = () => {
@@ -185,15 +187,15 @@ export default function ExpensesPage() {
           <Search aria-hidden className="absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
           <input value={search} onChange={(e) => setSearch(e.target.value)}
             placeholder="বিবরণ, তারিখ বা সদস্য খুঁজুন…" aria-label="খরচ খুঁজুন"
-            className="min-h-11 w-full rounded-full border bg-card pl-10 pr-11 shadow-xs outline-none focus:border-emerald-500" />
+            className="min-h-11 w-full rounded-xl border bg-card pl-10 pr-11 shadow-xs outline-none focus:border-emerald-500" />
           {search && (
             <button type="button" aria-label="খোঁজা মুছুন" onClick={() => setSearch("")}
-              className="absolute right-1 top-1/2 flex min-h-10 min-w-10 -translate-y-1/2 items-center justify-center rounded-full hover:bg-accent">
+              className="absolute right-1 top-1/2 flex min-h-10 min-w-10 -translate-y-1/2 items-center justify-center rounded-xl hover:bg-accent">
               <X className="size-4" />
             </button>
           )}
         </div>
-        <div className="no-scrollbar flex w-full min-w-0 gap-2 overflow-x-auto pb-1"
+        <div className="flex w-full min-w-0 flex-wrap gap-2 pb-1"
           role="tablist" aria-label="ধরন অনুযায়ী ছাঁকুন">
           {([
             ["all", "সব"], ["bazaar", "বাজার"],
@@ -202,7 +204,7 @@ export default function ExpensesPage() {
             <button key={key} type="button" role="tab" aria-selected={filter === key}
               onClick={() => setFilter(key)}
               className={cn(
-                "min-h-10 shrink-0 rounded-full border bg-card px-4 text-sm font-semibold tabular-nums shadow-xs",
+                "min-h-10 shrink-0 rounded-xl border bg-card px-4 text-sm font-semibold active:scale-[0.98] transition-all duration-150 tabular-nums shadow-xs",
                 filter === key && "border-emerald-600 bg-emerald-600 text-white",
               )}>
               {label} ({toBnDigits(counts[key])})
@@ -262,19 +264,19 @@ export default function ExpensesPage() {
                   </div>
                 )}
                 {privileged && !locked && (
-                  <div className="mt-3 flex flex-wrap gap-2">
+                  <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-border/60 pt-2.5">
                     {e.source === "baki" && e.bakiRemainingPaisa > 0 && (
                       <button type="button" onClick={() => setPaying(e)}
-                        className="min-h-11 rounded-full bg-emerald-600 px-4 text-sm font-semibold text-white">
+                        className="min-h-11 rounded-xl bg-emerald-600 px-4 text-sm font-semibold active:scale-[0.98] transition-all duration-150 text-white">
                         বাকি শোধ করুন
                       </button>
                     )}
                     <button type="button" onClick={() => startEdit(e)}
-                      className="min-h-10 rounded-full border px-4 text-sm font-semibold hover:bg-accent">
+                      className="min-h-10 rounded-xl border px-4 text-sm font-semibold active:scale-[0.98] transition-all duration-150 hover:bg-accent">
                       সম্পাদনা
                     </button>
                     <button type="button" onClick={() => setConfirm({ type: "expense", expense: e })}
-                      className="min-h-10 rounded-full border border-destructive/50 px-4 text-sm font-semibold text-destructive hover:bg-destructive/10">
+                      className="min-h-10 rounded-xl border border-destructive/50 px-4 text-sm font-semibold active:scale-[0.98] transition-all duration-150 text-destructive hover:bg-destructive/10">
                       মুছুন
                     </button>
                   </div>
@@ -298,7 +300,7 @@ export default function ExpensesPage() {
               <p className="mt-1 text-sm text-muted-foreground">প্রথম খরচটি যোগ করলেই এখানে লেজার দেখা যাবে।</p>
               {privileged && !locked && (
                 <button type="button" onClick={openForm}
-                  className="mt-4 min-h-11 rounded-full bg-emerald-600 px-5 font-semibold text-white">
+                  className="mt-4 min-h-11 rounded-xl bg-emerald-600 px-5 font-semibold active:scale-[0.98] transition-all duration-150 text-white">
                   প্রথম খরচ যোগ করুন
                 </button>
               )}
@@ -308,7 +310,7 @@ export default function ExpensesPage() {
               <p className="mt-3 font-semibold">খোঁজা বা ছাঁকনিতে কিছু মেলেনি</p>
               <p className="mt-1 text-sm text-muted-foreground">অন্য শব্দ দিয়ে চেষ্টা করুন।</p>
               <button type="button" onClick={() => { setSearch(""); setFilter("all"); }}
-                className="mt-4 min-h-11 rounded-full border bg-card px-5 font-semibold shadow-xs">
+                className="mt-4 min-h-11 rounded-xl border bg-card px-5 font-semibold active:scale-[0.98] transition-all duration-150 shadow-xs">
                 ফিল্টার রিসেট করুন
               </button>
             </>
@@ -344,7 +346,7 @@ export default function ExpensesPage() {
               {p.note && <span className="text-xs text-muted-foreground">{p.note}</span>}
               {privileged && !locked && (
                 <button type="button" onClick={() => setConfirm({ type: "payment", payment: p })}
-                  className="ml-auto min-h-10 rounded-full border border-destructive/50 px-4 text-sm font-semibold text-destructive hover:bg-destructive/10">
+                  className="ml-auto min-h-10 rounded-xl border border-destructive/50 px-4 text-sm font-semibold active:scale-[0.98] transition-all duration-150 text-destructive hover:bg-destructive/10">
                   ফিরিয়ে নিন
                 </button>
               )}
@@ -374,7 +376,7 @@ export default function ExpensesPage() {
         </div>
         {privileged && !locked && tab === "expenses" && (
           <button type="button" onClick={openForm}
-            className="flex min-h-11 items-center gap-1.5 rounded-full bg-emerald-600 px-4 font-semibold text-white shadow-xs lg:hidden">
+            className="flex min-h-11 items-center gap-1.5 rounded-xl bg-emerald-600 px-4 font-semibold active:scale-[0.98] transition-all duration-150 text-white shadow-xs lg:hidden">
             <Plus className="size-5" /> নতুন খরচ
           </button>
         )}
@@ -410,47 +412,13 @@ export default function ExpensesPage() {
         <BazaarDutyTab base={base} monthKey={selectedMonth} showToast={showToast} />
       ) : (
         <>
-      <div className="grid min-w-0 grid-cols-2 gap-3 lg:grid-cols-3">
-        <div className="min-w-0 rounded-2xl border bg-card p-4 shadow-xs">
-          <span className="flex size-10 items-center justify-center rounded-full bg-emerald-500/10 text-emerald-600 dark:text-emerald-400">
-            <ShoppingBasket className="size-5" />
-          </span>
-          <p className="mt-2 text-xs font-medium text-muted-foreground">বাজার খরচ</p>
-          <p className="text-2xl font-bold tabular-nums sm:text-3xl">{formatBDT(data.totals.foodCostPaisa)}</p>
-          <p className="text-xs text-muted-foreground tabular-nums">{toBnDigits(counts.bazaar)}টি এন্ট্রি</p>
-        </div>
-        <div className="min-w-0 rounded-2xl border bg-card p-4 shadow-xs">
-          <span className="flex size-10 items-center justify-center rounded-full bg-violet-500/10 text-violet-600 dark:text-violet-400">
-            <Receipt className="size-5" />
-          </span>
-          <p className="mt-2 text-xs font-medium text-muted-foreground">অন্যান্য খরচ</p>
-          <p className="text-2xl font-bold tabular-nums sm:text-3xl">{formatBDT(data.totals.otherCostPaisa)}</p>
-          <p className="text-xs text-muted-foreground tabular-nums">{toBnDigits(counts.other)}টি এন্ট্রি</p>
-        </div>
-        <div className="col-span-2 min-w-0 rounded-2xl border bg-card p-4 shadow-xs lg:col-span-1">
-          <span className={cn("flex size-10 items-center justify-center rounded-full",
-            bakiDue > 0
-              ? "bg-amber-500/10 text-amber-600 dark:text-amber-400"
-              : "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400")}>
-            <Store className="size-5" />
-          </span>
-          <p className="mt-2 text-xs font-medium text-muted-foreground">দোকানে বাকি</p>
-          <p className="text-2xl font-bold tabular-nums sm:text-3xl">{formatBDT(bakiDue)}</p>
-          <p className="text-xs text-muted-foreground tabular-nums">
-            পরিশোধিত {formatBDT(data.totals.totalBakiPaidPaisa)} / মোট বাকি{" "}
-            {formatBDT(data.totals.totalBakiCreatedPaisa)}
-          </p>
-        </div>
-      </div>
+      <StatStrip items={[
+        { label: "বাজার খরচ", value: formatBDT(data.totals.foodCostPaisa), sub: `${toBnDigits(counts.bazaar)}টি এন্ট্রি` },
+        { label: "অন্যান্য খরচ", value: formatBDT(data.totals.otherCostPaisa), sub: `${toBnDigits(counts.other)}টি এন্ট্রি` },
+        { label: "দোকানে বাকি", value: formatBDT(bakiDue), sub: `পরিশোধিত ${formatBDT(data.totals.totalBakiPaidPaisa)}` },
+      ]} />
 
       <div className="flex min-w-0 flex-col gap-4 lg:grid lg:grid-cols-[400px_1fr] lg:items-start lg:gap-6">
-        {privileged && !locked && !formVisible && (
-          <button type="button" onClick={openForm} aria-expanded={false}
-            className="order-1 flex min-h-12 w-full items-center justify-between rounded-2xl border bg-card px-4 font-semibold shadow-xs lg:hidden">
-            নতুন খরচ যোগ করুন
-            <ChevronDown className="size-5 text-muted-foreground" />
-          </button>
-        )}
         <div className="contents lg:block lg:min-w-0 lg:sticky lg:top-20">{formCard}</div>
         <div className="contents lg:block lg:min-w-0">{ledger}</div>
       </div>
@@ -617,7 +585,7 @@ function ExpenseForm({ monthKey, members, editing, saving, onCancel, onSave }: {
             {PRESETS.map((v) => (
               <button key={v} type="button" onClick={() => setAmount(String(v))}
                 className={cn(
-                  "min-h-10 shrink-0 rounded-full border bg-background px-3.5 text-sm font-semibold tabular-nums shadow-xs",
+                  "min-h-10 shrink-0 rounded-xl border bg-background px-3.5 text-sm font-semibold active:scale-[0.98] transition-all duration-150 tabular-nums shadow-xs",
                   amountNum === v && "border-emerald-600 bg-emerald-600 text-white",
                 )}>
                 ৳{toBnDigits(v.toLocaleString("en-IN"))}
@@ -631,12 +599,12 @@ function ExpenseForm({ monthKey, members, editing, saving, onCancel, onSave }: {
       </div>
       <div className="mt-4 flex gap-2">
         <button type="submit" disabled={saving}
-          className="min-h-11 flex-1 rounded-full bg-emerald-600 px-4 font-semibold text-white disabled:opacity-50">
+          className="min-h-11 flex-1 rounded-xl bg-emerald-600 px-4 font-semibold active:scale-[0.98] transition-all duration-150 text-white disabled:opacity-50">
           {saving ? "সংরক্ষণ হচ্ছে…" : editing ? "পরিবর্তন সংরক্ষণ করুন" : "খরচ সংরক্ষণ করুন"}
         </button>
         {editing && (
           <button type="button" onClick={onCancel}
-            className="min-h-11 rounded-full border px-4 font-semibold hover:bg-accent">
+            className="min-h-11 rounded-xl border px-4 font-semibold active:scale-[0.98] transition-all duration-150 hover:bg-accent">
             বাতিল
           </button>
         )}
@@ -740,12 +708,12 @@ function BakiPayModal({ expense, monthKey, members, saving, onClose, onSave }: {
           {show("amount") && <p id="baki-amount-err" className={errCls}>{show("amount")}</p>}
           <div className="mt-2 flex gap-2">
             <button type="button" onClick={() => setAmount(String(remainingTaka))}
-              className="min-h-10 rounded-full border bg-background px-4 text-sm font-semibold shadow-xs">
+              className="min-h-10 rounded-xl border bg-background px-4 text-sm font-semibold active:scale-[0.98] transition-all duration-150 shadow-xs">
               সম্পূর্ণ বাকি
             </button>
             <button type="button"
               onClick={() => setAmount(String(Math.round((remainingTaka / 2) * 100) / 100))}
-              className="min-h-10 rounded-full border bg-background px-4 text-sm font-semibold shadow-xs">
+              className="min-h-10 rounded-xl border bg-background px-4 text-sm font-semibold active:scale-[0.98] transition-all duration-150 shadow-xs">
               অর্ধেক
             </button>
           </div>
@@ -757,11 +725,11 @@ function BakiPayModal({ expense, monthKey, members, saving, onClose, onSave }: {
         </div>
         <div className="flex gap-2 pt-1">
           <button type="submit" disabled={saving}
-            className="min-h-11 flex-1 rounded-full bg-emerald-600 px-4 font-semibold text-white disabled:opacity-50">
+            className="min-h-11 flex-1 rounded-xl bg-emerald-600 px-4 font-semibold active:scale-[0.98] transition-all duration-150 text-white disabled:opacity-50">
             {saving ? "সংরক্ষণ হচ্ছে…" : "পরিশোধ সংরক্ষণ করুন"}
           </button>
           <button type="button" onClick={onClose} disabled={saving}
-            className="min-h-11 rounded-full border px-4 font-semibold hover:bg-accent disabled:opacity-50">
+            className="min-h-11 rounded-xl border px-4 font-semibold active:scale-[0.98] transition-all duration-150 hover:bg-accent disabled:opacity-50">
             বাতিল
           </button>
         </div>

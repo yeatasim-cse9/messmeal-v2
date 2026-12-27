@@ -18,14 +18,14 @@ export default function NotFound() {
         <div className="mt-5 flex flex-wrap justify-center gap-2">
           <Link
             href="/dashboard"
-            className="inline-flex min-h-11 items-center gap-1.5 rounded-full bg-emerald-600 px-5 text-sm font-semibold text-white shadow-xs hover:bg-emerald-700"
+            className="inline-flex min-h-11 items-center gap-1.5 rounded-xl bg-emerald-600 px-5 text-sm font-semibold active:scale-[0.98] transition-all duration-150 text-white shadow-xs hover:bg-emerald-700"
           >
             <LayoutDashboard aria-hidden className="size-4" />
             ড্যাশবোর্ডে যান
           </Link>
           <Link
             href="/"
-            className="inline-flex min-h-11 items-center gap-1.5 rounded-full border bg-card px-5 text-sm font-semibold hover:bg-accent"
+            className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border bg-card px-5 text-sm font-semibold active:scale-[0.98] transition-all duration-150 hover:bg-accent"
           >
             <Home aria-hidden className="size-4" />
             হোমে ফিরুন

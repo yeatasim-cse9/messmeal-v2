@@ -15,6 +15,7 @@ import {
 } from "@/lib/date";
 import { cn } from "@/lib/utils";
 import type { MessRole } from "@/types/domain";
+import { RouteProgressBar } from "./RouteProgressBar";
 
 const ROLE_LABEL: Record<MessRole, string> = {
   manager: "ম্যানেজার", co_manager: "কো-ম্যানেজার", member: "সদস্য",
@@ -69,11 +70,11 @@ function Sheet({
           responsive && anchor === "left" && cn(leftClass ?? "md:left-60 lg:left-68", "md:right-auto"),
         )}
       >
-        <div aria-hidden className={cn("mx-auto mb-3 h-1.5 w-10 rounded-full bg-muted-foreground/30", responsive && "md:hidden")} />
+        <div aria-hidden className={cn("mx-auto mb-3 h-1.5 w-10 rounded-xl bg-muted-foreground/30", responsive && "md:hidden")} />
         <div className="mb-2 flex items-center justify-between">
           <span className="font-semibold">{title}</span>
           <button type="button" aria-label="বন্ধ করুন" onClick={onClose}
-            className="flex min-h-10 min-w-10 items-center justify-center rounded-full hover:bg-accent">
+            className="flex min-h-10 min-w-10 items-center justify-center rounded-xl hover:bg-accent">
             <X className="size-5" />
           </button>
         </div>
@@ -154,7 +155,7 @@ export default function DashboardShell({ children }: { children: ReactNode }) {
   const sideLink = (href: string, label: string, Icon: typeof Home) => (
     <Link key={href + label} href={href} onClick={() => setDrawerOpen(false)}
       className={cn(
-        "flex min-h-11 items-center gap-3 rounded-full px-3.5 text-sm font-medium hover:bg-accent",
+        "flex min-h-11 items-center gap-3 rounded-xl px-3.5 text-sm font-medium hover:bg-accent",
         pathname === href && "bg-emerald-600 text-white shadow-xs hover:bg-emerald-600",
       )}>
       <Icon className="size-4 shrink-0" />{label}
@@ -162,7 +163,7 @@ export default function DashboardShell({ children }: { children: ReactNode }) {
   );
 
   return (
-    <div className="min-h-screen overflow-x-clip bg-background text-foreground">
+    <div className="min-h-screen overflow-x-clip bg-background text-foreground"><RouteProgressBar />
       {/* Desktop sidebar */}
       <aside id="desktop-sidebar" aria-hidden={!desktopSidebarOpen}
         inert={!desktopSidebarOpen ? true : undefined}
@@ -205,7 +206,7 @@ export default function DashboardShell({ children }: { children: ReactNode }) {
           </button>
           <button type="button" onClick={() => setSheet("mess")} aria-label="মেস বেছে নিন" aria-haspopup="dialog" aria-expanded={sheet === "mess"}
             className="flex min-h-10 min-w-0 items-center gap-2 rounded-xl px-2 text-left hover:bg-accent">
-            <span aria-hidden className={cn("size-2 shrink-0 rounded-full", roleDot)} />
+            <span aria-hidden className={cn("size-2 shrink-0 rounded-xl", roleDot)} />
             <span className="truncate text-base font-bold text-foreground">{activeMess?.name ?? "কোনো মেস নেই"}</span>
             <ChevronDown className="size-4 shrink-0 text-muted-foreground" />
           </button>
@@ -222,7 +223,7 @@ export default function DashboardShell({ children }: { children: ReactNode }) {
                 <button type="button" aria-haspopup="dialog" aria-expanded={monthOpen}
                   aria-label={`${formatMonthLabelBn(selectedMonth)} — মাস বেছে নিন`}
                   onClick={() => { setPickerYear(Number(selectedMonth.slice(0, 4))); setMonthOpen((v) => !v); }}
-                  className="flex min-h-10 items-center gap-1.5 rounded-xl bg-muted/80 px-2.5 text-xs font-semibold tabular-nums hover:bg-accent sm:rounded-none sm:bg-transparent sm:px-2.5 sm:text-sm">
+                  className="flex min-h-10 items-center gap-1.5 rounded-xl bg-muted/80 px-2.5 text-xs font-semibold active:scale-[0.98] transition-all duration-150 tabular-nums hover:bg-accent sm:rounded-none sm:bg-transparent sm:px-2.5 sm:text-sm">
                   <CalendarDays aria-hidden className="size-3.5 text-emerald-600 dark:text-emerald-400 sm:hidden" />
                   {monthShortBn(selectedMonth)}
                   <ChevronDown aria-hidden className="size-3.5 text-muted-foreground sm:hidden" />
@@ -243,13 +244,13 @@ export default function DashboardShell({ children }: { children: ReactNode }) {
                     <div className="mb-2 flex items-center justify-between">
                       <button type="button" aria-label="আগের বছর"
                         onClick={() => setPickerYear((y) => y - 1)}
-                        className="flex min-h-10 min-w-10 items-center justify-center rounded-full hover:bg-accent">
+                        className="flex min-h-10 min-w-10 items-center justify-center rounded-xl hover:bg-accent">
                         <ChevronLeft className="size-4" />
                       </button>
                       <span className="font-semibold tabular-nums">{toBnDigits(pickerYear)}</span>
                       <button type="button" aria-label="পরের বছর"
                         onClick={() => setPickerYear((y) => y + 1)}
-                        className="flex min-h-10 min-w-10 items-center justify-center rounded-full hover:bg-accent">
+                        className="flex min-h-10 min-w-10 items-center justify-center rounded-xl hover:bg-accent">
                         <ChevronRight className="size-4" />
                       </button>
                     </div>
@@ -259,7 +260,7 @@ export default function DashboardShell({ children }: { children: ReactNode }) {
                         return (
                           <button key={key} type="button"
                             onClick={() => { setSelectedMonth(key); setMonthOpen(false); }}
-                            className={cn("flex min-h-10 items-center justify-center rounded-xl text-sm font-semibold hover:bg-accent",
+                            className={cn("flex min-h-10 items-center justify-center rounded-xl text-sm font-semibold active:scale-[0.98] transition-all duration-150 hover:bg-accent",
                               key === selectedMonth && "bg-emerald-600 text-white hover:bg-emerald-600")}>
                             {label}
                           </button>
@@ -278,7 +279,7 @@ export default function DashboardShell({ children }: { children: ReactNode }) {
           </div>
         </header>
 
-        <main className="mx-auto w-full min-w-0 max-w-6xl px-4 pb-10 pt-5 print:max-w-none print:pb-0">{children}</main>
+        <main key={pathname} className="page-fade-in mx-auto w-full min-w-0 max-w-6xl px-4 pb-10 pt-5 print:max-w-none print:pb-0">{children}</main>
       </div>
 
       {drawerOpen && (
@@ -290,7 +291,7 @@ export default function DashboardShell({ children }: { children: ReactNode }) {
               <span aria-hidden className="flex size-9 items-center justify-center rounded-xl bg-emerald-600 font-bold text-white shadow-xs">M</span>
               <span className="flex-1 text-xl font-bold">Messmeal</span>
               <button type="button" aria-label="মেনু বন্ধ করুন" onClick={() => setDrawerOpen(false)}
-                className="flex min-h-10 min-w-10 items-center justify-center rounded-full hover:bg-accent">
+                className="flex min-h-10 min-w-10 items-center justify-center rounded-xl hover:bg-accent">
                 <X className="size-5" />
               </button>
             </div>
@@ -320,14 +321,14 @@ export default function DashboardShell({ children }: { children: ReactNode }) {
                 onClick={() => { setActiveMessId(m.id); setSheet(null); }}
                 className={cn("flex min-h-12 items-center gap-2 rounded-xl px-3 text-left text-sm font-medium hover:bg-accent",
                   activeMess?.id === m.id && "bg-accent")}>
-                <span aria-hidden className={cn("size-2 rounded-full", m.role === "member" ? "bg-amber-500" : "bg-emerald-500")} />
+                <span aria-hidden className={cn("size-2 rounded-xl", m.role === "member" ? "bg-amber-500" : "bg-emerald-500")} />
                 <span className="flex-1 truncate">{m.name}</span>
                 {m.role && <span className="text-xs text-muted-foreground">{ROLE_LABEL[m.role]}</span>}
               </button>
             ))}
             <button type="button"
               onClick={() => { setSheet(null); router.push("/onboarding"); }}
-              className="flex min-h-12 items-center gap-2 rounded-xl px-3 text-left text-sm font-semibold text-emerald-700 hover:bg-accent dark:text-emerald-400">
+              className="flex min-h-12 items-center gap-2 rounded-xl px-3 text-left text-sm font-semibold active:scale-[0.98] transition-all duration-150 text-emerald-700 hover:bg-accent dark:text-emerald-400">
               <Plus className="size-5" /> নতুন মেস
             </button>
           </div>
