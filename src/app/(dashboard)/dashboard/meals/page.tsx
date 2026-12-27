@@ -3,7 +3,7 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
 import {
-  ChevronLeft, ChevronRight, Clock, Lock, Search,
+  ChevronLeft, ChevronRight, Lock, Search,
   UtensilsCrossed, X,
 } from "lucide-react";
 import { useMess } from "@/components/providers/MessProvider";
@@ -11,10 +11,10 @@ import { ToastBanner, useToast } from "@/components/ui/Feedback";
 import { PageHeader, StatStrip } from "@/components/ui/Primitives";
 import { MealsSkeleton } from "@/components/ui/Skeleton";
 import {
-  formatMonthLabelBn, getDhakaTodayISO, lastDayOfMonth, toBnDigits,
+  formatMonthLabelBn, lastDayOfMonth, toBnDigits,
 } from "@/lib/date";
 import { cn } from "@/lib/utils";
-import { canMemberSelfEditMeal, defaultDateForMonth } from "@/lib/validators/meal";
+import { defaultDateForMonth } from "@/lib/validators/meal";
 import {
   extractEntrySlots,
   resolveMessMealSlots,
@@ -31,7 +31,7 @@ interface MealEntryRow {
   totalMeals: number; runningTotalMeals: number;
 }
 interface MealsResponse {
-  monthStatus: string; mealCutoffHour: number; mealSlots?: MealSlotConfig[];
+  monthStatus: string; mealSlots?: MealSlotConfig[];
   myMembershipId: string; myRole: string;
   members: MealMember[]; entries: MealEntryRow[];
   memberTotals: Record<string, { totalMeals: number; slots?: SlotRecord }>;
@@ -91,18 +91,18 @@ function Stepper({ label, value, max, disabled, onChange }: {
   onChange: (v: number) => void;
 }) {
   const step = (delta: number) =>
-    onChange(Math.min(max, Math.max(0, Number((value + delta).toFixed(1)))));
+    onChange(Math.min(max, Math.max(0, Math.round((value + delta) * 100) / 100)));
   return (
     <div className="flex w-full min-w-0 items-center justify-between gap-2">
       <span className="shrink-0 text-xs font-medium text-muted-foreground">{label}</span>
       <div className="flex shrink-0 items-center rounded-xl border bg-background p-0.5 shadow-xs">
         <button type="button" aria-label={`${label} কমান`} disabled={disabled || value <= 0}
           className="flex size-10 items-center justify-center rounded-xl text-lg font-bold transition-transform duration-100 hover:bg-accent active:scale-[0.97] disabled:opacity-40"
-          onClick={() => step(-0.5)}>−</button>
-        <span className="w-9 text-center font-semibold tabular-nums">{fmt(value)}</span>
+          onClick={() => step(-0.25)}>−</button>
+        <span className="min-w-11 px-1 text-center font-semibold tabular-nums">{fmt(value)}</span>
         <button type="button" aria-label={`${label} বাড়ান`} disabled={disabled || value >= max}
           className="flex size-10 items-center justify-center rounded-xl bg-emerald-600 text-lg font-bold text-white transition-transform duration-100 active:scale-[0.97] disabled:opacity-40"
-          onClick={() => step(0.5)}>+</button>
+          onClick={() => step(0.25)}>+</button>
       </div>
     </div>
   );
@@ -127,7 +127,7 @@ export default function MealsPage() {
   const { activeMessId, selectedMonth } = useMess();
   const queryClient = useQueryClient();
   const { toast, showToast } = useToast();
-  const [tabChoice, setTabChoice] = useState<"matrix" | "self" | "log" | null>(null);
+  const [tabChoice, setTabChoice] = useState<"matrix" | "log" | null>(null);
   const [matrixDateChoice, setMatrixDateChoice] = useState<{ month: string; date: string } | null>(null);
   const matrixDate =
     matrixDateChoice?.month === selectedMonth
@@ -156,14 +156,6 @@ export default function MealsPage() {
     onSuccess: () => { invalidate(); showToast("মিল সংরক্ষণ হয়েছে"); },
     onError: (e: Error) => showToast(e.message, "error"),
   });
-  const selfSave = useMutation({
-    mutationFn: (vars: { date: string; slots: SlotRecord }) =>
-      api(`/api/messes/${activeMessId}/months/${vars.date.slice(0, 7)}/meals/self`, {
-        method: "PUT", body: JSON.stringify(vars),
-      }),
-    onSuccess: () => { invalidate(); showToast("আপনার মিল সংরক্ষণ হয়েছে"); },
-    onError: (e: Error) => showToast(e.message, "error"),
-  });
 
   if (!activeMessId) return <p>আগে একটি মেস বেছে নিন।</p>;
   if (isLoading || !data) return <MealsSkeleton />;
@@ -171,7 +163,7 @@ export default function MealsPage() {
   const mealSlots = resolveMessMealSlots(data.mealSlots);
   const privileged = data.myRole === "manager" || data.myRole === "co_manager";
   const locked = data.monthStatus === "locked";
-  const tab = tabChoice ?? (privileged ? "matrix" : "self");
+  const tab = privileged ? (tabChoice ?? "matrix") : "log";
   const activeMembers = data.members.filter((m) => m.status === "active");
   const totalMonthlyMeals = Object.values(data.memberTotals)
     .reduce((s, t) => s + t.totalMeals, 0);
@@ -180,17 +172,18 @@ export default function MealsPage() {
     data.dateTotals.find((d) => d.date === matrixDate)?.totalMeals ?? 0;
   const myTotal = data.memberTotals[data.myMembershipId]?.totalMeals ?? 0;
 
-  const tabs: Array<{ key: "matrix" | "self" | "log"; label: string }> = [
-    ...(privileged ? [{ key: "matrix" as const, label: "ম্যাট্রিক্স" }] : []),
-    { key: "self", label: "আমার মিল" },
-    { key: "log", label: "তালিকা" },
-  ];
+  const tabs: Array<{ key: "matrix" | "log"; label: string }> = privileged
+    ? [
+        { key: "matrix", label: "দৈনিক ম্যাট্রিক্স" },
+        { key: "log", label: "মাসিক তালিকা" },
+      ]
+    : [{ key: "log", label: "মাসিক তালিকা" }];
 
   return (
     <div className="min-w-0 space-y-4 pb-24">
       <PageHeader
         title="মিল"
-        subtitle="দৈনিক মিল এন্ট্রি, নিজের মিল অন/অফ ও মাসিক তালিকা"
+        subtitle={privileged ? "ম্যানেজার দৈনিক মিল এন্ট্রি করেন — সবাই মাসিক তালিকা দেখতে পারবেন" : "সবার মাসিক মিলের তালিকা (শুধু দেখা যাবে)"}
         badges={<>
           <span className="rounded-full bg-emerald-500/10 px-2.5 py-1 text-xs font-semibold text-emerald-700 dark:text-emerald-300">
             {formatMonthLabelBn(selectedMonth)}
@@ -213,7 +206,7 @@ export default function MealsPage() {
       <StatStrip items={[
         { label: "মোট মাসিক মিল", value: fmt(totalMonthlyMeals), sub: `${toBnDigits(activeDays)} দিনে মিল` },
         { label: "নির্বাচিত দিন", value: fmt(selectedDayTotal), sub: formatShortDateBn(matrixDate) },
-        { label: "আমার মোট মিল", value: fmt(myTotal), sub: `কাটঅফ রাত ${toBnDigits(data.mealCutoffHour)}টা` },
+        { label: "আমার মোট মিল", value: fmt(myTotal), sub: "এই মাসে" },
       ]} />
 
       <div role="tablist" aria-label="মিলের দৃশ্য"
@@ -247,17 +240,6 @@ export default function MealsPage() {
         />
       )}
 
-      {tab === "self" && (
-        <SelfTab
-          mealSlots={mealSlots}
-          cutoffHour={data.mealCutoffHour}
-          myRole={data.myRole}
-          locked={locked}
-          myEntries={data.entries.filter((e) => e.memberId === data.myMembershipId)}
-          saving={selfSave.isPending}
-          onSave={(vars) => selfSave.mutate(vars)}
-        />
-      )}
 
       {tab === "log" && <LogTab data={data} mealSlots={mealSlots} />}
 
@@ -369,76 +351,6 @@ function MatrixTab({ mealSlots, date, monthKey, members, entries, locked, saving
   );
 }
 
-function SelfTab({ mealSlots, cutoffHour, myRole, locked, myEntries, saving, onSave }: {
-  mealSlots: MealSlotConfig[];
-  cutoffHour: number; myRole: string; locked: boolean;
-  myEntries: MealEntryRow[]; saving: boolean;
-  onSave: (vars: { date: string; slots: SlotRecord }) => void;
-}) {
-  const today = getDhakaTodayISO();
-  const tomorrow = addDaysISO(today, 1);
-  const dayAfter = addDaysISO(today, 2);
-  const [date, setDate] = useState(tomorrow);
-  const existing = myEntries.find((e) => e.date === date);
-  const [countsState, setCountsState] = useState<{ date: string; counts: SlotRecord } | null>(null);
-  const counts =
-    countsState?.date === date
-      ? countsState.counts
-      : existing
-        ? { ...zeroSlots(mealSlots), ...extractEntrySlots(
-            { ...existing, customSlots: existing.slots }, mealSlots) }
-        : defaultSlots(mealSlots);
-  const check = myRole === "member"
-    ? canMemberSelfEditMeal(date, cutoffHour)
-    : { allowed: true as const };
-  const disabled = locked || !check.allowed;
-
-  return (
-    <div className="space-y-3">
-      <div className="flex items-start gap-3 rounded-2xl border border-sky-500/30 bg-sky-500/10 p-4">
-        <Clock aria-hidden className="mt-0.5 size-5 shrink-0 text-sky-600 dark:text-sky-400" />
-        <p className="text-sm tabular-nums">
-          আগামীকালের মিল রাত {toBnDigits(cutoffHour)}:০০ টার আগে পরিবর্তন করতে পারবেন।
-          আজকের বা আগের তারিখের মিল শুধু ম্যানেজার পরিবর্তন করতে পারবেন।
-        </p>
-      </div>
-      <div className="grid grid-cols-2 gap-2">
-        {([
-          [tomorrow, "আগামীকাল"],
-          [dayAfter, "পরশু"],
-        ] as const).map(([d, label]) => (
-          <button key={d} type="button" aria-pressed={date === d}
-            onClick={() => setDate(d)}
-            className={cn(
-              "min-h-11 min-w-0 truncate whitespace-nowrap rounded-xl border bg-card px-3 text-sm font-semibold active:scale-[0.97] transition-transform duration-100 tabular-nums shadow-xs",
-              date === d && "border-emerald-600 bg-emerald-600 text-white",
-            )}>
-            {label} ({toBnDigits(d)})
-          </button>
-        ))}
-      </div>
-      <input type="date" aria-label="তারিখ বেছে নিন" value={date}
-        className="min-h-11 w-full min-w-0 max-w-full rounded-xl border bg-card px-3 text-center text-sm tabular-nums shadow-xs"
-        onChange={(e) => e.target.value && setDate(e.target.value)} />
-      <div className="rounded-2xl border bg-card p-5 shadow-xs">
-        <CountsEditor slots={mealSlots} counts={counts} disabled={disabled}
-          onChange={(c) => setCountsState({ date, counts: c })} />
-        <p className="mt-3 text-sm tabular-nums">
-          মোট: <strong>{fmt(rowTotal(counts))}</strong> মিল
-        </p>
-      </div>
-      {!check.allowed && <p className="text-sm font-medium text-destructive">{check.reason}</p>}
-      {locked && <p className="text-sm font-medium text-destructive">এই মাসের হিসাব লক করা আছে।</p>}
-      <button type="button"
-        className="min-h-11 rounded-xl bg-emerald-600 px-5 font-semibold active:scale-[0.98] transition-all duration-150 text-white shadow-xs disabled:opacity-40"
-        disabled={disabled || saving}
-        onClick={() => onSave({ date, slots: counts })}>
-        {saving ? "সংরক্ষণ হচ্ছে…" : "আমার মিল সংরক্ষণ করুন"}
-      </button>
-    </div>
-  );
-}
-
 function LogTab({ data, mealSlots }: { data: MealsResponse; mealSlots: MealSlotConfig[] }) {
   const [search, setSearch] = useState("");
   const nameOf = useMemo(
@@ -515,7 +427,36 @@ function LogTab({ data, mealSlots }: { data: MealsResponse; mealSlots: MealSlotC
                 ক্রমিক মোট: {fmt(dateTotalOf.get(date)?.runningTotalMeals ?? 0)}
               </span>
             </div>
-            <div className="w-full min-w-0 overflow-x-auto">
+            {/* Mobile: stacked rows, zero horizontal scroll (Task 35). */}
+            <div className="md:hidden">
+              {rows.map((e) => {
+                const values = extractEntrySlots(
+                  { ...e, customSlots: e.slots }, mealSlots);
+                return (
+                  <div key={e.id} className="border-b py-2.5 last:border-0">
+                    <div className="flex items-center justify-between gap-3">
+                      <span className="min-w-0 truncate font-medium">
+                        {nameOf.get(e.memberId) ?? "—"}
+                      </span>
+                      <span className="shrink-0 rounded-full bg-emerald-500/10 px-2.5 py-0.5 text-xs font-bold tabular-nums text-emerald-700 dark:text-emerald-300">
+                        মোট {fmt(e.totalMeals)}
+                      </span>
+                    </div>
+                    <div className="mt-1.5 flex flex-wrap gap-1.5">
+                      {mealSlots
+                        .filter((slot) => slot.key !== "guestMeals" || (values[slot.key] ?? 0) > 0)
+                        .map((slot) => (
+                          <span key={slot.key}
+                            className="rounded-full bg-muted/70 px-2.5 py-0.5 text-[11px] font-medium tabular-nums text-muted-foreground">
+                            {slot.label} {fmt(values[slot.key] ?? 0)}
+                          </span>
+                        ))}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+            <div className="hidden w-full min-w-0 overflow-x-auto md:block">
               <table className="w-full text-sm"
                 style={{ minWidth: `${180 + mealSlots.length * 64}px` }}>
                 <thead>

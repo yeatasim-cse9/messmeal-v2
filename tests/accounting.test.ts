@@ -369,3 +369,24 @@ describe("settlement", () => {
     expect(transfers.length).toBeLessThanOrEqual(2);
   });
 });
+
+describe("quarter meals (Task 35)", () => {
+  it("0.25 / 0.75 meals reconcile with 0 paisa delta", () => {
+    const ledger = calculateMonthLedger({
+      members: ["a", "b", "c"],
+      meals: [
+        { memberId: "a", date: "2026-12-01", totalMeals: 0.25 },
+        { memberId: "b", date: "2026-12-01", totalMeals: 0.75 },
+        { memberId: "c", date: "2026-12-01", totalMeals: 1.25 },
+      ],
+      expenses: [{ category: "bazaar", source: "shared", amountPaisa: 10001 }],
+      deposits: ["a", "b", "c"].map((memberId) => ({
+        memberId, amountPaisa: 10000, status: "verified" as const,
+      })),
+    });
+    expect(ledger.totalMeals).toBe(2.25);
+    expect(ledger.members.reduce((s, m) => s + m.foodCostPaisa, 0))
+      .toBe(ledger.foodCostPaisa);
+    expect(ledger.reconciliationDeltaPaisa).toBe(0);
+  });
+});

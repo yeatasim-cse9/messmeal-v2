@@ -27,7 +27,7 @@ export const MEAL_SLOT_PRESETS: Record<
   regular: {
     label: "সাধারণ মোড",
     slots: [
-      { key: "breakfast", label: "সকাল", defaultCount: 0.5, max: 5 },
+      { key: "breakfast", label: "সকাল", defaultCount: 0.25, max: 5 },
       { key: "lunch", label: "দুপুর", defaultCount: 1, max: 5 },
       { key: "dinner", label: "রাত", defaultCount: 1, max: 5 },
       { key: "guestMeals", label: "গেস্ট", defaultCount: 0, max: 20 },
@@ -201,9 +201,9 @@ export function normalizeMealSlotPayload(
       !Number.isFinite(value) ||
       value < 0 ||
       value > max ||
-      Math.round(value * 2) !== value * 2
+      Math.round(value * 4) !== value * 4
     ) {
-      throw new Error("মিলের পরিমাণ ০.৫-এর গুণিতক ও সীমার মধ্যে হতে হবে");
+      throw new Error("মিলের পরিমাণ ০.২৫-এর গুণিতক ও সীমার মধ্যে হতে হবে");
     }
     out[key] = value;
   };

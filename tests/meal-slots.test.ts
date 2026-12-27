@@ -37,6 +37,7 @@ describe("meal slot presets + resolve", () => {
     const slots = resolveMessMealSlots(undefined);
     slots[0]!.label = "বদলানো";
     expect(MEAL_SLOT_PRESETS.regular.slots[0]!.label).toBe("সকাল");
+    expect(MEAL_SLOT_PRESETS.regular.slots[0]!.defaultCount).toBe(0.25);
   });
 });
 

@@ -98,5 +98,12 @@ Meal slots are per-mess config (`lib/meal-slots.ts` presets
 regular/ramadan/two_meal; unset = regular). Settings card
 "মিল স্লট কাস্টমাইজেশন": 3 preset buttons grid-cols-3, editable
 1–6 slot rows (name input + default select ০–২ + remove), add/save
-rounded-xl. Meals matrix/self/log render configured slots
+rounded-xl. Meals matrix/log render configured slots
 dynamically; historical entries keep their recorded total.
+
+## Task 35 meal control
+Meal writes manager/co-manager only; members see মাসিক তালিকা
+read-only (no আমার মিল tab, no cutoff). Mobile log (<md): stacked
+member rows (name + মোট pill, slot chips below), zero h-scroll;
+table only md+. Meal step 0.25 everywhere (stepper, validation,
+defaults ০/০.২৫/০.৫/০.৭৫/১…); breakfast default ০.২৫.

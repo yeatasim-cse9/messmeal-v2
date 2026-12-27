@@ -46,6 +46,8 @@
 - Task 33: micro-detail pixel perfection audit fix (16 issues, 360/390 light+dark).
 - Task 34: customizable meal slots per mess + 1-click Ramadan
   preset (backward-compatible, zero migration).
+- Task 35: zero-h-scroll mobile meal log, manager-only meal
+  control (self-edit/cutoff removed), 0.25 meal step.
 - Backlog: rename product before selling (name taken), custom domain,
   hostel-owner B2B motion, first paying customers, owner login/first-mess
   real-world test, monitoring/backups review, Playwright logged-in flows.

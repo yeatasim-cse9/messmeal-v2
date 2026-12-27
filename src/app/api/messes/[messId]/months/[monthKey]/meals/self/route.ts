@@ -3,7 +3,7 @@ import { writeAuditLog } from "@/lib/audit";
 import { withMongoTransaction } from "@/lib/db";
 import { AppError, handleApiError } from "@/lib/errors";
 import { assertMonthOpen, getOrCreateMonth, requireMessAccess } from "@/lib/rbac";
-import { canMemberSelfEditMeal, selfMealSchema } from "@/lib/validators/meal";
+import { selfMealSchema } from "@/lib/validators/meal";
 import { MealEntry } from "@/models/MealEntry";
 import { MONTH_KEY_REGEX } from "@/types/domain";
 import {
@@ -19,7 +19,7 @@ type Ctx = { params: Promise<{ messId: string; monthKey: string }> };
 export async function PUT(req: Request, ctx: Ctx) {
   try {
     const { messId, monthKey } = await ctx.params;
-    // Any active role; the entry is always the caller's own membership.
+    // Task 35: meal writes are manager/co-manager only (no self-edit/cutoff).
     const { user, mess, membership } = await requireMessAccess(messId, undefined, req);
     if (!MONTH_KEY_REGEX.test(monthKey)) {
       throw new AppError(400, "INVALID_MONTH_KEY", "মাসের ফরম্যাট সঠিক নয় (YYYY-MM)");
@@ -35,11 +35,12 @@ export async function PUT(req: Request, ctx: Ctx) {
     if (!body.date.startsWith(`${monthKey}-`)) {
       throw new AppError(400, "DATE_MONTH_MISMATCH", "তারিখটি নির্বাচিত মাসের মধ্যে নয়");
     }
-    if (membership.role === "member") {
-      const check = canMemberSelfEditMeal(body.date, mess.mealCutoffHour);
-      if (!check.allowed) {
-        throw new AppError(403, "CUTOFF_PASSED", check.reason ?? "মিল পরিবর্তনের সময় শেষ");
-      }
+    if (membership.role !== "manager" && membership.role !== "co_manager") {
+      throw new AppError(
+        403,
+        "FORBIDDEN",
+        "শুধুমাত্র ম্যানেজার বা কো-ম্যানেজার মিল এন্ট্রি ও পরিবর্তন করতে পারবেন",
+      );
     }
 
     const entry = await withMongoTransaction(async (session) => {

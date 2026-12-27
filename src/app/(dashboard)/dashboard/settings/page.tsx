@@ -100,12 +100,8 @@ export default function SettingsPage() {
   const { toast, showToast } = useToast();
   const isManager = activeMess?.role === "manager";
   const [nameEdit, setNameEdit] = useState<{ id: string; value: string } | null>(null);
-  const [cutoffEdit, setCutoffEdit] = useState<{ id: string; value: number } | null>(null);
   const name = nameEdit?.id === activeMessId ? nameEdit.value : (activeMess?.name ?? "");
-  const cutoff =
-    cutoffEdit?.id === activeMessId ? cutoffEdit.value : (activeMess?.mealCutoffHour ?? 22);
   const setName = (value: string) => setNameEdit({ id: activeMessId ?? "", value });
-  const setCutoff = (value: number) => setCutoffEdit({ id: activeMessId ?? "", value });
   const [submitted, setSubmitted] = useState(false);
   const [confirm, setConfirm] = useState<"regen" | "import" | "leave" | "archive" | null>(null);
   const [importText, setImportText] = useState<string | null>(null);
@@ -115,11 +111,6 @@ export default function SettingsPage() {
 
   const nameError =
     submitted && !name.trim() ? "মেসের নাম লিখুন।" : null;
-  const cutoffError =
-    submitted &&
-    (!Number.isInteger(cutoff) || cutoff < 0 || cutoff > 23)
-      ? "কাটঅফ সময় ০ থেকে ২৩-এর মধ্যে পূর্ণ সংখ্যা হতে হবে।"
-      : null;
 
   const { data: summary } = useQuery({
     queryKey: ["summary", activeMessId, selectedMonth],
@@ -322,7 +313,7 @@ export default function SettingsPage() {
     <div className="mx-auto flex w-full min-w-0 max-w-3xl flex-col gap-4">
       <PageHeader
         title="সেটিংস ও ডেটা হাব"
-        subtitle="মেসের নিয়ম, কাটঅফ সময়, ব্যাকআপ, CSV এক্সপোর্ট ও ইমপোর্ট"
+        subtitle="মেসের নিয়ম, মিল স্লট, ব্যাকআপ, CSV এক্সপোর্ট ও ইমপোর্ট"
         badges={<>
           {activeMess.role && ROLE_LABEL[activeMess.role] && (
             <span className="rounded-full bg-emerald-500/10 px-2.5 py-1 text-xs font-semibold text-emerald-700 dark:text-emerald-400">
@@ -339,7 +330,7 @@ export default function SettingsPage() {
         <SectionTitle
           icon={<Settings2 aria-hidden className="size-4" />}
           title="মেস সেটিংস"
-          subtitle="মেসের নাম ও মিল বন্ধের কাটঅফ সময়"
+          subtitle="মেসের নাম ও ইনভাইট কোড"
         />
         <div className="grid min-w-0 gap-3 sm:grid-cols-2">
           <div className="min-w-0">
@@ -358,37 +349,6 @@ export default function SettingsPage() {
             {nameError && (
               <p id="settings-name-error" className="mt-1 text-xs text-destructive">
                 {nameError}
-              </p>
-            )}
-          </div>
-          <div className="min-w-0">
-            <label htmlFor="settings-cutoff" className="text-sm font-medium">
-              মিলের কাটঅফ সময় (ঘণ্টা, ০–২৩)
-            </label>
-            <input
-              id="settings-cutoff"
-              className={cn(inputCls, cutoffError && "border-destructive")}
-              type="number"
-              min={0}
-              max={23}
-              step={1}
-              value={Number.isNaN(cutoff) ? "" : cutoff}
-              disabled={!isManager}
-              aria-invalid={!!cutoffError}
-              aria-describedby={
-                cutoffError ? "settings-cutoff-error" : "settings-cutoff-hint"
-              }
-              onChange={(e) =>
-                setCutoff(e.target.value === "" ? NaN : Number(e.target.value))
-              }
-            />
-            {cutoffError ? (
-              <p id="settings-cutoff-error" className="mt-1 text-xs text-destructive">
-                {cutoffError}
-              </p>
-            ) : (
-              <p id="settings-cutoff-hint" className="mt-1 text-xs text-muted-foreground">
-                এই সময়ের পর সদস্যরা নিজের মিল বদলাতে পারবেন না।
               </p>
             )}
           </div>
@@ -416,9 +376,8 @@ export default function SettingsPage() {
               disabled={settingsMutation.isPending}
               onClick={() => {
                 setSubmitted(true);
-                if (!name.trim() || !Number.isInteger(cutoff) || cutoff < 0 || cutoff > 23)
-                  return;
-                settingsMutation.mutate({ name: name.trim(), mealCutoffHour: cutoff });
+                if (!name.trim()) return;
+                settingsMutation.mutate({ name: name.trim() });
               }}
             >
               সংরক্ষণ করুন
@@ -510,7 +469,7 @@ export default function SettingsPage() {
                     )
                   }
                 >
-                  {[0, 0.5, 1, 1.5, 2].map((v) => (
+                  {[0, 0.25, 0.5, 0.75, 1, 1.5, 2].map((v) => (
                     <option key={v} value={v}>
                       {toBnDigits(v)}
                     </option>
