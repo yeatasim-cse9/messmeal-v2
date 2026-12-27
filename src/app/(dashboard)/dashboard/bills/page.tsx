@@ -3,7 +3,7 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useMemo, useRef, useState } from "react";
 import {
-  Check, Lock, Plus, Search, X, Zap,
+  Check, Lock, Pencil, Plus, Search, Trash2, X, Zap,
 } from "lucide-react";
 import { useMess } from "@/components/providers/MessProvider";
 import { ConfirmDialog, ToastBanner, useToast } from "@/components/ui/Feedback";
@@ -169,7 +169,7 @@ export default function BillsPage() {
                 <Zap className="size-5" />
               </span>
               <div className="min-w-0 flex-1">
-                <p className="truncate font-semibold">{b.name}</p>
+                <p className="line-clamp-2 break-words font-semibold">{b.name}</p>
                 <p className="text-xs text-muted-foreground tabular-nums">{toBnDigits(b.date)}</p>
               </div>
               <p className="shrink-0 text-lg font-bold tabular-nums">{formatBDT(b.amountPaisa)}</p>
@@ -212,12 +212,12 @@ export default function BillsPage() {
               ) : undefined}
               trailing={privileged && !locked ? (<>
                 <button type="button" onClick={() => startEdit(b)}
-                  className="h-8 whitespace-nowrap rounded-lg px-2.5 text-xs font-semibold transition-transform duration-100 hover:bg-accent active:scale-[0.97]">
-                  সম্পাদনা
+                  className="inline-flex h-8 items-center gap-1 whitespace-nowrap rounded-lg px-2.5 text-xs font-semibold transition-transform duration-100 hover:bg-accent active:scale-[0.97]">
+                  <Pencil aria-hidden className="size-3.5 shrink-0" /> সম্পাদনা
                 </button>
                 <button type="button" onClick={() => setConfirm(b)}
-                  className="h-8 whitespace-nowrap rounded-lg px-2.5 text-xs font-semibold text-destructive transition-transform duration-100 hover:bg-destructive/10 active:scale-[0.97]">
-                  মুছুন
+                  className="inline-flex h-8 items-center gap-1 whitespace-nowrap rounded-lg px-2.5 text-xs font-semibold text-destructive transition-transform duration-100 hover:bg-destructive/10 active:scale-[0.97]">
+                  <Trash2 aria-hidden className="size-3.5 shrink-0" /> মুছুন
                 </button>
               </>) : undefined} />
           </article>

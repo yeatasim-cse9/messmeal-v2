@@ -10,13 +10,13 @@ describe("Task 31 flagship polish", () => {
     expect(css).toContain("cubic-bezier(0.16, 1, 0.3, 1)");
     expect(css).toContain("prefers-reduced-motion: reduce");
   });
-  it("filter chips standardized h-9 rounded-xl", () => {
+  it("filter chips compact rounded-xl (Task 33 sizes)", () => {
     for (const p of [
       "src/app/(dashboard)/dashboard/expenses/page.tsx",
       "src/app/(dashboard)/dashboard/deposits/page.tsx",
-      "src/app/(dashboard)/dashboard/audit/page.tsx",
       "src/app/(dashboard)/admin/payments/page.tsx",
-    ]) expect(read(p)).toContain("h-9");
+    ]) expect(read(p)).toContain("px-2.5 py-1.5 text-xs");
+    expect(read("src/app/(dashboard)/dashboard/audit/page.tsx")).toContain("h-8 shrink-0 whitespace-nowrap rounded-xl px-2.5 text-xs");
   });
   it("members single toggle, login dvh card, admin Bn digits", () => {
     const m = read("src/app/(dashboard)/dashboard/members/page.tsx");

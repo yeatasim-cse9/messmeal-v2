@@ -85,3 +85,10 @@ One footer bar per list card (no double dividers); member/invite
 actions structured rounded-xl grids, invite URL truncate mono.
 PageHeader CTA top-right. Meals tabs whitespace-nowrap, date bar
 full-width, quick actions grid-cols-2. color-scheme light/dark.
+
+## Task 33 micro-details
+Audit timestamps Bengali day-part (বিকাল ৪:০২), audit chips one scroll strip,
+diff আগে/পরে stacked labels. PageHeader title+CTA one row, badges+subtitle
+below. StatStrip value text-sm@360, subs shortened zero truncation.
+Titles line-clamp-2; footer Pencil/Trash2 size-3.5; chips px-2.5 py-1.5.
+Meals steppers right-aligned, date navigator centered, save bar nowrap.

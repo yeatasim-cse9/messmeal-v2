@@ -5,7 +5,6 @@ import { useMemo, useState } from "react";
 import {
   AlertCircle,
   CalendarClock,
-  CalendarDays,
   ChevronDown,
   Clock,
   HandCoins,
@@ -21,6 +20,7 @@ import {
   X,
 } from "lucide-react";
 import { useMess } from "@/components/providers/MessProvider";
+import { PageHeader } from "@/components/ui/Primitives";
 import { AuditSkeleton } from "@/components/ui/Skeleton";
 import {
   extractChangedFields,
@@ -171,18 +171,15 @@ export default function AuditPage() {
 
   return (
     <div className="w-full min-w-0 space-y-4">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="min-w-0">
-          <h1 className="text-2xl font-bold">অডিট লগ</h1>
-          <p className="mt-1 text-sm text-muted-foreground">
-            প্রতিটি পরিবর্তন, সময় ও আগে-পরের পার্থক্য — অপরিবর্তনীয় রেকর্ড
-          </p>
-        </div>
-        <span className="inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-xl border bg-card px-3.5 text-sm font-semibold active:scale-[0.98] transition-all duration-150 shadow-xs">
-          <CalendarDays aria-hidden className="size-4 text-emerald-600 dark:text-emerald-400" />
-          {formatMonthLabelBn(selectedMonth)}
-        </span>
-      </div>
+      <PageHeader
+        title="অডিট লগ"
+        subtitle="প্রতিটি পরিবর্তন, সময় ও আগে-পরের পার্থক্য — অপরিবর্তনীয় রেকর্ড"
+        badges={
+          <span className="rounded-full bg-emerald-500/10 px-2.5 py-1 text-xs font-semibold text-emerald-700 dark:text-emerald-300">
+            {formatMonthLabelBn(selectedMonth)}
+          </span>
+        }
+      />
 
       <div className="flex min-w-0 items-start gap-3 rounded-2xl border border-emerald-500/40 bg-emerald-500/10 p-4 shadow-xs">
         <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-emerald-500/15 text-emerald-600 dark:text-emerald-400">
@@ -218,7 +215,11 @@ export default function AuditPage() {
         )}
       </div>
 
-      <div className="flex flex-wrap gap-2" role="group" aria-label="পরিবর্তনের ধরন">
+      <div
+        className="flex min-w-0 flex-nowrap gap-2 overflow-x-auto no-scrollbar"
+        role="group"
+        aria-label="পরিবর্তনের ধরন"
+      >
         {PILLS.map((p) => (
           <button
             key={p.key}
@@ -226,7 +227,7 @@ export default function AuditPage() {
             aria-pressed={pill === p.key}
             onClick={() => setPill(p.key)}
             className={cn(
-              "h-9 rounded-xl px-3 text-xs font-semibold active:scale-[0.97] transition-transform duration-100 shadow-xs",
+              "h-8 shrink-0 whitespace-nowrap rounded-xl px-2.5 text-xs font-semibold active:scale-[0.97] transition-transform duration-100 shadow-xs",
               pill === p.key
                 ? "bg-emerald-600 text-white"
                 : "border bg-card hover:bg-accent",
@@ -389,20 +390,24 @@ export default function AuditPage() {
                                   <p className="text-xs font-semibold text-muted-foreground">
                                     {d.labelBn}
                                   </p>
-                                  <p className="mt-1.5 min-w-0 break-words text-sm tabular-nums text-rose-600 line-through decoration-rose-400/70 [overflow-wrap:anywhere] dark:text-rose-400">
-                                    {d.beforeText}
-                                  </p>
-                                  <p className="mt-1.5 flex min-w-0 items-start gap-1.5">
-                                    <span
-                                      aria-hidden
-                                      className="shrink-0 pt-1 text-sm font-semibold text-muted-foreground"
-                                    >
-                                      →
-                                    </span>
-                                    <span className="min-w-0 max-w-full whitespace-normal break-words rounded-full bg-emerald-500/10 px-2.5 py-1 text-sm font-semibold tabular-nums text-emerald-700 [overflow-wrap:anywhere] dark:text-emerald-400">
-                                      {d.afterText}
-                                    </span>
-                                  </p>
+                                  <div className="mt-2 min-w-0 space-y-1.5">
+                                    <p className="flex min-w-0 items-start gap-2">
+                                      <span className="inline-flex min-h-6 w-12 shrink-0 items-center justify-center rounded-xl bg-muted px-2 text-xs font-semibold text-muted-foreground">
+                                        আগে
+                                      </span>
+                                      <span className="min-w-0 flex-1 break-words pt-0.5 text-sm tabular-nums text-rose-600 line-through decoration-rose-400/70 [overflow-wrap:anywhere] dark:text-rose-400">
+                                        {d.beforeText}
+                                      </span>
+                                    </p>
+                                    <p className="flex min-w-0 items-start gap-2">
+                                      <span className="inline-flex min-h-6 w-12 shrink-0 items-center justify-center rounded-xl bg-muted px-2 text-xs font-semibold text-muted-foreground">
+                                        পরে
+                                      </span>
+                                      <span className="min-w-0 max-w-full whitespace-normal break-words rounded-full bg-emerald-500/10 px-2.5 py-1 text-sm font-semibold tabular-nums text-emerald-700 [overflow-wrap:anywhere] dark:text-emerald-400">
+                                        {d.afterText}
+                                      </span>
+                                    </p>
+                                  </div>
                                 </li>
                               ))}
                             </ul>

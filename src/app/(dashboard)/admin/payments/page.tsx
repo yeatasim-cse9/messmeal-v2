@@ -594,7 +594,7 @@ export default function AdminPaymentsPage() {
             aria-selected={status === t.key}
             onClick={() => setStatus(t.key)}
             className={cn(
-              "inline-flex h-9 items-center gap-1.5 rounded-xl px-3 text-xs font-semibold active:scale-[0.97] transition-transform duration-100",
+              "inline-flex items-center gap-1.5 rounded-xl px-2.5 py-1.5 text-xs font-semibold active:scale-[0.97] transition-transform duration-100",
               status === t.key
                 ? "bg-emerald-600 text-white shadow-xs"
                 : "border bg-card hover:bg-accent",

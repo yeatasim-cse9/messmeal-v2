@@ -282,7 +282,7 @@ export function BazaarDutyTab({
             aria-label={`${memberName(duty)}-এর ডিউটি মুছুন`}
             className="ml-auto flex h-8 items-center gap-1 whitespace-nowrap rounded-lg px-2.5 text-xs font-semibold text-destructive transition-transform duration-100 hover:bg-destructive/10 active:scale-[0.97]"
           >
-            <Trash2 aria-hidden className="size-4" /> মুছুন
+            <Trash2 aria-hidden className="size-3.5 shrink-0" /> মুছুন
           </button>
         </div>
       )}

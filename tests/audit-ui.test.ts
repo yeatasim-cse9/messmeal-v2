@@ -81,13 +81,55 @@ describe("extractChangedFields", () => {
 });
 
 describe("formatDhakaDateTime", () => {
-  it("formats in Asia/Dhaka deterministically", () => {
-    // 2026-12-23T19:04:00Z == 2026-12-24 01:04 in Dhaka (UTC+6).
-    const out = formatDhakaDateTime("2026-12-23T19:04:00.000Z");
-    expect(out).toContain("২৪");
-    expect(out).toContain("ডিসেম্বর");
-    expect(out).toContain("২০২৬");
+  it("formats in Asia/Dhaka deterministically with Bengali time period", () => {
+    // Dhaka is UTC+6: 10:02Z == বিকাল ৪:০২ in Dhaka.
+    expect(formatDhakaDateTime("2026-12-27T10:02:00.000Z")).toBe(
+      "২৭ ডিসেম্বর, ২০২৬ · বিকাল ৪:০২",
+    );
+    // 2026-12-23T19:04:00Z == 2026-12-24 রাত ১:০৪ in Dhaka.
+    expect(formatDhakaDateTime("2026-12-23T19:04:00.000Z")).toBe(
+      "২৪ ডিসেম্বর, ২০২৬ · রাত ১:০৪",
+    );
     expect(formatDhakaDateTime("not-a-date")).toBe("—");
+  });
+
+  it("names every Bengali day-part (ভোর/সকাল/দুপুর/বিকাল/সন্ধ্যা/রাত)", () => {
+    // [UTC instant, expected Dhaka time text] — all on ২৭ ডিসেম্বর in Dhaka.
+    const cases: Array<[string, string]> = [
+      ["2026-12-26T23:02:00.000Z", "ভোর ৫:০২"], // Dhaka 05:02
+      ["2026-12-27T03:02:00.000Z", "সকাল ৯:০২"], // Dhaka 09:02
+      ["2026-12-27T06:02:00.000Z", "দুপুর ১২:০২"], // Dhaka 12:02
+      ["2026-12-27T08:02:00.000Z", "দুপুর ২:০২"], // Dhaka 14:02
+      ["2026-12-27T10:02:00.000Z", "বিকাল ৪:০২"], // Dhaka 16:02
+      ["2026-12-27T12:30:00.000Z", "সন্ধ্যা ৬:৩০"], // Dhaka 18:30
+      ["2026-12-27T15:15:00.000Z", "রাত ৯:১৫"], // Dhaka 21:15
+      ["2026-12-26T18:05:00.000Z", "রাত ১২:০৫"], // Dhaka 00:05
+    ];
+    for (const [iso, timeText] of cases) {
+      expect(formatDhakaDateTime(iso), iso).toBe(
+        `২৭ ডিসেম্বর, ২০২৬ · ${timeText}`,
+      );
+    }
+  });
+
+  it("switches day-part at the boundary hours", () => {
+    // Dhaka hour -> period; UTC instant is Dhaka hour minus 6.
+    const boundaries: Array<[string, string]> = [
+      ["2026-12-26T21:59:00.000Z", "রাত ৩:৫৯"], // Dhaka 03:59
+      ["2026-12-26T22:00:00.000Z", "ভোর ৪:০০"], // Dhaka 04:00
+      ["2026-12-27T00:00:00.000Z", "সকাল ৬:০০"], // Dhaka 06:00
+      ["2026-12-27T05:59:00.000Z", "সকাল ১১:৫৯"], // Dhaka 11:59
+      ["2026-12-27T09:00:00.000Z", "বিকাল ৩:০০"], // Dhaka 15:00
+      ["2026-12-27T11:59:00.000Z", "বিকাল ৫:৫৯"], // Dhaka 17:59
+      ["2026-12-27T12:00:00.000Z", "সন্ধ্যা ৬:০০"], // Dhaka 18:00
+      ["2026-12-27T13:59:00.000Z", "সন্ধ্যা ৭:৫৯"], // Dhaka 19:59
+      ["2026-12-27T14:00:00.000Z", "রাত ৮:০০"], // Dhaka 20:00
+    ];
+    for (const [iso, timeText] of boundaries) {
+      expect(formatDhakaDateTime(iso), iso).toBe(
+        `২৭ ডিসেম্বর, ২০২৬ · ${timeText}`,
+      );
+    }
   });
 });
 

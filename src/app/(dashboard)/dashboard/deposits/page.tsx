@@ -3,8 +3,8 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useMemo, useRef, useState } from "react";
 import {
-  Check, Copy, Lock,
-  Plus, Search, Wallet, X,
+  Check, Copy, Lock, Pencil,
+  Plus, Search, Trash2, Wallet, X,
 } from "lucide-react";
 import { useMess } from "@/components/providers/MessProvider";
 import { ConfirmDialog, ToastBanner, useToast } from "@/components/ui/Feedback";
@@ -291,7 +291,7 @@ export default function DepositsPage() {
             <button key={value} type="button" role="tab" aria-selected={filter === value}
               onClick={() => setFilter(value)}
               className={cn(
-                "h-9 shrink-0 rounded-xl border bg-card px-3 text-xs font-semibold active:scale-[0.97] transition-transform duration-100 shadow-xs",
+                "shrink-0 rounded-xl border bg-card px-2.5 py-1.5 text-xs font-semibold active:scale-[0.97] transition-transform duration-100 shadow-xs",
                 filter === value && "border-emerald-600 bg-emerald-600 text-white",
               )}>
               {label} ({toBnDigits(counts[value])})
@@ -326,12 +326,12 @@ export default function DepositsPage() {
               {privileged && !locked && (
                 <div className="mt-3 flex flex-wrap items-center justify-end gap-1 border-t border-border/60 pt-2.5">
                   <button type="button" onClick={() => startEdit(d)}
-                    className="h-8 whitespace-nowrap rounded-lg px-2.5 text-xs font-semibold transition-transform duration-100 hover:bg-accent active:scale-[0.97]">
-                    সম্পাদনা
+                    className="inline-flex h-8 items-center gap-1 whitespace-nowrap rounded-lg px-2.5 text-xs font-semibold transition-transform duration-100 hover:bg-accent active:scale-[0.97]">
+                    <Pencil aria-hidden className="size-3.5 shrink-0" /> সম্পাদনা
                   </button>
                   <button type="button" onClick={() => setConfirm({ type: "delete", deposit: d })}
-                    className="h-8 whitespace-nowrap rounded-lg px-2.5 text-xs font-semibold text-destructive transition-transform duration-100 hover:bg-destructive/10 active:scale-[0.97]">
-                    মুছুন
+                    className="inline-flex h-8 items-center gap-1 whitespace-nowrap rounded-lg px-2.5 text-xs font-semibold text-destructive transition-transform duration-100 hover:bg-destructive/10 active:scale-[0.97]">
+                    <Trash2 aria-hidden className="size-3.5 shrink-0" /> মুছুন
                   </button>
                 </div>
               )}
@@ -403,10 +403,10 @@ export default function DepositsPage() {
 
       <StatStrip items={[
         { label: "ভেরিফায়েড জমা", value: formatBDT(data.verifiedTotalPaisa), sub: `${toBnDigits(verified.length)}টি জমা` },
-        { label: "যাচাইয়ের অপেক্ষায়", value: formatBDT(data.pendingTotalPaisa), sub: `${toBnDigits(pending.length)}টি অপেক্ষমাণ` },
+        { label: "যাচাই বাকি", value: formatBDT(data.pendingTotalPaisa), sub: `${toBnDigits(pending.length)}টি অপেক্ষমাণ` },
         privileged
           ? { label: "জমা দিয়েছেন", value: `${toBnDigits(uniqueDepositorCount)}/${toBnDigits(activeMembers.length)} জন`, sub: "সক্রিয় সদস্য" }
-          : { label: "আমার মোট জমা", value: formatBDT(myVerifiedPaisa), sub: myPendingCount > 0 ? `${toBnDigits(myPendingCount)}টি যাচাইয়ের অপেক্ষায়` : "ভেরিফায়েড জমা" },
+          : { label: "আমার মোট জমা", value: formatBDT(myVerifiedPaisa), sub: myPendingCount > 0 ? `${toBnDigits(myPendingCount)}টি অপেক্ষমাণ` : "ভেরিফায়েড জমা" },
       ]} />
 
       {/* One form instance: mobile order pending > form > ledger via

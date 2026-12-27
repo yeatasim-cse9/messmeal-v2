@@ -3,7 +3,7 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import {
-  Lock, Plus, Search, ShoppingBasket, X,
+  Lock, Pencil, Plus, Search, ShoppingBasket, Trash2, X,
 } from "lucide-react";
 import { useMess } from "@/components/providers/MessProvider";
 import { ConfirmDialog, ToastBanner, useToast } from "@/components/ui/Feedback";
@@ -204,7 +204,7 @@ export default function ExpensesPage() {
             <button key={key} type="button" role="tab" aria-selected={filter === key}
               onClick={() => setFilter(key)}
               className={cn(
-                "h-9 shrink-0 rounded-xl border bg-card px-3 text-xs font-semibold active:scale-[0.97] transition-transform duration-100 tabular-nums shadow-xs",
+                "shrink-0 rounded-xl border bg-card px-2.5 py-1.5 text-xs font-semibold active:scale-[0.97] transition-transform duration-100 tabular-nums shadow-xs",
                 filter === key && "border-emerald-600 bg-emerald-600 text-white",
               )}>
               {label} ({toBnDigits(counts[key])})
@@ -229,7 +229,7 @@ export default function ExpensesPage() {
               <article key={e.id} className="rounded-2xl border bg-card p-4 shadow-xs">
                 <div className="flex items-start gap-3">
                   <div className="min-w-0 flex-1">
-                    <p className="truncate font-semibold">{e.desc}</p>
+                    <p className="line-clamp-2 break-words font-semibold">{e.desc}</p>
                     <p className="text-xs text-muted-foreground tabular-nums">{toBnDigits(e.date)}</p>
                   </div>
                   <p className="shrink-0 text-lg font-bold tabular-nums">{formatBDT(e.amountPaisa)}</p>
@@ -273,12 +273,12 @@ export default function ExpensesPage() {
                       </button>
                     )}
                     <button type="button" onClick={() => startEdit(e)}
-                      className="h-8 whitespace-nowrap rounded-lg px-2.5 text-xs font-semibold transition-transform duration-100 hover:bg-accent active:scale-[0.97]">
-                      সম্পাদনা
+                      className="inline-flex h-8 items-center gap-1 whitespace-nowrap rounded-lg px-2.5 text-xs font-semibold transition-transform duration-100 hover:bg-accent active:scale-[0.97]">
+                      <Pencil aria-hidden className="size-3.5 shrink-0" /> সম্পাদনা
                     </button>
                     <button type="button" onClick={() => setConfirm({ type: "expense", expense: e })}
-                      className="h-8 whitespace-nowrap rounded-lg px-2.5 text-xs font-semibold text-destructive transition-transform duration-100 hover:bg-destructive/10 active:scale-[0.97]">
-                      মুছুন
+                      className="inline-flex h-8 items-center gap-1 whitespace-nowrap rounded-lg px-2.5 text-xs font-semibold text-destructive transition-transform duration-100 hover:bg-destructive/10 active:scale-[0.97]">
+                      <Trash2 aria-hidden className="size-3.5 shrink-0" /> মুছুন
                     </button>
                   </>) : undefined} />
               </article>
@@ -327,7 +327,7 @@ export default function ExpensesPage() {
           <article key={p.id} className="rounded-2xl border bg-card p-4 shadow-xs">
             <div className="flex items-start gap-3">
               <div className="min-w-0 flex-1">
-                <p className="truncate font-semibold">{expenseDesc.get(p.expenseId) ?? "বাকি"}</p>
+                <p className="line-clamp-2 break-words font-semibold">{expenseDesc.get(p.expenseId) ?? "বাকি"}</p>
                 <p className="text-xs text-muted-foreground tabular-nums">{toBnDigits(p.date)}</p>
               </div>
               <p className="shrink-0 text-lg font-bold tabular-nums">{formatBDT(p.amountPaisa)}</p>
@@ -411,7 +411,7 @@ export default function ExpensesPage() {
       <StatStrip items={[
         { label: "বাজার খরচ", value: formatBDT(data.totals.foodCostPaisa), sub: `${toBnDigits(counts.bazaar)}টি এন্ট্রি` },
         { label: "অন্যান্য খরচ", value: formatBDT(data.totals.otherCostPaisa), sub: `${toBnDigits(counts.other)}টি এন্ট্রি` },
-        { label: "দোকানে বাকি", value: formatBDT(bakiDue), sub: `পরিশোধিত ${formatBDT(data.totals.totalBakiPaidPaisa)}` },
+        { label: "দোকানে বাকি", value: formatBDT(bakiDue), sub: `শোধ ${formatBDT(data.totals.totalBakiPaidPaisa)}` },
       ]} />
 
       <div className="flex min-w-0 flex-col gap-4 lg:grid lg:grid-cols-[400px_1fr] lg:items-start lg:gap-6">

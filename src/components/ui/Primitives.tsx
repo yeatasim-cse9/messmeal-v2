@@ -39,28 +39,26 @@ export function SegmentedControl<T extends string>({ options, value, onChange, a
 export interface StatItem { label: string; value: ReactNode; sub?: ReactNode; icon?: ReactNode }
 export function StatStrip({ items }: { items: StatItem[] }) {
   return <div className="grid grid-cols-3 divide-x divide-border/70 rounded-2xl border border-border/80 bg-card p-3 shadow-[0_1px_2px_rgba(0,0,0,0.03)]">
-    {items.slice(0, 3).map((it) => <div key={it.label} className="min-w-0 px-2.5 first:pl-1 last:pr-1">
+    {items.slice(0, 3).map((it) => <div key={it.label} className="min-w-0 px-2 sm:px-3">
       {it.icon}
       <p className="mt-1 truncate text-[11px] font-medium text-muted-foreground">{it.label}</p>
-      <p className="truncate text-base font-bold tracking-tight tabular-nums sm:text-lg">{it.value}</p>
+      <p className="truncate text-sm font-bold tracking-tight tabular-nums min-[390px]:text-base sm:text-lg">{it.value}</p>
       {it.sub && <p className="truncate text-[11px] text-muted-foreground/80 tabular-nums">{it.sub}</p>}
     </div>)}
   </div>;
 }
-/** Task 32 header contract (every dashboard/admin page): title + badges on
- *  the left of the top row, CTA pinned top-right (never wraps below the
- *  title), subtitle full-width underneath. */
+/** Task 33 header contract (every dashboard/admin page): top row is title
+ *  left + CTA right on one baseline (CTA never wraps below the title);
+ *  underneath, compact: badges row first, then the subtitle. */
 export function PageHeader({ title, subtitle, badges, action }: {
   title: string; subtitle?: ReactNode; badges?: ReactNode; action?: ReactNode;
 }) {
   return <header className="min-w-0 pt-1">
     <div className="flex items-center justify-between gap-3">
-      <div className="flex min-w-0 flex-wrap items-center gap-x-2.5 gap-y-1.5">
-        <h1 className="text-xl font-bold tracking-tight sm:text-2xl">{title}</h1>
-        {badges}
-      </div>
+      <h1 className="min-w-0 truncate text-xl font-bold tracking-tight sm:text-2xl">{title}</h1>
       {action && <div className="shrink-0">{action}</div>}
     </div>
-    {subtitle && <p className="mt-1 text-sm text-muted-foreground">{subtitle}</p>}
+    {badges && <div className="mt-1.5 flex flex-wrap items-center gap-1.5">{badges}</div>}
+    {subtitle && <p className="mt-1 text-sm leading-snug text-muted-foreground">{subtitle}</p>}
   </header>;
 }

@@ -271,12 +271,12 @@ export default function MembersPage() {
 
   const kpis = [
     { label: "সক্রিয় সদস্য", icon: Users, value: toBnDigits(activeCount),
-      sub: "বর্তমানে মেসে আছেন", tone: "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400" },
+      sub: "মেসে আছেন", tone: "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400" },
     { label: "লিংকড", icon: UserCheck,
       value: `${toBnDigits(claimedCount)} / ${toBnDigits(activeCount)} জন`,
-      sub: "নিজের অ্যাকাউন্টে যুক্ত", tone: "bg-sky-500/10 text-sky-600 dark:text-sky-400" },
+      sub: "যুক্ত আছেন", tone: "bg-sky-500/10 text-sky-600 dark:text-sky-400" },
     { label: "বিদায়ী সদস্য", icon: UserMinus, value: `${toBnDigits(leftCount)} জন`,
-      sub: "আগের হিসাব অক্ষত আছে", tone: "bg-amber-500/10 text-amber-600 dark:text-amber-400" },
+      sub: "হিসাব অক্ষত", tone: "bg-amber-500/10 text-amber-600 dark:text-amber-400" },
   ];
 
   return (
@@ -307,7 +307,7 @@ export default function MembersPage() {
             </span>
             <h2 className="font-semibold">মেস ইনভাইট লিংক</h2>
           </div>
-          <p title={inviteUrl} className="mt-2 truncate rounded-xl bg-muted/60 px-3 py-2.5 font-mono text-xs sm:text-sm">{inviteUrl}</p>
+          <p title={inviteUrl} className="mt-2 truncate rounded-xl border border-border/70 bg-muted/40 px-3 py-2.5 font-mono text-xs sm:text-sm">{inviteUrl}</p>
           <div className="mt-3 grid grid-cols-2 gap-2">
             <button type="button"
               className="inline-flex min-h-11 min-w-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl bg-emerald-600 px-3 text-sm font-semibold active:scale-[0.98] transition-all duration-150 text-white shadow-xs"

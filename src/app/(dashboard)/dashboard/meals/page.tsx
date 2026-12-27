@@ -55,6 +55,14 @@ const fmt = (n: number) => toBnDigits(Number(n.toFixed(2)));
 const rowTotal = (c: MealCounts) =>
   Number((c.breakfast + c.lunch + c.dinner + c.guestMeals).toFixed(2));
 
+const MONTHS_BN_SHORT = ["জানু", "ফেব্রু", "মার্চ", "এপ্রিল", "মে", "জুন",
+  "জুলাই", "আগস্ট", "সেপ্টে", "অক্টো", "নভে", "ডিসে"];
+/** Short Bengali date for tight StatStrip subs, e.g. ২৭ ডিসে, ২০২৬. */
+function formatShortDateBn(iso: string): string {
+  const [year = "", month = "1", day = "1"] = iso.split("-");
+  return `${toBnDigits(Number(day))} ${MONTHS_BN_SHORT[Number(month) - 1] ?? month}, ${toBnDigits(year)}`;
+}
+
 function addDaysISO(iso: string, days: number): string {
   const [y = 0, m = 1, d = 1] = iso.split("-").map(Number);
   return new Date(Date.UTC(y, m - 1, d + days)).toISOString().slice(0, 10);
@@ -75,9 +83,9 @@ function Stepper({ label, value, max, disabled, onChange }: {
   const step = (delta: number) =>
     onChange(Math.min(max, Math.max(0, Number((value + delta).toFixed(1)))));
   return (
-    <div className="flex items-center gap-2">
-      <span className="w-12 text-xs font-medium text-muted-foreground">{label}</span>
-      <div className="flex items-center rounded-xl border bg-background p-0.5 shadow-xs">
+    <div className="flex w-full min-w-0 items-center justify-between gap-2">
+      <span className="shrink-0 text-xs font-medium text-muted-foreground">{label}</span>
+      <div className="flex shrink-0 items-center rounded-xl border bg-background p-0.5 shadow-xs">
         <button type="button" aria-label={`${label} কমান`} disabled={disabled || value <= 0}
           className="flex size-10 items-center justify-center rounded-xl text-lg font-bold transition-transform duration-100 hover:bg-accent active:scale-[0.97] disabled:opacity-40"
           onClick={() => step(-0.5)}>−</button>
@@ -191,9 +199,9 @@ export default function MealsPage() {
       )}
 
       <StatStrip items={[
-        { label: "মোট মাসিক মিল", value: fmt(totalMonthlyMeals), sub: `${toBnDigits(activeDays)} দিনে মিল হয়েছে` },
-        { label: "নির্বাচিত দিন", value: fmt(selectedDayTotal), sub: toBnDigits(matrixDate) },
-        { label: "আমার মোট মিল", value: fmt(myTotal), sub: `কাটঅফ রাত ${toBnDigits(data.mealCutoffHour)}:০০` },
+        { label: "মোট মাসিক মিল", value: fmt(totalMonthlyMeals), sub: `${toBnDigits(activeDays)} দিনে মিল` },
+        { label: "নির্বাচিত দিন", value: fmt(selectedDayTotal), sub: formatShortDateBn(matrixDate) },
+        { label: "আমার মোট মিল", value: fmt(myTotal), sub: `কাটঅফ রাত ${toBnDigits(data.mealCutoffHour)}টা` },
       ]} />
 
       <div role="tablist" aria-label="মিলের দৃশ্য"
@@ -270,14 +278,14 @@ function MatrixTab({ date, monthKey, members, entries, locked, saving, onDateCha
 
   return (
     <div className="space-y-3">
-      <div className="flex w-full min-w-0 items-center gap-1 rounded-xl border bg-card p-1 shadow-xs">
+      <div className="grid w-full min-w-0 grid-cols-[2.5rem_minmax(0,1fr)_2.5rem] items-center gap-1 rounded-xl border bg-card p-1 shadow-xs">
         <button type="button" aria-label="আগের দিন" disabled={date <= min}
           className="flex min-h-10 min-w-10 shrink-0 items-center justify-center rounded-xl hover:bg-accent disabled:opacity-40"
           onClick={() => onDateChange(addDaysISO(date, -1))}>
           <ChevronLeft className="size-5" />
         </button>
         <input type="date" aria-label="তারিখ বেছে নিন"
-          className="min-h-10 w-full min-w-0 flex-1 rounded-xl bg-transparent px-1 text-center text-sm tabular-nums outline-none"
+          className="min-h-10 w-full min-w-0 justify-self-center rounded-xl bg-transparent px-1 text-center text-sm tabular-nums outline-none [&::-webkit-datetime-edit]:justify-center [&::-webkit-datetime-edit-fields-wrapper]:justify-center"
           value={date} min={min} max={max}
           onChange={(e) => e.target.value && onDateChange(e.target.value)} />
         <button type="button" aria-label="পরের দিন" disabled={date >= max}
@@ -324,16 +332,16 @@ function MatrixTab({ date, monthKey, members, entries, locked, saving, onDateCha
 
       <div className="sticky bottom-3 z-20">
         <div className="mx-auto flex max-w-4xl items-center justify-between gap-3 rounded-2xl border bg-card/95 px-4 py-3 shadow-lg backdrop-blur">
-          <span className="flex flex-wrap items-center gap-2 tabular-nums">
-            <span>দিনের মোট মিল: <strong>{fmt(dailyTotal)}</strong></span>
+          <span className="flex min-w-0 flex-wrap items-center gap-2 tabular-nums">
+            <span className="whitespace-nowrap">মোট মিল: <strong>{fmt(dailyTotal)}</strong></span>
             {dirty && !locked && (
-              <span className="rounded-full bg-amber-500/15 px-2.5 py-1 text-xs font-semibold text-amber-700 dark:text-amber-300">
+              <span className="whitespace-nowrap rounded-full bg-amber-500/15 px-2.5 py-1 text-xs font-semibold text-amber-700 dark:text-amber-300">
                 অসংরক্ষিত পরিবর্তন
               </span>
             )}
           </span>
           <button type="button"
-            className="min-h-11 shrink-0 rounded-xl bg-emerald-600 px-5 font-semibold active:scale-[0.98] transition-all duration-150 text-white shadow-xs disabled:opacity-40"
+            className="min-h-11 shrink-0 whitespace-nowrap rounded-xl bg-emerald-600 px-4 font-semibold active:scale-[0.98] transition-all duration-150 text-white shadow-xs disabled:opacity-40 sm:px-5"
             disabled={locked || saving || members.length === 0}
             onClick={() => onSave(members.map((m) => ({ memberId: m.id, ...(rows[m.id] ?? ZERO) })))}>
             {saving ? "সংরক্ষণ হচ্ছে…" : "মিল সংরক্ষণ করুন"}

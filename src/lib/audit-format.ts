@@ -446,18 +446,40 @@ export function extractChangedFields(
     .map(({ row }) => row);
 }
 
-/** e.g. "২৪ ডিসেম্বর ২০২৬, রাত ১:০৪" — always Asia/Dhaka. */
+/** Bengali day-part for a 24h Dhaka hour: ভোর ৪–৬, সকাল ৬–১২, দুপুর ১২–৩,
+ *  বিকাল ৩–৬, সন্ধ্যা ৬–৮, রাত ৮–৪. */
+function dhakaTimePeriodBn(hour24: number): string {
+  if (hour24 >= 4 && hour24 < 6) return "ভোর";
+  if (hour24 >= 6 && hour24 < 12) return "সকাল";
+  if (hour24 >= 12 && hour24 < 15) return "দুপুর";
+  if (hour24 >= 15 && hour24 < 18) return "বিকাল";
+  if (hour24 >= 18 && hour24 < 20) return "সন্ধ্যা";
+  return "রাত";
+}
+
+/** e.g. "২৭ ডিসেম্বর, ২০২৬ · বিকাল ৪:০২" — always Asia/Dhaka. */
 export function formatDhakaDateTime(iso: string | Date): string {
   const date = iso instanceof Date ? iso : new Date(iso);
   if (Number.isNaN(date.getTime())) return "—";
-  const formatted = new Intl.DateTimeFormat("bn-BD", {
+  const dateParts = new Intl.DateTimeFormat("bn-BD", {
     timeZone: "Asia/Dhaka",
     day: "numeric",
     month: "long",
     year: "numeric",
-    hour: "numeric",
+  }).formatToParts(date);
+  const datePart = (type: string) =>
+    dateParts.find((p) => p.type === type)?.value ?? "";
+  const dateText = `${datePart("day")} ${datePart("month")}, ${datePart("year")}`;
+  const timeParts = new Intl.DateTimeFormat("en-GB", {
+    timeZone: "Asia/Dhaka",
+    hour: "2-digit",
     minute: "2-digit",
-    hour12: true,
-  }).format(date);
-  return formatted;
+    hourCycle: "h23",
+  }).formatToParts(date);
+  const part = (type: string) =>
+    timeParts.find((p) => p.type === type)?.value ?? "0";
+  const hour24 = Number(part("hour")) % 24;
+  const hour12 = hour24 % 12 === 0 ? 12 : hour24 % 12;
+  const timeText = `${dhakaTimePeriodBn(hour24)} ${toBnDigits(hour12)}:${toBnDigits(part("minute").padStart(2, "0"))}`;
+  return `${dateText} · ${timeText}`;
 }
