@@ -48,6 +48,8 @@
   preset (backward-compatible, zero migration).
 - Task 35: zero-h-scroll mobile meal log, manager-only meal
   control (self-edit/cutoff removed), 0.25 meal step.
+- Task 36: site-wide button width, form control & mobile card
+  consistency sweep (Rules A–D, settings + all pages).
 - Backlog: rename product before selling (name taken), custom domain,
   hostel-owner B2B motion, first paying customers, owner login/first-mess
   real-world test, monitoring/backups review, Playwright logged-in flows.

@@ -215,7 +215,7 @@ export default function MealsPage() {
           <button key={t.key} type="button" role="tab" aria-selected={tab === t.key}
             onClick={() => setTabChoice(t.key)}
             className={cn(
-              "min-h-11 min-w-0 flex-1 truncate whitespace-nowrap rounded-xl px-2 text-sm font-semibold active:scale-[0.98] transition-all duration-150",
+              "min-h-11 min-w-0 flex-1 whitespace-nowrap rounded-xl px-2 text-sm font-semibold active:scale-[0.98] transition-all duration-150",
               tab === t.key
                 ? "bg-emerald-600 text-white"
                 : "text-muted-foreground hover:bg-accent",
@@ -294,14 +294,14 @@ function MatrixTab({ mealSlots, date, monthKey, members, entries, locked, saving
       </div>
       <div className="grid grid-cols-2 gap-2">
         <button type="button" disabled={locked}
-          className="min-h-11 min-w-0 truncate whitespace-nowrap rounded-xl border bg-card px-3 text-sm font-semibold active:scale-[0.98] transition-all duration-150 shadow-xs disabled:opacity-40"
+          className="min-h-11 min-w-0 whitespace-nowrap rounded-xl border bg-card px-2 text-sm font-semibold active:scale-[0.98] transition-all duration-150 shadow-xs disabled:opacity-40"
           onClick={() => setRows(Object.fromEntries(members.map((m) => [m.id,
             defaultSlots(mealSlots, rows[m.id])])) )}>
           ডিফল্ট ({mealSlots.filter((x) => x.key !== "guestMeals")
             .map((x) => fmt(x.defaultCount)).join("/")})
         </button>
         <button type="button" disabled={locked}
-          className="min-h-11 min-w-0 truncate whitespace-nowrap rounded-xl border bg-card px-3 text-sm font-semibold active:scale-[0.98] transition-all duration-150 shadow-xs disabled:opacity-40"
+          className="min-h-11 min-w-0 whitespace-nowrap rounded-xl border bg-card px-2 text-sm font-semibold active:scale-[0.98] transition-all duration-150 shadow-xs disabled:opacity-40"
           onClick={() => setRows(Object.fromEntries(members.map((m) => [m.id, zeroSlots(mealSlots)])) )}>
           সব ০ করুন
         </button>

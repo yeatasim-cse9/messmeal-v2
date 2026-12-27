@@ -367,11 +367,11 @@ export function BazaarDutyTab({
                 className={inputCls}
               />
             </div>
-            <div className="flex min-w-0 flex-wrap gap-2 sm:col-span-3">
+            <div className="grid min-w-0 grid-cols-2 gap-2 sm:col-span-3">
               <button
                 type="submit"
                 disabled={createDuty.isPending || !assignDate || !assignMember}
-                className="flex min-h-11 items-center gap-1.5 rounded-xl bg-emerald-600 px-5 font-semibold active:scale-[0.98] transition-all duration-150 text-white disabled:opacity-50"
+                className="flex min-h-11 w-full min-w-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl bg-emerald-600 px-2 font-semibold active:scale-[0.98] transition-all duration-150 text-white disabled:opacity-50"
               >
                 <Plus aria-hidden className="size-4" />
                 {createDuty.isPending ? "দেওয়া হচ্ছে…" : "ডিউটি দিন"}
@@ -380,7 +380,7 @@ export function BazaarDutyTab({
                 type="button"
                 disabled={rotation.length === 0 || createRotation.isPending}
                 onClick={() => setConfirmRotation(true)}
-                className="flex min-h-11 items-center gap-1.5 rounded-xl border px-5 font-semibold active:scale-[0.98] transition-all duration-150 hover:bg-accent disabled:opacity-50"
+                className="flex min-h-11 w-full min-w-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl border px-2 font-semibold active:scale-[0.98] transition-all duration-150 hover:bg-accent disabled:opacity-50"
               >
                 <RefreshCw aria-hidden className="size-4" />
                 অটো-রোটেশন

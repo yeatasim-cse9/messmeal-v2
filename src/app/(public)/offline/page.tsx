@@ -16,7 +16,7 @@ export default function OfflinePage() {
       <button
         type="button"
         onClick={() => window.location.reload()}
-        className="rounded-lg bg-primary px-5 py-2.5 font-semibold text-primary-foreground transition hover:opacity-90"
+        className="min-h-11 w-full max-w-sm rounded-xl bg-primary px-5 py-2.5 font-semibold text-primary-foreground transition active:scale-[0.98] hover:opacity-90 sm:w-auto"
       >
         আবার চেষ্টা করুন
       </button>

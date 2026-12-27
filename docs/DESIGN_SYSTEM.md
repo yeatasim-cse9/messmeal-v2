@@ -107,3 +107,15 @@ read-only (no আমার মিল tab, no cutoff). Mobile log (<md): stacked
 member rows (name + মোট pill, slot chips below), zero h-scroll;
 table only md+. Meal step 0.25 everywhere (stepper, validation,
 defaults ০/০.২৫/০.৫/০.৭৫/১…); breakfast default ০.২৫.
+
+## Task 36 button width rules (A–D)
+A: standalone full-row button inside a mobile card = `w-full`
+(`rounded-xl min-h-11 justify-center`); never stack uneven `w-auto`
+buttons vertically (jagged stair-steps). B: 2 side-by-side actions =
+`grid grid-cols-2 gap-2` equal width; 3 presets = `grid grid-cols-3 gap-2`.
+C: zero raw native file inputs — custom Bengali dashed picker
+(`label` + `sr-only` input, `w-full rounded-xl border border-dashed
+border-border bg-muted/30 px-4 py-3 text-sm font-medium`) for settings
+JSON import and expense/bill receipt photos. D: no button label may
+truncate with `...` at 360/390px — shorten the label instead
+(সাধারণ/রমজান 🌙/দুই বেলা, মাসিক CSV, পিডিএফ / প্রিন্ট).

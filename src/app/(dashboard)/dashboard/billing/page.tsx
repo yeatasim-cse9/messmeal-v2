@@ -183,7 +183,7 @@ export default function BillingPage() {
         <button
           type="button"
           onClick={() => void refetch()}
-          className="mt-4 inline-flex min-h-11 items-center gap-1.5 rounded-xl bg-emerald-600 px-5 text-sm font-semibold active:scale-[0.98] transition-all duration-150 text-white shadow-xs"
+          className="mt-4 inline-flex min-h-11 w-full items-center justify-center gap-1.5 rounded-xl bg-emerald-600 px-5 text-sm font-semibold active:scale-[0.98] transition-all duration-150 text-white shadow-xs"
         >
           <RefreshCw aria-hidden className="size-4" />
           আবার চেষ্টা করুন
@@ -547,7 +547,7 @@ export default function BillingPage() {
                     type="button"
                     onClick={() => void copy(m.number, m.key)}
                     className={cn(
-                      "mt-3 inline-flex min-h-11 items-center gap-1.5 rounded-xl px-4 text-sm font-semibold active:scale-[0.98] transition-all duration-150 shadow-xs",
+                      "mt-3 inline-flex min-h-11 w-full items-center justify-center gap-1.5 rounded-xl px-4 text-sm font-semibold active:scale-[0.98] transition-all duration-150 shadow-xs",
                       m.copyBtn,
                     )}
                   >
@@ -639,7 +639,7 @@ export default function BillingPage() {
             <button
               type="submit"
               disabled={submit.isPending || !number}
-              className="min-h-11 rounded-xl bg-emerald-600 px-5 font-semibold active:scale-[0.98] transition-all duration-150 text-white shadow-xs disabled:opacity-50 sm:col-span-2"
+              className="min-h-11 w-full rounded-xl bg-emerald-600 px-5 font-semibold active:scale-[0.98] transition-all duration-150 text-white shadow-xs disabled:opacity-50 sm:col-span-2"
             >
               {submit.isPending
                 ? "পাঠানো হচ্ছে…"

@@ -29,7 +29,7 @@ export default function JoinPage() {
         <input aria-label="কোড" value={code} onChange={(e) => setCode(e.target.value.toUpperCase())}
           placeholder="কোড" minLength={6} maxLength={20} required
           className="min-h-11 rounded-xl border bg-background px-3 uppercase outline-none focus:border-emerald-500" />
-        <button type="submit" className="min-h-11 rounded-xl bg-emerald-600 px-4 font-semibold text-white active:scale-[0.98] transition-all duration-150">
+        <button type="submit" className="flex min-h-11 w-full items-center justify-center rounded-xl bg-emerald-600 px-4 font-semibold text-white active:scale-[0.98] transition-all duration-150">
           এগিয়ে যান
         </button>
       </form></div>

@@ -545,7 +545,7 @@ export default function SummaryPage() {
           <button
             type="button"
             onClick={copyShareText}
-            className="inline-flex min-h-11 w-full items-center justify-center gap-1.5 whitespace-nowrap rounded-xl bg-emerald-600 px-4 text-sm font-semibold active:scale-[0.98] transition-all duration-150 text-white shadow-xs sm:w-auto"
+            className="inline-flex min-h-11 w-full items-center justify-center gap-1.5 whitespace-nowrap rounded-xl bg-emerald-600 px-4 text-sm font-semibold active:scale-[0.98] transition-all duration-150 text-white shadow-xs"
           >
             <Copy aria-hidden className="size-4" /> গ্রুপে শেয়ার টেক্সট কপি করুন
           </button>
@@ -575,7 +575,7 @@ export default function SummaryPage() {
               <button
                 type="button"
                 onClick={() => setReopenOpen(true)}
-                className="mt-3 min-h-11 rounded-xl border px-4 text-sm font-semibold active:scale-[0.98] transition-all duration-150 hover:bg-accent"
+                className="mt-3 flex min-h-11 w-full items-center justify-center rounded-xl border px-4 text-sm font-semibold active:scale-[0.98] transition-all duration-150 hover:bg-accent"
               >
                 মাস আনলক করুন
               </button>
@@ -590,7 +590,7 @@ export default function SummaryPage() {
             <button
               type="button"
               onClick={() => setCloseOpen(true)}
-              className="mt-3 min-h-11 rounded-xl bg-emerald-600 px-4 text-sm font-semibold active:scale-[0.98] transition-all duration-150 text-white shadow-xs"
+              className="mt-3 flex min-h-11 w-full items-center justify-center rounded-xl bg-emerald-600 px-4 text-sm font-semibold active:scale-[0.98] transition-all duration-150 text-white shadow-xs"
             >
               মাস ক্লোজ ও লক করুন
             </button>
@@ -694,11 +694,11 @@ export default function SummaryPage() {
               </ul>
             )}
 
-            <div className="mt-4 flex flex-wrap justify-end gap-2">
+            <div className="mt-4 grid grid-cols-2 gap-2">
               <button
                 type="button"
                 onClick={() => setCloseOpen(false)}
-                className="min-h-11 rounded-xl border px-4 text-sm font-semibold active:scale-[0.98] transition-all duration-150 hover:bg-accent"
+                className="min-h-11 w-full min-w-0 whitespace-nowrap rounded-xl border px-2 text-sm font-semibold active:scale-[0.98] transition-all duration-150 hover:bg-accent"
               >
                 বাতিল
               </button>
@@ -709,7 +709,7 @@ export default function SummaryPage() {
                     setCloseOpen(false);
                     setSelectedMonth(getNextMonthKey(selectedMonth));
                   }}
-                  className="min-h-11 rounded-xl border px-4 text-sm font-semibold active:scale-[0.98] transition-all duration-150 hover:bg-accent"
+                  className="min-h-11 w-full min-w-0 whitespace-nowrap rounded-xl border px-2 text-sm font-semibold active:scale-[0.98] transition-all duration-150 hover:bg-accent"
                 >
                   পরবর্তী মাস দেখুন
                 </button>
@@ -722,7 +722,7 @@ export default function SummaryPage() {
                   (ledger.bakiDuePaisa > 0 && !ackBaki)
                 }
                 onClick={() => closeMutation.mutate()}
-                className="min-h-11 rounded-xl bg-emerald-600 px-4 text-sm font-semibold active:scale-[0.98] transition-all duration-150 text-white shadow-xs disabled:cursor-not-allowed disabled:opacity-50"
+                className="col-span-2 min-h-11 w-full min-w-0 whitespace-nowrap rounded-xl bg-emerald-600 px-2 text-sm font-semibold active:scale-[0.98] transition-all duration-150 text-white shadow-xs disabled:cursor-not-allowed disabled:opacity-50"
               >
                 {closeMutation.isPending ? "ক্লোজ হচ্ছে…" : "মাস ক্লোজ ও লক করুন"}
               </button>
@@ -749,11 +749,11 @@ export default function SummaryPage() {
               placeholder="আনলক করার কারণ লিখুন (কমপক্ষে ৫ অক্ষর)"
               className="mt-3 w-full min-w-0 max-w-full rounded-xl border bg-background px-3 py-2 text-sm"
             />
-            <div className="mt-4 flex justify-end gap-2">
+            <div className="mt-4 grid grid-cols-2 gap-2">
               <button
                 type="button"
                 onClick={() => setReopenOpen(false)}
-                className="min-h-11 rounded-xl border px-4 text-sm font-semibold active:scale-[0.98] transition-all duration-150 hover:bg-accent"
+                className="min-h-11 w-full min-w-0 whitespace-nowrap rounded-xl border px-2 text-sm font-semibold active:scale-[0.98] transition-all duration-150 hover:bg-accent"
               >
                 বাতিল
               </button>
@@ -761,7 +761,7 @@ export default function SummaryPage() {
                 type="button"
                 disabled={reopenMutation.isPending || reopenReason.trim().length < 5}
                 onClick={() => reopenMutation.mutate()}
-                className="min-h-11 rounded-xl bg-emerald-600 px-4 text-sm font-semibold active:scale-[0.98] transition-all duration-150 text-white shadow-xs disabled:cursor-not-allowed disabled:opacity-50"
+                className="min-h-11 w-full min-w-0 whitespace-nowrap rounded-xl bg-emerald-600 px-2 text-sm font-semibold active:scale-[0.98] transition-all duration-150 text-white shadow-xs disabled:cursor-not-allowed disabled:opacity-50"
               >
                 {reopenMutation.isPending ? "আনলক হচ্ছে…" : "মাস আনলক করুন"}
               </button>

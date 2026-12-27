@@ -235,7 +235,7 @@ export default function BillsPage() {
               <p className="mt-1 text-sm text-muted-foreground">প্রথম বিলটি যোগ করলেই এখানে দেখা যাবে।</p>
               {privileged && !locked && (
                 <button type="button" onClick={openForm}
-                  className="mt-4 min-h-11 rounded-xl bg-emerald-600 px-5 font-semibold active:scale-[0.98] transition-all duration-150 text-white">
+                  className="mt-4 flex min-h-11 w-full items-center justify-center rounded-xl bg-emerald-600 px-5 font-semibold active:scale-[0.98] transition-all duration-150 text-white">
                   প্রথম বিল যোগ করুন
                 </button>
               )}
@@ -440,13 +440,13 @@ function BillForm({ monthKey, members, editing, saving, onCancel, onSave }: {
           </div>
           {customSplit && (
             <div className="mt-3 min-w-0">
-              <div className="flex flex-wrap gap-2">
+              <div className="grid grid-cols-2 gap-2">
                 <button type="button" onClick={() => setSplitIds(members.map((m) => m.id))}
-                  className="min-h-10 rounded-xl border bg-background px-4 text-sm font-semibold active:scale-[0.98] transition-all duration-150 shadow-xs">
+                  className="min-h-10 w-full whitespace-nowrap rounded-xl border bg-background px-2 text-sm font-semibold active:scale-[0.98] transition-all duration-150 shadow-xs">
                   সবাই বাছুন
                 </button>
                 <button type="button" onClick={() => setSplitIds([])}
-                  className="min-h-10 rounded-xl border bg-background px-4 text-sm font-semibold active:scale-[0.98] transition-all duration-150 shadow-xs">
+                  className="min-h-10 w-full whitespace-nowrap rounded-xl border bg-background px-2 text-sm font-semibold active:scale-[0.98] transition-all duration-150 shadow-xs">
                   সব মুছুন
                 </button>
               </div>
@@ -487,14 +487,14 @@ function BillForm({ monthKey, members, editing, saving, onCancel, onSave }: {
       <div className="mt-3 min-w-0">
         <ReceiptPicker value={receiptImage} onChange={setReceiptImage} disabled={saving} />
       </div>
-      <div className="mt-4 flex gap-2">
+      <div className={editing ? "mt-4 grid grid-cols-2 gap-2" : "mt-4 grid gap-2"}>
         <button type="submit" disabled={saving}
-          className="min-h-11 min-w-0 flex-1 rounded-xl bg-emerald-600 px-4 font-semibold active:scale-[0.98] transition-all duration-150 text-white disabled:opacity-50">
+          className="min-h-11 w-full min-w-0 whitespace-nowrap rounded-xl bg-emerald-600 px-2 font-semibold active:scale-[0.98] transition-all duration-150 text-white disabled:opacity-50">
           {saving ? "সংরক্ষণ হচ্ছে…" : editing ? "পরিবর্তন সংরক্ষণ করুন" : "বিল সংরক্ষণ করুন"}
         </button>
         {editing && (
           <button type="button" onClick={onCancel}
-            className="min-h-11 rounded-xl border px-4 font-semibold active:scale-[0.98] transition-all duration-150 hover:bg-accent">
+            className="min-h-11 w-full min-w-0 rounded-xl border px-2 font-semibold active:scale-[0.98] transition-all duration-150 hover:bg-accent">
             বাতিল
           </button>
         )}

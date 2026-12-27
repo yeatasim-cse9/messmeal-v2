@@ -65,14 +65,14 @@ export default function OnboardingPage() {
     } finally { setBusy(false); }
   };
 
-  const inputCls = "w-full rounded-md border bg-background px-3 py-2.5 text-sm outline-none focus:ring-2 focus:ring-ring";
-  const btnCls = "w-full rounded-md bg-primary px-4 py-2.5 font-semibold text-primary-foreground disabled:opacity-60";
+  const inputCls = "min-h-11 w-full min-w-0 max-w-full rounded-xl border bg-background px-3 py-2.5 text-sm outline-none focus:ring-2 focus:ring-ring";
+  const btnCls = "flex min-h-11 w-full items-center justify-center rounded-xl bg-primary px-4 py-2.5 font-semibold text-primary-foreground transition-all duration-150 active:scale-[0.98] disabled:opacity-60";
 
   return (
     <div className="mx-auto max-w-3xl">
       <h1 className="text-2xl font-bold">শুরু করুন</h1>
       <p className="mt-1 text-sm text-muted-foreground">নতুন মেস তৈরি করুন, অথবা কোড দিয়ে আগের মেসে যোগ দিন।</p>
-      {error && <p role="alert" className="mt-4 rounded-md bg-destructive/10 px-3 py-2 text-sm text-destructive">{error}</p>}
+      {error && <p role="alert" className="mt-4 rounded-xl bg-destructive/10 px-3 py-2 text-sm text-destructive">{error}</p>}
       <div className="mt-6 grid gap-4 sm:grid-cols-2">
         <form onSubmit={create} className="rounded-2xl border bg-card p-5 text-card-foreground">
           <h2 className="font-semibold">নতুন মেস তৈরি করুন</h2>

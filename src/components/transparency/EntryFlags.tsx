@@ -198,18 +198,18 @@ export function EntryFlags({
             placeholder="এই এন্ট্রি নিয়ে আপনার প্রশ্ন লিখুন…"
             className="w-full min-w-0 max-w-full rounded-xl border bg-background px-3 py-2 text-sm shadow-xs outline-none focus:border-emerald-500"
           />
-          <div className="flex flex-wrap gap-2">
+          <div className="grid grid-cols-2 gap-2">
             <button
               type="submit"
               disabled={ask.isPending || note.trim().length < 3}
-              className="min-h-10 rounded-xl bg-emerald-600 px-4 text-sm font-semibold active:scale-[0.98] transition-all duration-150 text-white disabled:opacity-50"
+              className="min-h-11 w-full whitespace-nowrap rounded-xl bg-emerald-600 px-2 text-sm font-semibold active:scale-[0.98] transition-all duration-150 text-white disabled:opacity-50"
             >
               {ask.isPending ? "পাঠানো হচ্ছে…" : "প্রশ্ন পাঠান"}
             </button>
             <button
               type="button"
               onClick={() => setAsking(false)}
-              className="min-h-10 rounded-xl border px-4 text-sm font-semibold active:scale-[0.98] transition-all duration-150 hover:bg-accent"
+              className="min-h-11 w-full whitespace-nowrap rounded-xl border px-2 text-sm font-semibold active:scale-[0.98] transition-all duration-150 hover:bg-accent"
             >
               বাতিল
             </button>
@@ -276,7 +276,7 @@ export function EntryFlags({
                       type="button"
                       disabled={resolve.isPending}
                       onClick={() => resolve.mutate(flag)}
-                      className="min-h-10 rounded-xl bg-emerald-600 px-4 text-sm font-semibold active:scale-[0.98] transition-all duration-150 text-white disabled:opacity-50"
+                      className="min-h-11 w-full rounded-xl bg-emerald-600 px-4 text-sm font-semibold active:scale-[0.98] transition-all duration-150 text-white disabled:opacity-50"
                     >
                       সমাধান হয়েছে ✓
                     </button>

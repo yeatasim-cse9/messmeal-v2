@@ -1,3 +1,4 @@
+import { toBnDigits } from "@/lib/date";
 import { formatBDT } from "@/lib/money";
 
 export interface DailyMealsPoint {
@@ -51,7 +52,7 @@ export function buildSettlementShareText(params: SettlementShareParams): string 
 
   const lines: string[] = [
     `${messName} — ${monthLabel} মাসের হিসাব`,
-    `Meal Rate: ${formatBDT(Math.round(mealRatePaisa), { decimals: 2 })} / মিল (মোট মিল: ${totalMeals})`,
+    `Meal Rate: ${formatBDT(Math.round(mealRatePaisa), { decimals: 2 })} / মিল (মোট মিল: ${toBnDigits(totalMeals)})`,
     `হাতে নগদ (Mess Fund): ${formatBDT(cashInHandPaisa)}`,
     `দোকানে বাকি: ${formatBDT(bakiDuePaisa)}`,
     "",

@@ -105,6 +105,7 @@ export default function SettingsPage() {
   const [submitted, setSubmitted] = useState(false);
   const [confirm, setConfirm] = useState<"regen" | "import" | "leave" | "archive" | null>(null);
   const [importText, setImportText] = useState<string | null>(null);
+  const [importFileName, setImportFileName] = useState<string | null>(null);
   const [preview, setPreview] = useState<ImportPreview | null>(null);
   const [importError, setImportError] = useState<string | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
@@ -269,6 +270,7 @@ export default function SettingsPage() {
       } else {
         setPreview(null);
         setImportText(null);
+        setImportFileName(null);
         setConfirm(null);
         if (fileRef.current) fileRef.current.value = "";
         queryClient.invalidateQueries();
@@ -354,25 +356,25 @@ export default function SettingsPage() {
           </div>
         </div>
         {activeMess.inviteCode && (
-          <div className="mt-3 flex min-w-0 flex-wrap items-center gap-2 rounded-xl bg-muted/60 px-3 py-2 text-sm">
-            <span className="text-muted-foreground">বর্তমান ইনভাইট কোড:</span>
-            <span className="min-w-0 break-all font-mono font-semibold">
-              {activeMess.inviteCode}
+          <div className="mt-3 flex min-w-0 items-center justify-between gap-2 rounded-xl border border-border/70 bg-muted/40 px-3 py-2 text-sm">
+            <span className="min-w-0 truncate">
+              <span className="text-muted-foreground">ইনভাইট কোড: </span>
+              <span className="font-mono font-semibold">{activeMess.inviteCode}</span>
             </span>
             <button
               type="button"
-              className="inline-flex min-h-10 items-center gap-1 rounded-xl border bg-card px-3 text-xs font-semibold active:scale-[0.98] transition-all duration-150 hover:bg-accent"
+              className="inline-flex min-h-10 shrink-0 items-center gap-1 rounded-xl border bg-card px-3 text-xs font-semibold active:scale-[0.98] transition-all duration-150 hover:bg-accent"
               onClick={() => void copyText(activeMess.inviteCode!, "ইনভাইট কোড")}
             >
-              <Copy aria-hidden className="size-3.5" /> কপি করুন
+              <Copy aria-hidden className="size-3.5" /> কপি
             </button>
           </div>
         )}
         {isManager ? (
-          <div className="mt-4 flex flex-wrap gap-2">
+          <div className="mt-4 grid gap-2">
             <button
               type="button"
-              className={primaryBtn}
+              className={cn(primaryBtn, "w-full")}
               disabled={settingsMutation.isPending}
               onClick={() => {
                 setSubmitted(true);
@@ -384,7 +386,7 @@ export default function SettingsPage() {
             </button>
             <button
               type="button"
-              className={ghostBtn}
+              className={cn(ghostBtn, "w-full")}
               disabled={settingsMutation.isPending}
               onClick={() => setConfirm("regen")}
             >
@@ -412,23 +414,28 @@ export default function SettingsPage() {
               key={key}
               type="button"
               disabled={!isManager}
-              className="min-h-11 min-w-0 truncate whitespace-nowrap rounded-xl border bg-card px-2 text-xs font-semibold shadow-xs transition-all duration-150 active:scale-[0.98] hover:bg-accent disabled:opacity-50 sm:text-sm"
+              className="min-h-11 min-w-0 whitespace-nowrap rounded-xl border bg-card px-1 text-xs font-semibold shadow-xs transition-all duration-150 active:scale-[0.98] hover:bg-accent disabled:opacity-50 sm:px-2 sm:text-sm"
               onClick={() => applyPreset(key)}
             >
-              {MEAL_SLOT_PRESETS[key].label}
+              {{ regular: "সাধারণ", ramadan: "রমজান 🌙", two_meal: "দুই বেলা" }[key]}
             </button>
           ))}
         </div>
-        <div className="mt-3 space-y-2">
+        <div className="mt-3 grid min-w-0 grid-cols-[minmax(0,1fr)_5.5rem_2.5rem] items-center gap-2 text-xs font-medium text-muted-foreground" aria-hidden>
+          <span>স্লটের নাম</span>
+          <span>ডিফল্ট</span>
+          <span />
+        </div>
+        <div className="mt-1.5 space-y-2">
           {mealSlots.map((slot, i) => (
             <div
               key={slot.key}
-              className="grid min-w-0 grid-cols-[minmax(0,1fr)_7rem_2.75rem] items-end gap-2"
+              className="grid min-w-0 grid-cols-[minmax(0,1fr)_5.5rem_2.5rem] items-center gap-2"
             >
               <div className="min-w-0">
                 <label
                   htmlFor={`meal-slot-name-${slot.key}`}
-                  className="text-xs font-medium text-muted-foreground"
+                  className="sr-only"
                 >
                   স্লটের নাম
                 </label>
@@ -450,9 +457,9 @@ export default function SettingsPage() {
               <div className="min-w-0">
                 <label
                   htmlFor={`meal-slot-default-${slot.key}`}
-                  className="text-xs font-medium text-muted-foreground"
+                  className="sr-only"
                 >
-                  ডিফল্ট মিল
+                  ডিফল্ট
                 </label>
                 <select
                   id={`meal-slot-default-${slot.key}`}
@@ -491,19 +498,19 @@ export default function SettingsPage() {
           ))}
         </div>
         {isManager ? (
-          <div className="mt-4 flex flex-wrap gap-2">
+          <div className="mt-4 grid grid-cols-2 gap-2">
             <button
               type="button"
-              className={ghostBtn}
+              className={cn(ghostBtn, "w-full whitespace-nowrap px-2")}
               disabled={mealSlots.length >= 6}
               onClick={addSlot}
             >
-              <Plus aria-hidden className="size-4" />
-              নতুন স্লট যোগ করুন
+              <Plus aria-hidden className="size-4 shrink-0" />
+              নতুন স্লট
             </button>
             <button
               type="button"
-              className={primaryBtn}
+              className={cn(primaryBtn, "w-full whitespace-nowrap px-2")}
               disabled={
                 settingsMutation.isPending ||
                 mealSlots.some((slot) => !slot.label.trim())
@@ -518,7 +525,7 @@ export default function SettingsPage() {
                 })
               }
             >
-              স্লট সংরক্ষণ করুন
+              স্লট সংরক্ষণ
             </button>
           </div>
         ) : (
@@ -534,21 +541,21 @@ export default function SettingsPage() {
           title="ব্যাকআপ ও এক্সপোর্ট"
           subtitle={`${formatMonthLabelBn(selectedMonth)} মাসের হিসাব ও পূর্ণ ব্যাকআপ`}
         />
-        <div className="flex flex-wrap gap-2">
+        <div className="grid grid-cols-2 gap-2">
           <a
-            className={primaryBtn}
+            className={cn(primaryBtn, "w-full whitespace-nowrap px-2")}
             href={`/api/messes/${activeMessId}/months/${selectedMonth}/export/csv`}
           >
-            <FileSpreadsheet aria-hidden className="size-4" />
-            মাসিক CSV ডাউনলোড
+            <FileSpreadsheet aria-hidden className="size-4 shrink-0" />
+            মাসিক CSV
           </a>
-          <Link className={ghostBtn} href="/dashboard/summary">
-            <Printer aria-hidden className="size-4" />
-            ছাপা / পিডিএফ রিপোর্ট
+          <Link className={cn(ghostBtn, "w-full whitespace-nowrap px-2")} href="/dashboard/summary">
+            <Printer aria-hidden className="size-4 shrink-0" />
+            পিডিএফ / প্রিন্ট
           </Link>
           {isManager && (
-            <a className={ghostBtn} href={`/api/messes/${activeMessId}/export/json`}>
-              <Download aria-hidden className="size-4" />
+            <a className={cn(ghostBtn, "col-span-2 w-full")} href={`/api/messes/${activeMessId}/export/json`}>
+              <Download aria-hidden className="size-4 shrink-0" />
               পূর্ণ JSON ব্যাকআপ ডাউনলোড
             </a>
           )}
@@ -575,8 +582,12 @@ export default function SettingsPage() {
             ফাইল বেছে নিলে আগে প্রিভিউ দেখানো হবে; নিশ্চিত করলেই কেবল ইমপোর্ট
             হবে। লক করা মাসে কিছু লেখা হবে না।
           </p>
-          <label htmlFor="settings-import-file" className="text-sm font-medium">
-            ব্যাকআপ ফাইল বেছে নিন
+          <label
+            htmlFor="settings-import-file"
+            className="flex min-h-11 w-full cursor-pointer items-center justify-center gap-2 rounded-xl border border-dashed border-border bg-muted/30 px-4 py-3 text-center text-sm font-medium active:scale-[0.98] transition-all duration-150 hover:bg-accent"
+          >
+            <FileUp aria-hidden className="size-4 shrink-0" />
+            JSON ব্যাকআপ ফাইল বেছে নিন (.json)
           </label>
           <input
             ref={fileRef}
@@ -585,14 +596,16 @@ export default function SettingsPage() {
             accept=".json,application/json"
             aria-invalid={!!importError}
             aria-describedby={importError ? "settings-import-error" : undefined}
-            className="mt-1 block min-h-11 w-full min-w-0 max-w-full rounded-xl border bg-background px-3 py-2 text-sm file:mr-3 file:rounded-xl file:border-0 file:bg-emerald-600 file:px-3 file:py-1.5 file:text-sm file:font-semibold active:scale-[0.98] transition-all duration-150 file:text-white"
+            className="sr-only"
             onChange={async (e) => {
               const file = e.target.files?.[0];
               setPreview(null);
               setImportError(null);
+              setImportFileName(file?.name ?? null);
               if (!file) return;
               if (file.size > 2 * 1024 * 1024) {
                 setImportError("ফাইলটি ২ MB-এর বেশি বড়। ছোট ফাইল বেছে নিন।");
+                setImportFileName(null);
                 e.target.value = "";
                 return;
               }
@@ -601,6 +614,11 @@ export default function SettingsPage() {
               importMutation.mutate({ dryRun: true, text });
             }}
           />
+          {importFileName && (
+            <p className="mt-2 break-all text-xs text-muted-foreground">
+              বেছে নেওয়া ফাইল: {importFileName}
+            </p>
+          )}
           {importError && (
             <p id="settings-import-error" className="mt-1 text-xs text-destructive">
               {importError}
@@ -627,7 +645,7 @@ export default function SettingsPage() {
               </ul>
               <button
                 type="button"
-                className={cn(primaryBtn, "mt-3")}
+                className={cn(primaryBtn, "mt-3 w-full")}
                 disabled={importMutation.isPending}
                 onClick={() => setConfirm("import")}
               >
@@ -653,10 +671,10 @@ export default function SettingsPage() {
             এই মাসের হিসাব তৈরি হলে শেয়ার করা যাবে।
           </p>
         )}
-        <div className="mt-3 grid grid-cols-1 gap-2 border-t border-border/60 pt-3 sm:grid-cols-2">
+        <div className="mt-3 grid gap-2 border-t border-border/60 pt-3">
           {shareText ? (
             <a
-              className={primaryBtn}
+              className={cn(primaryBtn, "w-full")}
               href={buildWhatsAppShareUrl(shareText)}
               target="_blank"
               rel="noreferrer"
@@ -665,14 +683,14 @@ export default function SettingsPage() {
               হোয়াটসঅ্যাপে মাসিক হিসাব শেয়ার করুন
             </a>
           ) : (
-            <button type="button" className={primaryBtn} disabled>
+            <button type="button" className={cn(primaryBtn, "w-full")} disabled>
               <MessageCircle aria-hidden className="size-4" />
               হোয়াটসঅ্যাপে মাসিক হিসাব শেয়ার করুন
             </button>
           )}
           <button
             type="button"
-            className={ghostBtn}
+            className={cn(ghostBtn, "w-full")}
             disabled={!shareText}
             onClick={() => void copyText(shareText, "শেয়ার টেক্সট")}
           >
@@ -688,11 +706,11 @@ export default function SettingsPage() {
           title="ডেঞ্জার জোন"
           subtitle="মেস ত্যাগ বা আর্কাইভ — আগের হিসাব ও অডিট ইতিহাস কখনো মুছবে না"
         />
-        <div className="flex flex-wrap gap-2">
+        <div className="grid gap-2">
           {!isSoleManager && (
             <button
               type="button"
-              className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl border border-destructive/40 px-4 text-sm font-semibold active:scale-[0.98] transition-all duration-150 text-destructive hover:bg-destructive/10 disabled:opacity-50"
+              className="inline-flex min-h-11 w-full items-center justify-center gap-1.5 rounded-xl border border-destructive/40 px-4 text-sm font-semibold active:scale-[0.98] transition-all duration-150 text-destructive hover:bg-destructive/10 disabled:opacity-50"
               disabled={lifecycleMutation.isPending}
               onClick={() => setConfirm("leave")}
             >
@@ -703,7 +721,7 @@ export default function SettingsPage() {
           {isManager && (
             <button
               type="button"
-              className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl bg-destructive px-4 text-sm font-semibold active:scale-[0.98] transition-all duration-150 text-white shadow-xs hover:opacity-90 disabled:opacity-50"
+              className="inline-flex min-h-11 w-full items-center justify-center gap-1.5 rounded-xl bg-destructive px-4 text-sm font-semibold active:scale-[0.98] transition-all duration-150 text-white shadow-xs hover:opacity-90 disabled:opacity-50"
               disabled={lifecycleMutation.isPending}
               onClick={() => setConfirm("archive")}
             >
