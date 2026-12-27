@@ -79,11 +79,11 @@ function Stepper({ label, value, max, disabled, onChange }: {
       <span className="w-12 text-xs font-medium text-muted-foreground">{label}</span>
       <div className="flex items-center rounded-xl border bg-background p-0.5 shadow-xs">
         <button type="button" aria-label={`${label} কমান`} disabled={disabled || value <= 0}
-          className="flex size-10 items-center justify-center rounded-full text-lg font-bold hover:bg-accent disabled:opacity-40"
+          className="flex size-10 items-center justify-center rounded-xl text-lg font-bold transition-transform duration-100 hover:bg-accent active:scale-[0.97] disabled:opacity-40"
           onClick={() => step(-0.5)}>−</button>
         <span className="w-9 text-center font-semibold tabular-nums">{fmt(value)}</span>
         <button type="button" aria-label={`${label} বাড়ান`} disabled={disabled || value >= max}
-          className="flex size-10 items-center justify-center rounded-full bg-emerald-600 text-lg font-bold text-white disabled:opacity-40"
+          className="flex size-10 items-center justify-center rounded-xl bg-emerald-600 text-lg font-bold text-white transition-transform duration-100 active:scale-[0.97] disabled:opacity-40"
           onClick={() => step(0.5)}>+</button>
       </div>
     </div>
@@ -385,7 +385,7 @@ function SelfTab({ cutoffHour, myRole, locked, myEntries, saving, onSave }: {
           <button key={d} type="button" aria-pressed={date === d}
             onClick={() => setDate(d)}
             className={cn(
-              "min-h-11 rounded-xl border bg-card px-4 text-sm font-semibold active:scale-[0.98] transition-all duration-150 tabular-nums shadow-xs",
+              "min-h-11 rounded-xl border bg-card px-4 text-sm font-semibold active:scale-[0.97] transition-transform duration-100 tabular-nums shadow-xs",
               date === d && "border-emerald-600 bg-emerald-600 text-white",
             )}>
             {label} ({toBnDigits(d)})

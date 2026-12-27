@@ -205,7 +205,7 @@ export default function AuditPage() {
             aria-pressed={pill === p.key}
             onClick={() => setPill(p.key)}
             className={cn(
-              "min-h-10 rounded-xl px-4 text-sm font-semibold active:scale-[0.98] transition-all duration-150 shadow-xs",
+              "h-9 rounded-xl px-3 text-xs font-semibold active:scale-[0.97] transition-transform duration-100 shadow-xs",
               pill === p.key
                 ? "bg-emerald-600 text-white"
                 : "border bg-card hover:bg-accent",

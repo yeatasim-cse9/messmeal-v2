@@ -56,14 +56,14 @@ function Sheet({
   const responsive = variant === "responsive";
   return (
     <div
-      className={cn("fixed inset-0 z-40 bg-black/40 backdrop-blur-sm", !responsive && "md:hidden")}
+      className={cn("animate-backdrop-in fixed inset-0 z-40 bg-black/40 backdrop-blur-sm", !responsive && "md:hidden")}
       onClick={onClose}
     >
       <div
         role="dialog" aria-modal="true" aria-label={title}
         onClick={(e) => e.stopPropagation()}
         className={cn(
-          "absolute inset-x-0 bottom-0 rounded-t-3xl bg-card px-4 pt-2 pb-[calc(1rem+env(safe-area-inset-bottom))] shadow-xl",
+          "animate-slide-in-bottom absolute inset-x-0 bottom-0 rounded-t-3xl bg-card px-4 pt-2 pb-[calc(1rem+env(safe-area-inset-bottom))] shadow-xl",
           responsive &&
             "md:inset-x-auto md:top-16 md:bottom-auto md:w-80 md:rounded-2xl md:border md:pb-4 md:pt-3",
           responsive && anchor === "right" && "md:right-4",
@@ -191,7 +191,7 @@ export default function DashboardShell({ children }: { children: ReactNode }) {
 
       <div className={cn("transition-[padding] duration-200 print:pl-0", desktopSidebarOpen ? "md:pl-56 lg:pl-64" : "md:pl-0")}>
         {/* Single-row 56px mobile topbar / desktop bar */}
-        <header className="sticky top-0 z-20 border-b bg-card/90 backdrop-blur-md print:hidden">
+        <header className="sticky top-0 z-20 border-b border-border/60 bg-background/85 backdrop-blur-lg print:hidden">
           <div className="mx-auto flex h-14 w-full max-w-6xl items-center justify-between gap-2 px-3 md:px-5">
           <div className="flex min-w-0 flex-1 items-center gap-1.5">
           <button type="button" onClick={() => setDrawerOpen(true)} aria-label="মেনু খুলুন" aria-haspopup="dialog" aria-expanded={drawerOpen}
@@ -283,10 +283,10 @@ export default function DashboardShell({ children }: { children: ReactNode }) {
       </div>
 
       {drawerOpen && (
-        <div className="fixed inset-0 z-40 bg-black/50 md:hidden print:hidden" onClick={() => setDrawerOpen(false)}>
+        <div className="animate-backdrop-in fixed inset-0 z-40 bg-black/50 md:hidden print:hidden" onClick={() => setDrawerOpen(false)}>
           <aside role="dialog" aria-modal="true" aria-label="নেভিগেশন মেনু"
             onClick={(e) => e.stopPropagation()}
-            className="flex h-dvh w-72 max-w-[85vw] flex-col overflow-hidden overscroll-contain bg-card p-4 pb-[calc(1rem+env(safe-area-inset-bottom))] shadow-xl">
+            className="animate-slide-in-left flex h-dvh w-72 max-w-[85vw] flex-col overflow-hidden overscroll-contain bg-card p-4 pb-[calc(1rem+env(safe-area-inset-bottom))] shadow-xl">
             <div className="mb-4 flex shrink-0 items-center gap-2.5">
               <span aria-hidden className="flex size-9 items-center justify-center rounded-xl bg-emerald-600 font-bold text-white shadow-xs">M</span>
               <span className="flex-1 text-xl font-bold">Messmeal</span>

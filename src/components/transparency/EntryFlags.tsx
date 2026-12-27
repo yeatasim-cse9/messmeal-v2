@@ -129,7 +129,7 @@ export function EntryFlags({
             type="button"
             onClick={() => setExpanded((v) => !v)}
             aria-expanded={expanded}
-            className="flex min-h-10 items-center gap-1.5 rounded-xl bg-amber-500/15 px-3 text-xs font-semibold active:scale-[0.98] transition-all duration-150 text-amber-700 dark:text-amber-400"
+            className="flex h-8 items-center gap-1.5 rounded-lg bg-amber-500/15 px-2.5 text-xs font-semibold text-amber-700 transition-transform duration-100 active:scale-[0.97] dark:text-amber-400"
           >
             <HelpCircle aria-hidden className="size-3.5" />
             {toBnDigits(openFlags.length)}টি প্রশ্ন
@@ -144,7 +144,7 @@ export function EntryFlags({
             type="button"
             onClick={() => setExpanded((v) => !v)}
             aria-expanded={expanded}
-            className="flex min-h-10 items-center gap-1.5 rounded-xl bg-emerald-500/10 px-3 text-xs font-semibold active:scale-[0.98] transition-all duration-150 text-emerald-700 dark:text-emerald-300"
+            className="flex h-8 items-center gap-1.5 rounded-lg bg-emerald-500/10 px-2.5 text-xs font-semibold text-emerald-700 transition-transform duration-100 active:scale-[0.97] dark:text-emerald-300"
           >
             <CheckCircle2 aria-hidden className="size-3.5" />
             সমাধান ✓
@@ -158,7 +158,7 @@ export function EntryFlags({
           type="button"
           onClick={() => setAsking((v) => !v)}
           aria-expanded={asking}
-          className="flex min-h-10 items-center gap-1.5 rounded-xl border px-3 text-xs font-semibold active:scale-[0.98] transition-all duration-150 hover:bg-accent"
+          className="flex h-8 items-center gap-1.5 rounded-lg px-2.5 text-xs font-semibold transition-transform duration-100 hover:bg-accent active:scale-[0.97]"
         >
           <HelpCircle aria-hidden className="size-3.5" /> প্রশ্ন করুন
         </button>

@@ -119,14 +119,14 @@ export function ReceiptLightbox({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4"
+      className="animate-backdrop-in fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4"
       onClick={onClose}
     >
       <div
         role="dialog"
         aria-modal="true"
         aria-label={title}
-        className="min-w-0 max-w-full"
+        className="animate-slide-in-bottom min-w-0 max-w-full"
         onClick={(e) => e.stopPropagation()}
       >
         {/* eslint-disable-next-line @next/next/no-img-element -- data URL receipt */}
@@ -155,7 +155,7 @@ export function ReceiptChip({ src, title }: { src: string; title?: string }) {
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="flex min-h-10 items-center gap-1.5 rounded-xl border border-sky-500 bg-sky-500/10 px-3 text-xs font-semibold active:scale-[0.98] transition-all duration-150 text-sky-700 dark:text-sky-300"
+        className="flex h-8 items-center gap-1.5 rounded-lg px-2.5 text-xs font-semibold text-sky-700 transition-transform duration-100 hover:bg-sky-500/10 active:scale-[0.97] dark:text-sky-300"
       >
         <ReceiptText aria-hidden className="size-3.5" /> মেমো দেখুন
       </button>

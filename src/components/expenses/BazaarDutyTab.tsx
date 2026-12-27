@@ -235,7 +235,7 @@ export function BazaarDutyTab({
         </span>
       </div>
       {canManage && (
-        <div className="mt-3 flex flex-wrap gap-2">
+        <div className="mt-3 flex flex-wrap items-center gap-1 border-t border-border/60 pt-2.5">
           <button
             type="button"
             disabled={setStatus.isPending}
@@ -247,10 +247,10 @@ export function BazaarDutyTab({
               })
             }
             className={cn(
-              "min-h-10 rounded-xl px-4 text-sm font-semibold active:scale-[0.98] transition-all duration-150 disabled:opacity-50",
+              "h-8 rounded-lg px-2.5 text-xs font-semibold transition-transform duration-100 active:scale-[0.97] disabled:opacity-50",
               duty.status === "completed"
                 ? "bg-emerald-600 text-white"
-                : "border hover:bg-accent",
+                : "hover:bg-accent",
             )}
           >
             সম্পন্ন ✓
@@ -266,10 +266,10 @@ export function BazaarDutyTab({
               })
             }
             className={cn(
-              "min-h-10 rounded-xl px-4 text-sm font-semibold active:scale-[0.98] transition-all duration-150 disabled:opacity-50",
+              "h-8 rounded-lg px-2.5 text-xs font-semibold transition-transform duration-100 active:scale-[0.97] disabled:opacity-50",
               duty.status === "missed"
                 ? "bg-rose-600 text-white"
-                : "border hover:bg-accent",
+                : "hover:bg-accent",
             )}
           >
             মিস
@@ -278,7 +278,7 @@ export function BazaarDutyTab({
             type="button"
             onClick={() => setConfirmDelete(duty)}
             aria-label={`${memberName(duty)}-এর ডিউটি মুছুন`}
-            className="flex min-h-10 items-center gap-1 rounded-xl border border-destructive/50 px-3 text-sm font-semibold active:scale-[0.98] transition-all duration-150 text-destructive hover:bg-destructive/10"
+            className="flex h-8 items-center gap-1 rounded-lg px-2.5 text-xs font-semibold text-destructive transition-transform duration-100 hover:bg-destructive/10 active:scale-[0.97]"
           >
             <Trash2 aria-hidden className="size-4" /> মুছুন
           </button>

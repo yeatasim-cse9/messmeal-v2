@@ -204,7 +204,7 @@ export default function ExpensesPage() {
             <button key={key} type="button" role="tab" aria-selected={filter === key}
               onClick={() => setFilter(key)}
               className={cn(
-                "min-h-10 shrink-0 rounded-xl border bg-card px-4 text-sm font-semibold active:scale-[0.98] transition-all duration-150 tabular-nums shadow-xs",
+                "h-9 shrink-0 rounded-xl border bg-card px-3 text-xs font-semibold active:scale-[0.97] transition-transform duration-100 tabular-nums shadow-xs",
                 filter === key && "border-emerald-600 bg-emerald-600 text-white",
               )}>
               {label} ({toBnDigits(counts[key])})
@@ -267,16 +267,16 @@ export default function ExpensesPage() {
                   <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-border/60 pt-2.5">
                     {e.source === "baki" && e.bakiRemainingPaisa > 0 && (
                       <button type="button" onClick={() => setPaying(e)}
-                        className="min-h-11 rounded-xl bg-emerald-600 px-4 text-sm font-semibold active:scale-[0.98] transition-all duration-150 text-white">
+                        className="h-8 rounded-lg bg-emerald-600 px-2.5 text-xs font-semibold text-white transition-transform duration-100 active:scale-[0.97]">
                         বাকি শোধ করুন
                       </button>
                     )}
                     <button type="button" onClick={() => startEdit(e)}
-                      className="min-h-10 rounded-xl border px-4 text-sm font-semibold active:scale-[0.98] transition-all duration-150 hover:bg-accent">
+                      className="h-8 rounded-lg px-2.5 text-xs font-semibold transition-transform duration-100 hover:bg-accent active:scale-[0.97]">
                       সম্পাদনা
                     </button>
                     <button type="button" onClick={() => setConfirm({ type: "expense", expense: e })}
-                      className="min-h-10 rounded-xl border border-destructive/50 px-4 text-sm font-semibold active:scale-[0.98] transition-all duration-150 text-destructive hover:bg-destructive/10">
+                      className="h-8 rounded-lg px-2.5 text-xs font-semibold text-destructive transition-transform duration-100 hover:bg-destructive/10 active:scale-[0.97]">
                       মুছুন
                     </button>
                   </div>

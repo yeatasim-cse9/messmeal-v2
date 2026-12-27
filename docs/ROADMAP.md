@@ -40,6 +40,7 @@
 - Task 29: mess transparency suite — receipt photos, personal
   breakdown slip, entry dispute flags, bazaar duty roster.
 - Task 30: unified mobile-first UI overhaul — locked radii, Primitives/StatStrip, de-cluttered cards, shimmer loading.tsx + route progress, deposits running-total + meals save-bar fixes, Bengali numerals.
+- Task 31: final flagship mobile UI/motion polish — micro-inconsistency cleanup, native transitions, above-fold density.
 - Backlog: rename product before selling (name taken), custom domain,
   hostel-owner B2B motion, first paying customers, owner login/first-mess
   real-world test, monitoring/backups review, Playwright logged-in flows.

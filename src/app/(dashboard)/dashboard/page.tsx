@@ -208,13 +208,13 @@ export default function DashboardPage() {
       <div className="flex flex-wrap gap-2 pb-1">
         {quickActions.map(({ href, label, icon: Icon, chip }) => (
           <Link key={href + label} href={href}
-            className="flex min-h-11 shrink-0 items-center gap-2 rounded-xl border bg-card py-1.5 pl-1.5 pr-4 text-sm font-semibold active:scale-[0.98] transition-all duration-150 shadow-xs">
+            className="flex min-h-11 shrink-0 items-center gap-2 rounded-xl border bg-card py-1.5 pl-1.5 pr-4 text-sm font-semibold active:scale-[0.97] transition-transform duration-100 shadow-xs">
             <span className={`flex size-8 items-center justify-center rounded-full ${chip}`}><Icon className="size-4" /></span>
             {label}
           </Link>
         ))}
         <Link href="/dashboard/summary"
-          className="flex min-h-11 shrink-0 items-center gap-2 rounded-xl border bg-card py-1.5 pl-1.5 pr-4 text-sm font-semibold active:scale-[0.98] transition-all duration-150 shadow-xs">
+          className="flex min-h-11 shrink-0 items-center gap-2 rounded-xl border bg-card py-1.5 pl-1.5 pr-4 text-sm font-semibold active:scale-[0.97] transition-transform duration-100 shadow-xs">
           <span className="flex size-8 items-center justify-center rounded-full bg-violet-500/10 text-violet-600 dark:text-violet-400"><BarChart3 className="size-4" /></span>
           সারাংশ
         </Link>
@@ -281,7 +281,7 @@ export default function DashboardPage() {
                 <li key={m.memberId}>
                   <button type="button" onClick={() => setBreakdownMember(m)}
                     aria-label={`${m.displayName ?? "সদস্য"}-এর বিস্তারিত রসিদ দেখুন`}
-                    className={`flex min-h-10 w-full min-w-0 items-center gap-3 rounded-xl py-3 text-left hover:bg-accent/60 ${m.memberId === summaryQuery.data.myMembershipId ? "bg-emerald-500/5 px-2" : ""}`}>
+                    className={`flex min-h-10 w-full min-w-0 items-center gap-3 rounded-xl py-3 text-left transition-transform duration-100 hover:bg-accent/60 active:scale-[0.97] ${m.memberId === summaryQuery.data.myMembershipId ? "bg-emerald-500/5 px-2" : ""}`}>
                   <span aria-hidden className={`flex size-10 shrink-0 items-center justify-center rounded-full font-bold ${tints[i % tints.length]}`}>
                     {(m.displayName ?? "স").slice(0, 1)}
                   </span>

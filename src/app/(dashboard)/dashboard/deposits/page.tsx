@@ -291,7 +291,7 @@ export default function DepositsPage() {
             <button key={value} type="button" role="tab" aria-selected={filter === value}
               onClick={() => setFilter(value)}
               className={cn(
-                "min-h-10 shrink-0 rounded-xl border bg-card px-4 text-sm font-semibold active:scale-[0.98] transition-all duration-150 shadow-xs",
+                "h-9 shrink-0 rounded-xl border bg-card px-3 text-xs font-semibold active:scale-[0.97] transition-transform duration-100 shadow-xs",
                 filter === value && "border-emerald-600 bg-emerald-600 text-white",
               )}>
               {label} ({toBnDigits(counts[value])})
@@ -330,7 +330,7 @@ export default function DepositsPage() {
                     সম্পাদনা
                   </button>
                   <button type="button" onClick={() => setConfirm({ type: "delete", deposit: d })}
-                    className="min-h-10 rounded-xl border border-destructive/50 px-4 text-sm font-semibold active:scale-[0.98] transition-all duration-150 text-destructive hover:bg-destructive/10">
+                    className="h-8 rounded-lg px-2.5 text-xs font-semibold text-destructive transition-transform duration-100 hover:bg-destructive/10 active:scale-[0.97]">
                     মুছুন
                   </button>
                 </div>

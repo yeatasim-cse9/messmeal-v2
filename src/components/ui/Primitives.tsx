@@ -19,7 +19,7 @@ export function Button({ variant = "primary", size = "md", className, ...props }
     className)} />;
 }
 export function Card({ className, children }: { className?: string; children: ReactNode }) {
-  return <div className={cn("rounded-2xl border border-border/80 bg-card p-4 shadow-[0_1px_2px_rgba(0,0,0,0.03)]", className)}>{children}</div>;
+  return <div className={cn("rounded-2xl border border-border/80 bg-card p-4 text-card-foreground shadow-[0_1px_2px_rgba(0,0,0,0.03)] dark:border-border dark:shadow-none", className)}>{children}</div>;
 }
 export function Badge({ className, children }: { className?: string; children: ReactNode }) {
   return <span className={cn("inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-semibold", className)}>{children}</span>;
@@ -33,7 +33,7 @@ export function SegmentedControl<T extends string>({ options, value, onChange, a
     {options.map(([v, label]) => <button key={v} type="button" role="tab" aria-selected={value === v}
       onClick={() => onChange(v)}
       className={cn("min-h-10 min-w-0 truncate rounded-[10px] px-2 text-sm font-semibold transition-all duration-150 active:scale-[0.98]",
-        value === v ? "bg-card text-foreground shadow-xs" : "text-muted-foreground hover:text-foreground")}>{label}</button>)}
+        value === v ? "bg-card text-foreground shadow-xs dark:bg-background dark:ring-1 dark:ring-border" : "text-muted-foreground hover:text-foreground")}>{label}</button>)}
   </div>;
 }
 export interface StatItem { label: string; value: ReactNode; sub?: ReactNode; icon?: ReactNode }
@@ -42,17 +42,17 @@ export function StatStrip({ items }: { items: StatItem[] }) {
     {items.slice(0, 3).map((it) => <div key={it.label} className="min-w-0 px-2.5 first:pl-1 last:pr-1">
       {it.icon}
       <p className="mt-1 truncate text-[11px] font-medium text-muted-foreground">{it.label}</p>
-      <p className="truncate text-lg font-bold tabular-nums sm:text-2xl">{it.value}</p>
-      {it.sub && <p className="truncate text-[11px] text-muted-foreground tabular-nums">{it.sub}</p>}
+      <p className="truncate text-base font-bold tracking-tight tabular-nums sm:text-lg">{it.value}</p>
+      {it.sub && <p className="truncate text-[11px] text-muted-foreground/80 tabular-nums">{it.sub}</p>}
     </div>)}
   </div>;
 }
 export function PageHeader({ title, subtitle, badges, action }: {
   title: string; subtitle?: string; badges?: ReactNode; action?: ReactNode;
 }) {
-  return <header className="flex flex-wrap items-start justify-between gap-3">
-    <div className="min-w-0"><h1 className="text-2xl font-bold">{title}</h1>
-      {subtitle && <p className="mt-0.5 text-sm text-muted-foreground">{subtitle}</p>}
+  return <header className="flex flex-wrap items-start justify-between gap-3 pt-3 pb-3">
+    <div className="min-w-0"><h1 className="text-xl font-bold tracking-tight">{title}</h1>
+      {subtitle && <p className="mt-0.5 text-xs text-muted-foreground">{subtitle}</p>}
       {badges && <div className="mt-2 flex flex-wrap gap-2">{badges}</div>}</div>
     {action}
   </header>;

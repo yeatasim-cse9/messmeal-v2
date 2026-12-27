@@ -112,8 +112,8 @@ function LoginForm() {
     "min-h-11 w-full rounded-xl border border-input bg-background px-3.5 text-base outline-none focus:ring-2 focus:ring-ring";
 
   return (
-    <main className="mx-auto flex min-h-screen w-full max-w-md flex-col justify-center px-4 py-10">
-      <div className="rounded-3xl border bg-card p-6 shadow-md sm:p-8">
+    <main className="mx-auto flex min-h-dvh w-full max-w-md flex-col overflow-y-auto px-4 py-4">
+      <div className="my-auto rounded-2xl border bg-card px-5 py-6 shadow-md sm:p-8">
         <div className="flex flex-col items-center">
           <span aria-hidden className="flex size-14 items-center justify-center rounded-2xl bg-emerald-600 text-2xl font-bold text-white shadow-md shadow-emerald-600/25">M</span>
           <h1 className="mt-4 text-center text-3xl font-bold">Messmeal</h1>

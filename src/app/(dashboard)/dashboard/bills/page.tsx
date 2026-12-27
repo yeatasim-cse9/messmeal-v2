@@ -211,11 +211,11 @@ export default function BillsPage() {
             {privileged && !locked && (
               <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-border/60 pt-2.5">
                 <button type="button" onClick={() => startEdit(b)}
-                  className="min-h-10 rounded-xl border px-4 text-sm font-semibold active:scale-[0.98] transition-all duration-150 hover:bg-accent">
+                  className="h-8 rounded-lg px-2.5 text-xs font-semibold transition-transform duration-100 hover:bg-accent active:scale-[0.97]">
                   সম্পাদনা
                 </button>
                 <button type="button" onClick={() => setConfirm(b)}
-                  className="min-h-10 rounded-xl border border-destructive/50 px-4 text-sm font-semibold active:scale-[0.98] transition-all duration-150 text-destructive hover:bg-destructive/10">
+                  className="h-8 rounded-lg px-2.5 text-xs font-semibold text-destructive transition-transform duration-100 hover:bg-destructive/10 active:scale-[0.97]">
                   মুছুন
                 </button>
               </div>

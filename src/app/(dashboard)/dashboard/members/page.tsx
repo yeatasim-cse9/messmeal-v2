@@ -41,7 +41,7 @@ async function api<T>(url: string, init?: RequestInit): Promise<T> {
 const inputCls =
   "mt-1 block min-h-11 w-full min-w-0 max-w-full rounded-xl border bg-background px-3 text-sm";
 const actionCls =
-  "inline-flex min-h-10 items-center gap-1 rounded-xl border px-3 text-xs font-semibold active:scale-[0.98] transition-all duration-150 hover:bg-accent";
+  "inline-flex h-8 items-center gap-1 rounded-lg px-2.5 text-xs font-semibold transition-transform duration-100 hover:bg-accent active:scale-[0.97]";
 
 function RoleSegmented({ value, onChange, idPrefix }: {
   value: "member" | "co_manager";
@@ -197,7 +197,7 @@ export default function MembersPage() {
   };
 
   const actions = (m: PublicMembership) => (
-    <div className="flex flex-wrap gap-1.5">
+    <div className="mt-3 flex flex-wrap items-center gap-1 border-t border-border/60 pt-2.5">
       {privileged && m.claimStatus === "unclaimed" && m.claimCode && (
         <>
           <button type="button" className={actionCls}
@@ -274,7 +274,7 @@ export default function MembersPage() {
         </div>
         {privileged && (
           <button type="button" onClick={openForm}
-            className="inline-flex min-h-11 items-center gap-1 rounded-xl bg-emerald-600 px-4 text-sm font-semibold active:scale-[0.98] transition-all duration-150 text-white shadow-xs lg:hidden">
+            className="inline-flex min-h-11 items-center gap-1 rounded-xl bg-emerald-600 px-4 text-sm font-semibold active:scale-[0.98] transition-all duration-150 text-white shadow-xs" aria-expanded={formOpen}>
             <Plus aria-hidden className="size-4" /> নতুন সদস্য
           </button>
         )}
@@ -316,19 +316,19 @@ export default function MembersPage() {
         </div>
       )}
 
-      <div className="grid gap-6 lg:grid-cols-[380px_1fr] lg:items-start">
+      <div className={cn("grid gap-6 lg:items-start", privileged && formOpen && "lg:grid-cols-[380px_1fr]")}>
         {privileged ? (
           <div ref={formRef} className="min-w-0 scroll-mt-20 lg:sticky lg:top-20">
             <form
-              className={cn("mt-3 min-w-0 overflow-hidden rounded-2xl border bg-card p-4 shadow-xs lg:mt-0 lg:block",
-                formOpen || activeCount === 0 ? "block" : "hidden")}
+              className={cn("mt-3 min-w-0 overflow-hidden rounded-2xl border bg-card p-4 shadow-xs lg:mt-0",
+                formOpen ? "block" : "hidden")}
               onSubmit={(e) => {
                 e.preventDefault(); setTouched(true);
                 if (name.trim().length < 2 || phoneError) return;
                 addMember.mutate();
               }}
             >
-              <h2 className="hidden font-semibold lg:block">নতুন সদস্য যোগ করুন</h2>
+              <h2 className="font-semibold">নতুন সদস্য যোগ করুন</h2>
               <div className="mt-3 min-w-0">
                 <label htmlFor="member-name" className="text-sm font-medium">নাম</label>
                 <input id="member-name" className={inputCls} value={name} maxLength={50}

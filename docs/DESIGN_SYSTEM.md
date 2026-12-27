@@ -69,3 +69,11 @@ Filter chips flex-wrap, never clipped scrollers. One "+ নতুন" button ope
 form (no duplicate accordion). Route loading.tsx per dashboard/admin route
 with shimmer skeleton; RouteProgressBar; keepPreviousData on month queries.
 Bengali digits in money/KPI display (formatBDT).
+
+## Task 31 flagship polish
+Filter chips `rounded-xl h-9 px-3 text-xs font-semibold` everywhere;
+card-footer actions compact ghost `h-8 px-2.5 text-xs rounded-lg` on one
+border-t bar; tap-highlight transparent; drawer slide-in-left, sheets/modals
+slide-in-bottom, overlays backdrop-in (cubic-bezier(0.16,1,0.3,1),
+reduced-motion respected); glass header bg-background/85 backdrop-blur-lg;
+PageHeader pt-3 pb-3 text-xl, StatStrip text-base/sm:text-lg values.

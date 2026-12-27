@@ -190,8 +190,8 @@ function PlanSettingsForm({
   ) => (
     <SettingsField id={id} label={label} error={show(key, errors[key])} hint={hint}>
       <input
-        id={id} value={value} inputMode={inputMode} autoComplete="off"
-        onChange={(e) => setValue(e.target.value)} onBlur={() => mark(key)}
+        id={id} value={toBnDigits(value)} inputMode={inputMode} autoComplete="off"
+        onChange={(e) => setValue(e.target.value.replace(/[০-৯]/g, (d) => String("০১২৩৪৫৬৭৮৯".indexOf(d))))} onBlur={() => mark(key)}
         aria-invalid={!!show(key, errors[key])}
         aria-describedby={show(key, errors[key]) ? `${id}-error` : undefined}
         className={`${settingsInputCls} tabular-nums`}
@@ -595,7 +595,7 @@ export default function AdminPaymentsPage() {
             aria-selected={status === t.key}
             onClick={() => setStatus(t.key)}
             className={cn(
-              "inline-flex min-h-10 items-center gap-1.5 rounded-xl px-4 text-sm font-semibold active:scale-[0.98] transition-all duration-150",
+              "inline-flex h-9 items-center gap-1.5 rounded-xl px-3 text-xs font-semibold active:scale-[0.97] transition-transform duration-100",
               status === t.key
                 ? "bg-emerald-600 text-white shadow-xs"
                 : "border bg-card hover:bg-accent",

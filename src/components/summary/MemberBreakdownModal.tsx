@@ -44,7 +44,7 @@ export function MemberBreakdownModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 backdrop-blur-sm sm:items-center sm:p-3"
+      className="animate-backdrop-in fixed inset-0 z-50 flex items-end justify-center bg-black/40 backdrop-blur-sm sm:items-center sm:p-3"
       onClick={onClose}
     >
       <div
@@ -52,7 +52,7 @@ export function MemberBreakdownModal({
         aria-modal="true"
         aria-label={`${name} — হিসাবের বিস্তারিত রসিদ`}
         onClick={(e) => e.stopPropagation()}
-        className="max-h-[92dvh] w-full min-w-0 max-w-md overflow-y-auto overflow-x-hidden rounded-t-3xl bg-card p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] text-card-foreground shadow-xl tabular-nums sm:rounded-3xl sm:pb-5"
+        className="animate-slide-in-bottom max-h-[92dvh] w-full min-w-0 max-w-md overflow-y-auto overflow-x-hidden rounded-t-3xl bg-card p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] text-card-foreground shadow-xl tabular-nums sm:rounded-3xl sm:pb-5"
       >
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
