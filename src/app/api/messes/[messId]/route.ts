@@ -8,6 +8,8 @@ import { rateLimitResponse } from "@/lib/rate-limit";
 import { generateCode, requireMessAccess } from "@/lib/rbac";
 import { Mess } from "@/models/Mess";
 import { MessMembership } from "@/models/MessMembership";
+import { mealSlotsSchema } from "@/lib/validators/meal";
+import { resolveMessMealSlots } from "@/lib/meal-slots";
 
 type Ctx = { params: Promise<{ messId: string }> };
 
@@ -33,8 +35,9 @@ export async function GET(req: Request, ctx: Ctx) {
 const patchSchema = z.object({
   name: z.string().trim().min(2).max(60).optional(),
   mealCutoffHour: z.number().int().min(0).max(23).optional(),
+  mealSlots: mealSlotsSchema.optional(),
   regenerateInviteCode: z.literal(true).optional(),
-}).refine((b) => b.name !== undefined || b.mealCutoffHour !== undefined || b.regenerateInviteCode,
+}).refine((b) => b.name !== undefined || b.mealCutoffHour !== undefined || b.mealSlots !== undefined || b.regenerateInviteCode,
   { message: "কোনো পরিবর্তন দেওয়া হয়নি" });
 
 export async function PATCH(req: Request, ctx: Ctx) {
@@ -42,11 +45,12 @@ export async function PATCH(req: Request, ctx: Ctx) {
     const { messId } = await ctx.params;
     const { user, mess, membership } = await requireMessAccess(messId, ["manager"], req);
     const body = patchSchema.parse(await req.json());
-    const before = { name: mess.name, mealCutoffHour: mess.mealCutoffHour };
+    const before = { name: mess.name, mealCutoffHour: mess.mealCutoffHour, mealSlots: resolveMessMealSlots(mess.mealSlots) };
     const updated = await withMongoTransaction(async (session) => {
       const update: Record<string, unknown> = {};
       if (body.name !== undefined) update.name = body.name;
       if (body.mealCutoffHour !== undefined) update.mealCutoffHour = body.mealCutoffHour;
+      if (body.mealSlots !== undefined) update.mealSlots = body.mealSlots;
       if (body.regenerateInviteCode) {
         let code = generateCode(10);
         while (await Mess.exists({ inviteCode: code }).session(session)) code = generateCode(10);
@@ -56,9 +60,10 @@ export async function PATCH(req: Request, ctx: Ctx) {
       if (!doc) throw new AppError(404, "MESS_NOT_FOUND", "মেস পাওয়া যায়নি");
       await writeAuditLog(
         {
-          messId: doc._id, actorUserId: user._id, action: "MESS_UPDATED",
+          messId: doc._id, actorUserId: user._id,
+          action: body.mealSlots !== undefined ? "MEAL_SLOTS_UPDATED" : "MESS_UPDATED",
           entityType: "Mess", entityId: doc._id, before,
-          after: { name: doc.name, mealCutoffHour: doc.mealCutoffHour, inviteCodeRegenerated: !!body.regenerateInviteCode },
+          after: { name: doc.name, mealCutoffHour: doc.mealCutoffHour, mealSlots: resolveMessMealSlots(doc.mealSlots), inviteCodeRegenerated: !!body.regenerateInviteCode },
         },
         session,
       );

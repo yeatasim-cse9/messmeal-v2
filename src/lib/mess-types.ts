@@ -1,4 +1,5 @@
 import type { MessRole, SubscriptionPlan } from "@/types/domain";
+import type { MealSlotConfig } from "@/lib/meal-slots";
 
 export interface PublicMess {
   id: string;
@@ -8,6 +9,7 @@ export interface PublicMess {
   plan: SubscriptionPlan;
   planExpiresAt: string | null;
   mealCutoffHour: number;
+  mealSlots: MealSlotConfig[];
   createdBy: string;
   role?: MessRole;
   activeMemberCount?: number;

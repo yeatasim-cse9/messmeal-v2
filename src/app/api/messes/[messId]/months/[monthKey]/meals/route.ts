@@ -5,6 +5,7 @@ import { MealEntry } from "@/models/MealEntry";
 import { MessMembership } from "@/models/MessMembership";
 import { Month } from "@/models/Month";
 import { ISO_DATE_REGEX, MONTH_KEY_REGEX } from "@/types/domain";
+import { extractEntrySlots, resolveMessMealSlots } from "@/lib/meal-slots";
 
 type Ctx = { params: Promise<{ messId: string; monthKey: string }> };
 
@@ -47,20 +48,25 @@ export async function GET(req: Request, ctx: Ctx) {
         : Promise.resolve([]),
     ]);
 
+    const mealSlots = resolveMessMealSlots(mess.mealSlots);
     // Chronological (oldest → newest) running totals.
     let running = 0;
     const dateTotalsMap = new Map<string, number>();
     const memberTotals: Record<
       string,
-      { breakfast: number; lunch: number; dinner: number; guestMeals: number; totalMeals: number }
+      { breakfast: number; lunch: number; dinner: number; guestMeals: number; totalMeals: number; slots: Record<string, number> }
     > = {};
     const entries = rawEntries.map((e) => {
       running = round2(running + e.totalMeals);
       dateTotalsMap.set(e.date, round2((dateTotalsMap.get(e.date) ?? 0) + e.totalMeals));
       const key = String(e.memberId);
       const t = (memberTotals[key] ??= {
-        breakfast: 0, lunch: 0, dinner: 0, guestMeals: 0, totalMeals: 0,
+        breakfast: 0, lunch: 0, dinner: 0, guestMeals: 0, totalMeals: 0, slots: {},
       });
+      const entrySlots = extractEntrySlots(e, mealSlots);
+      for (const [k, v] of Object.entries(entrySlots)) {
+        t.slots[k] = round2((t.slots[k] ?? 0) + v);
+      }
       t.breakfast = round2(t.breakfast + e.breakfast);
       t.lunch = round2(t.lunch + e.lunch);
       t.dinner = round2(t.dinner + e.dinner);
@@ -74,6 +80,7 @@ export async function GET(req: Request, ctx: Ctx) {
         lunch: e.lunch,
         dinner: e.dinner,
         guestMeals: e.guestMeals,
+        slots: entrySlots,
         totalMeals: e.totalMeals,
         runningTotalMeals: running,
       };
@@ -90,6 +97,7 @@ export async function GET(req: Request, ctx: Ctx) {
     return NextResponse.json({
       monthStatus: month?.status ?? "open",
       mealCutoffHour: mess.mealCutoffHour,
+      mealSlots,
       myMembershipId: String(membership._id),
       myRole: membership.role,
       members: memberships.map((m) => ({

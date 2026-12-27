@@ -10,6 +10,8 @@ export interface IMealEntry {
   lunch: number;
   dinner: number;
   guestMeals: number;
+  /** Task 34: custom slot values; legacy fields kept mirrored. */
+  customSlots?: Map<string, number>;
   totalMeals: number;
   updatedBy: Types.ObjectId;
   createdAt: Date;
@@ -36,6 +38,7 @@ const mealEntrySchema = new Schema<IMealEntry>(
     lunch: mealCount,
     dinner: mealCount,
     guestMeals: { type: Number, min: 0, max: 20, default: 0 },
+    customSlots: { type: Map, of: Number, default: undefined },
     totalMeals: { type: Number, min: 0, default: 0 },
     updatedBy: { type: Schema.Types.ObjectId, ref: "User", required: true },
   },
@@ -43,8 +46,25 @@ const mealEntrySchema = new Schema<IMealEntry>(
 );
 
 mealEntrySchema.pre("validate", function () {
-  this.totalMeals =
-    this.breakfast + this.lunch + this.dinner + this.guestMeals;
+  const custom =
+    this.customSlots instanceof Map
+      ? Object.fromEntries(this.customSlots.entries())
+      : ((this.customSlots ?? {}) as Record<string, number>);
+  if (Object.keys(custom).length > 0) {
+    // Custom config: total is the slot sum; mirror legacy keys present.
+    if (typeof custom.breakfast === "number") this.breakfast = custom.breakfast;
+    if (typeof custom.lunch === "number") this.lunch = custom.lunch;
+    if (typeof custom.dinner === "number") this.dinner = custom.dinner;
+    if (typeof custom.guestMeals === "number") this.guestMeals = custom.guestMeals;
+    this.totalMeals = Number(
+      Object.values(custom)
+        .reduce((sum, v) => sum + (typeof v === "number" ? v : 0), 0)
+        .toFixed(2),
+    );
+  } else {
+    this.totalMeals =
+      this.breakfast + this.lunch + this.dinner + this.guestMeals;
+  }
 });
 
 mealEntrySchema.index(

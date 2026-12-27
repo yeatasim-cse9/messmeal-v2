@@ -18,6 +18,9 @@ import {
   ShieldCheck,
   Trash2,
   TriangleAlert,
+  UtensilsCrossed,
+  Plus,
+  X,
 } from "lucide-react";
 import { useMess } from "@/components/providers/MessProvider";
 import { ConfirmDialog, ToastBanner, useToast } from "@/components/ui/Feedback";
@@ -28,6 +31,12 @@ import { buildWhatsAppShareUrl } from "@/lib/export";
 import { buildSettlementShareText } from "@/lib/summary-format";
 import { cn } from "@/lib/utils";
 import type { MonthSummary } from "@/services/month-summary.service";
+import {
+  MEAL_SLOT_PRESETS,
+  resolveMessMealSlots,
+  type MealSlotConfig,
+  type MealSlotPresetKey,
+} from "@/lib/meal-slots";
 
 const cardCls = "min-w-0 rounded-2xl border bg-card p-4 shadow-xs";
 const inputCls =
@@ -208,16 +217,42 @@ export default function SettingsPage() {
     },
     onSuccess: (_data, body) => {
       queryClient.invalidateQueries({ queryKey: ["messes"] });
+      queryClient.invalidateQueries({ queryKey: ["meals"] });
       setConfirm(null);
       setSubmitted(false);
+      if (body.mealSlots) setSlotDraft(null);
       showToast(
         body.regenerateInviteCode
           ? "নতুন ইনভাইট কোড তৈরি হয়েছে"
-          : "সেটিংস সংরক্ষণ হয়েছে",
+          : body.mealSlots
+            ? "মিল স্লট সংরক্ষণ হয়েছে"
+            : "সেটিংস সংরক্ষণ হয়েছে",
       );
     },
     onError: (e: Error) => showToast(e.message, "error"),
   });
+
+  const [slotDraft, setSlotDraft] = useState<{
+    messId: string;
+    slots: MealSlotConfig[];
+  } | null>(null);
+  const mealSlots =
+    slotDraft?.messId === activeMessId
+      ? slotDraft.slots
+      : resolveMessMealSlots(activeMess?.mealSlots);
+  const setMealSlots = (slots: MealSlotConfig[]) =>
+    setSlotDraft({ messId: activeMessId ?? "", slots });
+  const applyPreset = (key: MealSlotPresetKey) =>
+    setMealSlots(MEAL_SLOT_PRESETS[key].slots.map((slot) => ({ ...slot })));
+  const addSlot = () => {
+    if (mealSlots.length >= 6) return;
+    let n = 1;
+    while (mealSlots.some((slot) => slot.key === `slot_${n}`)) n += 1;
+    setMealSlots([
+      ...mealSlots,
+      { key: `slot_${n}`, label: `নতুন স্লট ${toBnDigits(n)}`, defaultCount: 1, max: 5 },
+    ]);
+  };
 
   const importMutation = useMutation({
     mutationFn: async ({ dryRun, text }: { dryRun: boolean; text: string }) => {
@@ -401,6 +436,135 @@ export default function SettingsPage() {
         ) : (
           <p className="mt-3 text-sm text-muted-foreground">
             শুধু ম্যানেজার সেটিংস বদলাতে পারবেন।
+          </p>
+        )}
+      </section>
+
+
+      <section className={cardCls}>
+        <SectionTitle
+          icon={<UtensilsCrossed aria-hidden className="size-4" />}
+          title="মিল স্লট কাস্টমাইজেশন"
+          subtitle="রমজান বা নিজের মতো করে মিলের বেলা সাজান — আগের হিসাব বদলাবে না"
+        />
+        <div className="grid grid-cols-3 gap-2">
+          {(Object.keys(MEAL_SLOT_PRESETS) as MealSlotPresetKey[]).map((key) => (
+            <button
+              key={key}
+              type="button"
+              disabled={!isManager}
+              className="min-h-11 min-w-0 truncate whitespace-nowrap rounded-xl border bg-card px-2 text-xs font-semibold shadow-xs transition-all duration-150 active:scale-[0.98] hover:bg-accent disabled:opacity-50 sm:text-sm"
+              onClick={() => applyPreset(key)}
+            >
+              {MEAL_SLOT_PRESETS[key].label}
+            </button>
+          ))}
+        </div>
+        <div className="mt-3 space-y-2">
+          {mealSlots.map((slot, i) => (
+            <div
+              key={slot.key}
+              className="grid min-w-0 grid-cols-[minmax(0,1fr)_7rem_2.75rem] items-end gap-2"
+            >
+              <div className="min-w-0">
+                <label
+                  htmlFor={`meal-slot-name-${slot.key}`}
+                  className="text-xs font-medium text-muted-foreground"
+                >
+                  স্লটের নাম
+                </label>
+                <input
+                  id={`meal-slot-name-${slot.key}`}
+                  className={inputCls}
+                  value={slot.label}
+                  maxLength={24}
+                  disabled={!isManager}
+                  onChange={(e) =>
+                    setMealSlots(
+                      mealSlots.map((x, j) =>
+                        j === i ? { ...x, label: e.target.value } : x,
+                      ),
+                    )
+                  }
+                />
+              </div>
+              <div className="min-w-0">
+                <label
+                  htmlFor={`meal-slot-default-${slot.key}`}
+                  className="text-xs font-medium text-muted-foreground"
+                >
+                  ডিফল্ট মিল
+                </label>
+                <select
+                  id={`meal-slot-default-${slot.key}`}
+                  className={inputCls}
+                  value={slot.defaultCount}
+                  disabled={!isManager}
+                  onChange={(e) =>
+                    setMealSlots(
+                      mealSlots.map((x, j) =>
+                        j === i
+                          ? { ...x, defaultCount: Number(e.target.value) }
+                          : x,
+                      ),
+                    )
+                  }
+                >
+                  {[0, 0.5, 1, 1.5, 2].map((v) => (
+                    <option key={v} value={v}>
+                      {toBnDigits(v)}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <button
+                type="button"
+                aria-label={`${slot.label} স্লট সরান`}
+                disabled={!isManager || mealSlots.length <= 1}
+                className="flex min-h-11 items-center justify-center rounded-xl border bg-card text-destructive shadow-xs transition-all duration-150 active:scale-[0.98] hover:bg-destructive/10 disabled:opacity-40"
+                onClick={() =>
+                  setMealSlots(mealSlots.filter((_, j) => j !== i))
+                }
+              >
+                <X aria-hidden className="size-4" />
+              </button>
+            </div>
+          ))}
+        </div>
+        {isManager ? (
+          <div className="mt-4 flex flex-wrap gap-2">
+            <button
+              type="button"
+              className={ghostBtn}
+              disabled={mealSlots.length >= 6}
+              onClick={addSlot}
+            >
+              <Plus aria-hidden className="size-4" />
+              নতুন স্লট যোগ করুন
+            </button>
+            <button
+              type="button"
+              className={primaryBtn}
+              disabled={
+                settingsMutation.isPending ||
+                mealSlots.some((slot) => !slot.label.trim())
+              }
+              onClick={() =>
+                settingsMutation.mutate({
+                  mealSlots: mealSlots.map((slot) => ({
+                    ...slot,
+                    label: slot.label.trim(),
+                    max: slot.max ?? 5,
+                  })),
+                })
+              }
+            >
+              স্লট সংরক্ষণ করুন
+            </button>
+          </div>
+        ) : (
+          <p className="mt-3 text-sm text-muted-foreground">
+            শুধু ম্যানেজার মিল স্লট বদলাতে পারবেন।
           </p>
         )}
       </section>

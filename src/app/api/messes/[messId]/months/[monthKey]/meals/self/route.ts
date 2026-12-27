@@ -6,6 +6,13 @@ import { assertMonthOpen, getOrCreateMonth, requireMessAccess } from "@/lib/rbac
 import { canMemberSelfEditMeal, selfMealSchema } from "@/lib/validators/meal";
 import { MealEntry } from "@/models/MealEntry";
 import { MONTH_KEY_REGEX } from "@/types/domain";
+import {
+  extractEntrySlots,
+  legacyFieldsFromSlots,
+  normalizeMealSlotPayload,
+  resolveMessMealSlots,
+  sumMealSlots,
+} from "@/lib/meal-slots";
 
 type Ctx = { params: Promise<{ messId: string; monthKey: string }> };
 
@@ -18,6 +25,13 @@ export async function PUT(req: Request, ctx: Ctx) {
       throw new AppError(400, "INVALID_MONTH_KEY", "মাসের ফরম্যাট সঠিক নয় (YYYY-MM)");
     }
     const body = selfMealSchema.parse(await req.json());
+    const mealSlots = resolveMessMealSlots(mess.mealSlots);
+    let slots: Record<string, number>;
+    try {
+      slots = normalizeMealSlotPayload(body, mealSlots);
+    } catch (e) {
+      throw new AppError(400, "INVALID_MEAL_SLOTS", e instanceof Error ? e.message : "মিল স্লট সঠিক নয়");
+    }
     if (!body.date.startsWith(`${monthKey}-`)) {
       throw new AppError(400, "DATE_MONTH_MISMATCH", "তারিখটি নির্বাচিত মাসের মধ্যে নয়");
     }
@@ -39,17 +53,13 @@ export async function PUT(req: Request, ctx: Ctx) {
         date: body.date,
       }).session(session);
 
-      const totalMeals = Number(
-        (body.breakfast + body.lunch + body.dinner + body.guestMeals).toFixed(2),
-      );
+      const totalMeals = sumMealSlots(slots);
       const updated = await MealEntry.findOneAndUpdate(
         { messId, monthId: month._id, memberId: membership._id, date: body.date },
         {
           $set: {
-            breakfast: body.breakfast,
-            lunch: body.lunch,
-            dinner: body.dinner,
-            guestMeals: body.guestMeals,
+            ...legacyFieldsFromSlots(slots),
+            customSlots: slots,
             totalMeals,
             updatedBy: user._id,
           },
@@ -79,10 +89,11 @@ export async function PUT(req: Request, ctx: Ctx) {
                 lunch: before.lunch,
                 dinner: before.dinner,
                 guestMeals: before.guestMeals,
+                slots: extractEntrySlots(before, mealSlots),
                 totalMeals: before.totalMeals,
               }
             : null,
-          after: { ...body, totalMeals },
+          after: { date: body.date, slots, totalMeals },
         },
         session,
       );
@@ -91,6 +102,7 @@ export async function PUT(req: Request, ctx: Ctx) {
 
     return NextResponse.json({
       ok: true,
+      mealSlots,
       entry: {
         id: String(entry._id),
         memberId: String(entry.memberId),
@@ -99,6 +111,7 @@ export async function PUT(req: Request, ctx: Ctx) {
         lunch: entry.lunch,
         dinner: entry.dinner,
         guestMeals: entry.guestMeals,
+        slots: extractEntrySlots(entry, mealSlots),
         totalMeals: entry.totalMeals,
       },
     });

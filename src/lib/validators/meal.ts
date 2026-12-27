@@ -21,19 +21,52 @@ export const mealCountsSchema = z.object({
   guestMeals: halfStepNumber(0, 20),
 });
 
+/** Task 34: mess meal-slot config validation (manager PATCH). */
+export const mealSlotConfigSchema = z.object({
+  key: z
+    .string()
+    // camelCase allowed so the legacy `guestMeals` key stays valid.
+    .regex(/^[a-z][a-zA-Z0-9_]{0,23}$/, "স্লটের কী ইংরেজি অক্ষর, সংখ্যা বা _ হতে হবে"),
+  label: z.string().trim().min(1, "স্লটের নাম লিখুন").max(24),
+  defaultCount: halfStepNumber(0, 5),
+  max: z.number().min(1).max(20).optional(),
+});
+
+export const mealSlotsSchema = z
+  .array(mealSlotConfigSchema)
+  .min(1, "কমপক্ষে একটি মিল স্লট থাকতে হবে")
+  .max(6, "সর্বোচ্চ ৬টি মিল স্লট রাখা যাবে")
+  .refine((slots) => new Set(slots.map((s) => s.key)).size === slots.length, {
+    message: "প্রতিটি স্লটের কী আলাদা হতে হবে",
+  });
+
+/** New `slots` record OR legacy fields — both accepted (Task 34). */
+const slotPayloadSchema = z.object({
+  breakfast: halfStepNumber(0, 5).optional(),
+  lunch: halfStepNumber(0, 5).optional(),
+  dinner: halfStepNumber(0, 5).optional(),
+  guestMeals: halfStepNumber(0, 20).optional(),
+  slots: z.record(z.string(), halfStepNumber(0, 20)).optional(),
+});
+
 export const bulkMealsSchema = z.object({
   date: z.string().regex(ISO_DATE_REGEX, "তারিখের ফরম্যাট YYYY-MM-DD হতে হবে"),
   entries: z
-    .array(mealCountsSchema.extend({ memberId: z.string().min(1) }))
+    .array(slotPayloadSchema.extend({ memberId: z.string().min(1) }))
     .min(1)
     .max(200),
 });
 
-export const selfMealSchema = mealCountsSchema.extend({
+export const selfMealSchema = slotPayloadSchema.extend({
   date: z.string().regex(ISO_DATE_REGEX, "তারিখের ফরম্যাট YYYY-MM-DD হতে হবে"),
 });
 
-export type MealCounts = z.infer<typeof mealCountsSchema>;
+export interface MealCounts {
+  breakfast: number;
+  lunch: number;
+  dinner: number;
+  guestMeals: number;
+}
 export type BulkMealsInput = z.infer<typeof bulkMealsSchema>;
 export type SelfMealInput = z.infer<typeof selfMealSchema>;
 

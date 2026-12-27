@@ -14,28 +14,39 @@ import {
   formatMonthLabelBn, getDhakaTodayISO, lastDayOfMonth, toBnDigits,
 } from "@/lib/date";
 import { cn } from "@/lib/utils";
+import { canMemberSelfEditMeal, defaultDateForMonth } from "@/lib/validators/meal";
 import {
-  canMemberSelfEditMeal, defaultDateForMonth, type MealCounts,
-} from "@/lib/validators/meal";
+  extractEntrySlots,
+  resolveMessMealSlots,
+  sumMealSlots,
+  type MealSlotConfig,
+} from "@/lib/meal-slots";
 
 interface MealMember { id: string; displayName: string; role: string; status: string }
-interface MealEntryRow extends MealCounts {
-  id: string; memberId: string; date: string; totalMeals: number; runningTotalMeals: number;
+type SlotRecord = Record<string, number>;
+interface MealEntryRow {
+  id: string; memberId: string; date: string;
+  breakfast: number; lunch: number; dinner: number; guestMeals: number;
+  slots?: SlotRecord;
+  totalMeals: number; runningTotalMeals: number;
 }
 interface MealsResponse {
-  monthStatus: string; mealCutoffHour: number; myMembershipId: string; myRole: string;
+  monthStatus: string; mealCutoffHour: number; mealSlots?: MealSlotConfig[];
+  myMembershipId: string; myRole: string;
   members: MealMember[]; entries: MealEntryRow[];
-  memberTotals: Record<string, MealCounts & { totalMeals: number }>;
+  memberTotals: Record<string, { totalMeals: number; slots?: SlotRecord }>;
   dateTotals: Array<{ date: string; totalMeals: number; runningTotalMeals: number }>;
 }
 
-const ZERO: MealCounts = { breakfast: 0, lunch: 0, dinner: 0, guestMeals: 0 };
-const FIELDS: Array<{ key: keyof MealCounts; label: string; max: number }> = [
-  { key: "breakfast", label: "সকাল", max: 5 },
-  { key: "lunch", label: "দুপুর", max: 5 },
-  { key: "dinner", label: "রাত", max: 5 },
-  { key: "guestMeals", label: "গেস্ট", max: 20 },
-];
+const zeroSlots = (slots: MealSlotConfig[]): SlotRecord =>
+  Object.fromEntries(slots.map((s) => [s.key, 0]));
+const defaultSlots = (slots: MealSlotConfig[], keep?: SlotRecord): SlotRecord =>
+  Object.fromEntries(
+    slots.map((s) => [
+      s.key,
+      s.key === "guestMeals" && keep ? (keep.guestMeals ?? 0) : s.defaultCount,
+    ]),
+  );
 const ROLE_LABEL: Record<string, string> = {
   manager: "ম্যানেজার", co_manager: "কো-ম্যানেজার", member: "সদস্য",
 };
@@ -52,8 +63,7 @@ async function api<T>(url: string, init?: RequestInit): Promise<T> {
 }
 
 const fmt = (n: number) => toBnDigits(Number(n.toFixed(2)));
-const rowTotal = (c: MealCounts) =>
-  Number((c.breakfast + c.lunch + c.dinner + c.guestMeals).toFixed(2));
+const rowTotal = (c: SlotRecord) => sumMealSlots(c);
 
 const MONTHS_BN_SHORT = ["জানু", "ফেব্রু", "মার্চ", "এপ্রিল", "মে", "জুন",
   "জুলাই", "আগস্ট", "সেপ্টে", "অক্টো", "নভে", "ডিসে"];
@@ -98,14 +108,15 @@ function Stepper({ label, value, max, disabled, onChange }: {
   );
 }
 
-function CountsEditor({ counts, disabled, onChange }: {
-  counts: MealCounts; disabled?: boolean; onChange: (c: MealCounts) => void;
+function CountsEditor({ slots, counts, disabled, onChange }: {
+  slots: MealSlotConfig[]; counts: SlotRecord; disabled?: boolean;
+  onChange: (c: SlotRecord) => void;
 }) {
   return (
     <div className="grid grid-cols-1 gap-2 min-[420px]:grid-cols-2">
-      {FIELDS.map((f) => (
-        <Stepper key={f.key} label={f.label} value={counts[f.key]} max={f.max}
-          disabled={disabled}
+      {slots.map((f) => (
+        <Stepper key={f.key} label={f.label} value={counts[f.key] ?? 0}
+          max={f.max ?? 5} disabled={disabled}
           onChange={(v) => onChange({ ...counts, [f.key]: v })} />
       ))}
     </div>
@@ -138,7 +149,7 @@ export default function MealsPage() {
   };
 
   const bulkSave = useMutation({
-    mutationFn: (vars: { date: string; entries: Array<MealCounts & { memberId: string }> }) =>
+    mutationFn: (vars: { date: string; entries: Array<{ memberId: string; slots: SlotRecord }> }) =>
       api(`/api/messes/${activeMessId}/months/${selectedMonth}/meals/bulk`, {
         method: "PUT", body: JSON.stringify(vars),
       }),
@@ -146,7 +157,7 @@ export default function MealsPage() {
     onError: (e: Error) => showToast(e.message, "error"),
   });
   const selfSave = useMutation({
-    mutationFn: (vars: MealCounts & { date: string }) =>
+    mutationFn: (vars: { date: string; slots: SlotRecord }) =>
       api(`/api/messes/${activeMessId}/months/${vars.date.slice(0, 7)}/meals/self`, {
         method: "PUT", body: JSON.stringify(vars),
       }),
@@ -157,6 +168,7 @@ export default function MealsPage() {
   if (!activeMessId) return <p>আগে একটি মেস বেছে নিন।</p>;
   if (isLoading || !data) return <MealsSkeleton />;
 
+  const mealSlots = resolveMessMealSlots(data.mealSlots);
   const privileged = data.myRole === "manager" || data.myRole === "co_manager";
   const locked = data.monthStatus === "locked";
   const tab = tabChoice ?? (privileged ? "matrix" : "self");
@@ -222,7 +234,8 @@ export default function MealsPage() {
 
       {tab === "matrix" && privileged && (
         <MatrixTab
-          key={`${selectedMonth}-${matrixDate}`}
+          key={`${selectedMonth}-${matrixDate}-${mealSlots.map((s) => s.key).join(",")}`}
+          mealSlots={mealSlots}
           date={matrixDate}
           monthKey={selectedMonth}
           members={activeMembers}
@@ -236,6 +249,7 @@ export default function MealsPage() {
 
       {tab === "self" && (
         <SelfTab
+          mealSlots={mealSlots}
           cutoffHour={data.mealCutoffHour}
           myRole={data.myRole}
           locked={locked}
@@ -245,34 +259,36 @@ export default function MealsPage() {
         />
       )}
 
-      {tab === "log" && <LogTab data={data} />}
+      {tab === "log" && <LogTab data={data} mealSlots={mealSlots} />}
 
       <ToastBanner toast={toast} />
     </div>
   );
 }
 
-function MatrixTab({ date, monthKey, members, entries, locked, saving, onDateChange, onSave }: {
+function MatrixTab({ mealSlots, date, monthKey, members, entries, locked, saving, onDateChange, onSave }: {
+  mealSlots: MealSlotConfig[];
   date: string; monthKey: string; members: MealMember[]; entries: MealEntryRow[];
   locked: boolean; saving: boolean;
   onDateChange: (d: string) => void;
-  onSave: (entries: Array<MealCounts & { memberId: string }>) => void;
+  onSave: (entries: Array<{ memberId: string; slots: SlotRecord }>) => void;
 }) {
   const initial = useMemo(() => {
-    const init: Record<string, MealCounts> = {};
+    const init: Record<string, SlotRecord> = {};
     for (const m of members) {
       const e = entries.find((x) => x.memberId === m.id);
       init[m.id] = e
-        ? { breakfast: e.breakfast, lunch: e.lunch, dinner: e.dinner, guestMeals: e.guestMeals }
-        : { ...ZERO };
+        ? { ...zeroSlots(mealSlots), ...extractEntrySlots(
+            { ...e, customSlots: e.slots }, mealSlots) }
+        : zeroSlots(mealSlots);
     }
     return init;
     // entries/members are fixed for this keyed tab instance
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
-  const [rows, setRows] = useState<Record<string, MealCounts>>(initial);
+  const [rows, setRows] = useState<Record<string, SlotRecord>>(initial);
   const dirty = JSON.stringify(rows) !== JSON.stringify(initial);
-  const dailyTotal = members.reduce((s, m) => s + rowTotal(rows[m.id] ?? ZERO), 0);
+  const dailyTotal = members.reduce((s, m) => s + rowTotal(rows[m.id] ?? zeroSlots(mealSlots)), 0);
   const min = `${monthKey}-01`;
   const max = lastDayOfMonth(monthKey);
 
@@ -298,12 +314,13 @@ function MatrixTab({ date, monthKey, members, entries, locked, saving, onDateCha
         <button type="button" disabled={locked}
           className="min-h-11 min-w-0 truncate whitespace-nowrap rounded-xl border bg-card px-3 text-sm font-semibold active:scale-[0.98] transition-all duration-150 shadow-xs disabled:opacity-40"
           onClick={() => setRows(Object.fromEntries(members.map((m) => [m.id,
-            { breakfast: 0.5, lunch: 1, dinner: 1, guestMeals: rows[m.id]?.guestMeals ?? 0 }])) )}>
-          ডিফল্ট (০.৫/১/১)
+            defaultSlots(mealSlots, rows[m.id])])) )}>
+          ডিফল্ট ({mealSlots.filter((x) => x.key !== "guestMeals")
+            .map((x) => fmt(x.defaultCount)).join("/")})
         </button>
         <button type="button" disabled={locked}
           className="min-h-11 min-w-0 truncate whitespace-nowrap rounded-xl border bg-card px-3 text-sm font-semibold active:scale-[0.98] transition-all duration-150 shadow-xs disabled:opacity-40"
-          onClick={() => setRows(Object.fromEntries(members.map((m) => [m.id, { ...ZERO }])) )}>
+          onClick={() => setRows(Object.fromEntries(members.map((m) => [m.id, zeroSlots(mealSlots)])) )}>
           সব ০ করুন
         </button>
       </div>
@@ -315,10 +332,10 @@ function MatrixTab({ date, monthKey, members, entries, locked, saving, onDateCha
               <Avatar name={m.displayName} />
               <span className="min-w-0 flex-1 truncate font-semibold">{m.displayName}</span>
               <span className="shrink-0 rounded-full bg-emerald-500/10 px-3 py-1 text-sm font-bold tabular-nums text-emerald-700 dark:text-emerald-300">
-                মোট: {fmt(rowTotal(rows[m.id] ?? ZERO))}
+                মোট: {fmt(rowTotal(rows[m.id] ?? zeroSlots(mealSlots)))}
               </span>
             </div>
-            <CountsEditor counts={rows[m.id] ?? ZERO} disabled={locked}
+            <CountsEditor slots={mealSlots} counts={rows[m.id] ?? zeroSlots(mealSlots)} disabled={locked}
               onChange={(c) => setRows((r) => ({ ...r, [m.id]: c }))} />
           </div>
         ))}
@@ -343,7 +360,7 @@ function MatrixTab({ date, monthKey, members, entries, locked, saving, onDateCha
           <button type="button"
             className="min-h-11 shrink-0 whitespace-nowrap rounded-xl bg-emerald-600 px-4 font-semibold active:scale-[0.98] transition-all duration-150 text-white shadow-xs disabled:opacity-40 sm:px-5"
             disabled={locked || saving || members.length === 0}
-            onClick={() => onSave(members.map((m) => ({ memberId: m.id, ...(rows[m.id] ?? ZERO) })))}>
+            onClick={() => onSave(members.map((m) => ({ memberId: m.id, slots: rows[m.id] ?? zeroSlots(mealSlots) })))}>
             {saving ? "সংরক্ষণ হচ্ছে…" : "মিল সংরক্ষণ করুন"}
           </button>
         </div>
@@ -352,23 +369,25 @@ function MatrixTab({ date, monthKey, members, entries, locked, saving, onDateCha
   );
 }
 
-function SelfTab({ cutoffHour, myRole, locked, myEntries, saving, onSave }: {
+function SelfTab({ mealSlots, cutoffHour, myRole, locked, myEntries, saving, onSave }: {
+  mealSlots: MealSlotConfig[];
   cutoffHour: number; myRole: string; locked: boolean;
   myEntries: MealEntryRow[]; saving: boolean;
-  onSave: (vars: MealCounts & { date: string }) => void;
+  onSave: (vars: { date: string; slots: SlotRecord }) => void;
 }) {
   const today = getDhakaTodayISO();
   const tomorrow = addDaysISO(today, 1);
   const dayAfter = addDaysISO(today, 2);
   const [date, setDate] = useState(tomorrow);
   const existing = myEntries.find((e) => e.date === date);
-  const [countsState, setCountsState] = useState<{ date: string; counts: MealCounts } | null>(null);
+  const [countsState, setCountsState] = useState<{ date: string; counts: SlotRecord } | null>(null);
   const counts =
     countsState?.date === date
       ? countsState.counts
       : existing
-        ? { breakfast: existing.breakfast, lunch: existing.lunch, dinner: existing.dinner, guestMeals: existing.guestMeals }
-        : { breakfast: 0.5, lunch: 1, dinner: 1, guestMeals: 0 };
+        ? { ...zeroSlots(mealSlots), ...extractEntrySlots(
+            { ...existing, customSlots: existing.slots }, mealSlots) }
+        : defaultSlots(mealSlots);
   const check = myRole === "member"
     ? canMemberSelfEditMeal(date, cutoffHour)
     : { allowed: true as const };
@@ -402,7 +421,7 @@ function SelfTab({ cutoffHour, myRole, locked, myEntries, saving, onSave }: {
         className="min-h-11 w-full min-w-0 max-w-full rounded-xl border bg-card px-3 text-center text-sm tabular-nums shadow-xs"
         onChange={(e) => e.target.value && setDate(e.target.value)} />
       <div className="rounded-2xl border bg-card p-5 shadow-xs">
-        <CountsEditor counts={counts} disabled={disabled}
+        <CountsEditor slots={mealSlots} counts={counts} disabled={disabled}
           onChange={(c) => setCountsState({ date, counts: c })} />
         <p className="mt-3 text-sm tabular-nums">
           মোট: <strong>{fmt(rowTotal(counts))}</strong> মিল
@@ -413,14 +432,14 @@ function SelfTab({ cutoffHour, myRole, locked, myEntries, saving, onSave }: {
       <button type="button"
         className="min-h-11 rounded-xl bg-emerald-600 px-5 font-semibold active:scale-[0.98] transition-all duration-150 text-white shadow-xs disabled:opacity-40"
         disabled={disabled || saving}
-        onClick={() => onSave({ date, ...counts })}>
+        onClick={() => onSave({ date, slots: counts })}>
         {saving ? "সংরক্ষণ হচ্ছে…" : "আমার মিল সংরক্ষণ করুন"}
       </button>
     </div>
   );
 }
 
-function LogTab({ data }: { data: MealsResponse }) {
+function LogTab({ data, mealSlots }: { data: MealsResponse; mealSlots: MealSlotConfig[] }) {
   const [search, setSearch] = useState("");
   const nameOf = useMemo(
     () => new Map(data.members.map((m) => [m.id, m.displayName])),
@@ -497,28 +516,35 @@ function LogTab({ data }: { data: MealsResponse }) {
               </span>
             </div>
             <div className="w-full min-w-0 overflow-x-auto">
-              <table className="w-full min-w-[420px] text-sm">
+              <table className="w-full text-sm"
+                style={{ minWidth: `${180 + mealSlots.length * 64}px` }}>
                 <thead>
                   <tr className="border-b text-left text-muted-foreground">
                     <th className="py-2 pr-2 font-medium">সদস্য</th>
-                    <th className="py-2 pr-2 font-medium">সকাল</th>
-                    <th className="py-2 pr-2 font-medium">দুপুর</th>
-                    <th className="py-2 pr-2 font-medium">রাত</th>
-                    <th className="py-2 pr-2 font-medium">গেস্ট</th>
+                    {mealSlots.map((slot) => (
+                      <th key={slot.key} className="whitespace-nowrap py-2 pr-2 font-medium">
+                        {slot.label}
+                      </th>
+                    ))}
                     <th className="py-2 font-medium">মোট</th>
                   </tr>
                 </thead>
                 <tbody>
-                  {rows.map((e) => (
-                    <tr key={e.id} className="border-b tabular-nums last:border-0">
-                      <td className="py-2 pr-2 font-medium">{nameOf.get(e.memberId) ?? "—"}</td>
-                      <td className="py-2 pr-2">{fmt(e.breakfast)}</td>
-                      <td className="py-2 pr-2">{fmt(e.lunch)}</td>
-                      <td className="py-2 pr-2">{fmt(e.dinner)}</td>
-                      <td className="py-2 pr-2">{fmt(e.guestMeals)}</td>
-                      <td className="py-2 font-semibold">{fmt(e.totalMeals)}</td>
-                    </tr>
-                  ))}
+                  {rows.map((e) => {
+                    const values = extractEntrySlots(
+                      { ...e, customSlots: e.slots }, mealSlots);
+                    return (
+                      <tr key={e.id} className="border-b tabular-nums last:border-0">
+                        <td className="py-2 pr-2 font-medium">{nameOf.get(e.memberId) ?? "—"}</td>
+                        {mealSlots.map((slot) => (
+                          <td key={slot.key} className="py-2 pr-2">
+                            {fmt(values[slot.key] ?? 0)}
+                          </td>
+                        ))}
+                        <td className="py-2 font-semibold">{fmt(e.totalMeals)}</td>
+                      </tr>
+                    );
+                  })}
                 </tbody>
               </table>
             </div>

@@ -4,6 +4,7 @@ import type { IMess } from "@/models/Mess";
 import type { IMessMembership } from "@/models/MessMembership";
 import type { PublicMembership, PublicMess } from "./mess-types";
 import type { MessRole } from "@/types/domain";
+import { resolveMessMealSlots } from "@/lib/meal-slots";
 
 export function serializeMess(
   mess: HydratedDocument<IMess>,
@@ -17,6 +18,7 @@ export function serializeMess(
     plan: mess.plan,
     planExpiresAt: mess.planExpiresAt ? new Date(mess.planExpiresAt).toISOString() : null,
     mealCutoffHour: mess.mealCutoffHour,
+    mealSlots: resolveMessMealSlots(mess.mealSlots),
     createdBy: String(mess.createdBy),
     ...(opts.role ? { role: opts.role } : {}),
     ...(opts.activeMemberCount !== undefined ? { activeMemberCount: opts.activeMemberCount } : {}),

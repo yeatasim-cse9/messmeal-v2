@@ -92,3 +92,11 @@ diff আগে/পরে stacked labels. PageHeader title+CTA one row, badges+su
 below. StatStrip value text-sm@360, subs shortened zero truncation.
 Titles line-clamp-2; footer Pencil/Trash2 size-3.5; chips px-2.5 py-1.5.
 Meals steppers right-aligned, date navigator centered, save bar nowrap.
+
+## Task 34 meal slots
+Meal slots are per-mess config (`lib/meal-slots.ts` presets
+regular/ramadan/two_meal; unset = regular). Settings card
+"মিল স্লট কাস্টমাইজেশন": 3 preset buttons grid-cols-3, editable
+1–6 slot rows (name input + default select ০–২ + remove), add/save
+rounded-xl. Meals matrix/self/log render configured slots
+dynamically; historical entries keep their recorded total.
