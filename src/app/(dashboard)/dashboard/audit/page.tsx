@@ -1,7 +1,7 @@
 "use client";
 
-import { useInfiniteQuery } from "@tanstack/react-query";
-import { useState } from "react";
+import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
+import { useMemo, useState } from "react";
 import {
   AlertCircle,
   CalendarClock,
@@ -25,10 +25,12 @@ import { AuditSkeleton } from "@/components/ui/Skeleton";
 import {
   extractChangedFields,
   formatDhakaDateTime,
+  getAuditDiffKind,
   type AuditCategory,
   type AuditTone,
 } from "@/lib/audit-format";
 import { formatMonthLabelBn, toBnDigits } from "@/lib/date";
+import type { PublicMembership } from "@/lib/mess-types";
 import { cn } from "@/lib/utils";
 
 interface AuditItem {
@@ -124,6 +126,25 @@ export default function AuditPage() {
     },
     getNextPageParam: (last) => last.nextCursor ?? undefined,
   });
+
+  // Member names resolve paidByMemberId/memberId etc. so raw ObjectIds
+  // never render; unresolved ids are omitted by extractChangedFields.
+  const membersQuery = useQuery({
+    queryKey: ["members", activeMessId],
+    enabled: !!activeMessId,
+    queryFn: () =>
+      api<{ members: PublicMembership[] }>(
+        `/api/messes/${activeMessId}/members?includeLeft=true`,
+      ),
+    staleTime: 30_000,
+  });
+  const memberNames = useMemo(
+    () =>
+      new Map(
+        (membersQuery.data?.members ?? []).map((m) => [m.id, m.displayName]),
+      ),
+    [membersQuery.data],
+  );
 
   // Server `q` already matches action/entityType case-insensitively; this
   // client pass (same fields plus Bengali label and actor) keeps the visible
@@ -299,7 +320,10 @@ export default function AuditPage() {
           <ol className="min-w-0 space-y-3">
             {items.map((item) => {
               const Icon = CATEGORY_ICON[item.category] ?? Receipt;
-              const diffs = extractChangedFields(item.before, item.after);
+              const diffs = extractChangedFields(item.before, item.after, {
+                memberNames,
+              });
+              const diffKind = getAuditDiffKind(item.before, item.after);
               const open = openId === item.id;
               return (
                 <li
@@ -338,10 +362,16 @@ export default function AuditPage() {
                           type="button"
                           aria-expanded={open}
                           onClick={() => setOpenId(open ? null : item.id)}
-                          className="mt-3 inline-flex min-h-10 items-center gap-1.5 rounded-xl border px-3.5 text-sm font-semibold active:scale-[0.98] transition-all duration-150 hover:bg-accent"
+                          className="mt-3 inline-flex min-h-10 max-w-full flex-nowrap items-center gap-1.5 whitespace-nowrap rounded-xl border px-3 text-[13px] font-semibold sm:px-3.5 sm:text-sm active:scale-[0.98] transition-all duration-150 hover:bg-accent"
                         >
-                          {open ? "পার্থক্য লুকান" : "আগে-পরের পার্থক্য দেখুন"}
-                          <span className="inline-flex min-h-6 items-center rounded-xl bg-emerald-500/10 px-2 text-xs font-semibold text-emerald-700 dark:text-emerald-400">
+                          {open
+                            ? "বিস্তারিত লুকান"
+                            : diffKind === "create"
+                              ? "বিস্তারিত দেখুন"
+                              : diffKind === "delete"
+                                ? "মুছে ফেলা তথ্য দেখুন"
+                                : "আগে-পরের পার্থক্য দেখুন"}
+                          <span className="inline-flex min-h-6 shrink-0 items-center whitespace-nowrap rounded-xl bg-emerald-500/10 px-2 text-xs font-semibold text-emerald-700 dark:text-emerald-400">
                             {toBnDigits(diffs.length)}টি ক্ষেত্র
                           </span>
                           <ChevronDown
@@ -351,31 +381,50 @@ export default function AuditPage() {
                         </button>
                       )}
                       {open && diffs.length > 0 && (
-                        <div className="mt-3 min-w-0 overflow-x-auto rounded-xl border">
-                          <table className="w-full min-w-[26rem] text-sm">
-                            <thead>
-                              <tr className="bg-muted/60 text-left text-xs text-muted-foreground">
-                                <th className="px-3 py-2.5 font-semibold">ক্ষেত্র</th>
-                                <th className="px-3 py-2.5 font-semibold">আগে</th>
-                                <th className="px-3 py-2.5 font-semibold">পরে</th>
-                              </tr>
-                            </thead>
-                            <tbody>
+                        <div className="mt-3 min-w-0 rounded-xl border bg-muted/30 px-3.5 py-1">
+                          {diffKind === "update" ? (
+                            <ul className="min-w-0 divide-y">
                               {diffs.map((d) => (
-                                <tr key={d.field} className="border-t align-top">
-                                  <td className="break-all px-3 py-2.5 font-mono text-xs">
-                                    {d.field}
-                                  </td>
-                                  <td className="break-words px-3 py-2.5 tabular-nums text-rose-600 dark:text-rose-400">
+                                <li key={d.field} className="min-w-0 py-3">
+                                  <p className="text-xs font-semibold text-muted-foreground">
+                                    {d.labelBn}
+                                  </p>
+                                  <p className="mt-1.5 min-w-0 break-words text-sm tabular-nums text-rose-600 line-through decoration-rose-400/70 [overflow-wrap:anywhere] dark:text-rose-400">
                                     {d.beforeText}
-                                  </td>
-                                  <td className="break-words px-3 py-2.5 font-medium tabular-nums text-emerald-700 dark:text-emerald-400">
-                                    → {d.afterText}
-                                  </td>
-                                </tr>
+                                  </p>
+                                  <p className="mt-1.5 flex min-w-0 items-start gap-1.5">
+                                    <span
+                                      aria-hidden
+                                      className="shrink-0 pt-1 text-sm font-semibold text-muted-foreground"
+                                    >
+                                      →
+                                    </span>
+                                    <span className="min-w-0 max-w-full whitespace-normal break-words rounded-full bg-emerald-500/10 px-2.5 py-1 text-sm font-semibold tabular-nums text-emerald-700 [overflow-wrap:anywhere] dark:text-emerald-400">
+                                      {d.afterText}
+                                    </span>
+                                  </p>
+                                </li>
                               ))}
-                            </tbody>
-                          </table>
+                            </ul>
+                          ) : (
+                            <dl className="min-w-0 divide-y">
+                              {diffs.map((d) => (
+                                <div
+                                  key={d.field}
+                                  className="grid min-w-0 grid-cols-1 gap-0.5 py-2.5 sm:grid-cols-[10rem_minmax(0,1fr)] sm:gap-3"
+                                >
+                                  <dt className="min-w-0 break-words text-xs font-semibold text-muted-foreground sm:pt-0.5 sm:text-sm">
+                                    {d.labelBn}
+                                  </dt>
+                                  <dd className="min-w-0 break-words text-sm font-medium tabular-nums [overflow-wrap:anywhere]">
+                                    {diffKind === "delete"
+                                      ? d.beforeText
+                                      : d.afterText}
+                                  </dd>
+                                </div>
+                              ))}
+                            </dl>
+                          )}
                         </div>
                       )}
                     </div>

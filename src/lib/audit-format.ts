@@ -1,4 +1,4 @@
-import { toBnDigits } from "./date";
+import { formatMonthLabelBn, toBnDigits } from "./date";
 import { formatBDT } from "./money";
 
 export const AUDIT_CATEGORIES = [
@@ -84,61 +84,366 @@ export function auditActionsForCategory(
     .map(([action]) => action);
 }
 
+/** Internal/noise keys that must never render in the audit detail. */
 const SKIP_KEYS = new Set([
+  "id",
   "_id",
   "__v",
-  "updatedAt",
-  "createdAt",
+  "version",
   "messId",
   "monthId",
+  "entityId",
+  "expenseId",
+  "actorUserId",
+  "userId",
+  "firebaseUid",
+  "createdBy",
+  "updatedBy",
+  "updatedByEmail",
+  "verifiedBy",
+  "resolvedByUserId",
+  "createdAt",
+  "updatedAt",
+  "isDeleted",
+  "inviteCode",
+  "claimCode",
+  "transferKey",
+  "settledTransferKeys",
   // Receipt data URLs must never render in the audit diff.
   "receiptImage",
 ]);
+
+/**
+ * Secondary fields whose zero/false value carries no information on a
+ * creation/deletion snapshot (e.g. a fresh expense always has ৳০ বাকি শোধ).
+ * On an update they still show, because changing to/from zero is the change.
+ */
+const ZERO_ONLY_INTERNAL_KEYS = new Set([
+  "bakiPaidPaisa",
+  "bakiRemainingPaisa",
+  "guest",
+  "guestMeals",
+  "hasReceipt",
+]);
+
+/** Bengali label for every field that can appear in an audit payload. */
+export const AUDIT_FIELD_LABELS_BN: Record<string, string> = {
+  date: "তারিখ",
+  desc: "বিবরণ",
+  description: "বিবরণ",
+  name: "নাম",
+  displayName: "সদস্যের নাম",
+  category: "ধরন",
+  source: "উৎস",
+  amountPaisa: "পরিমাণ",
+  bakiPaidPaisa: "বাকি শোধ",
+  bakiRemainingPaisa: "বাকি আছে",
+  paidByMemberId: "পরিশোধকারী",
+  memberId: "সদস্য",
+  status: "অবস্থা",
+  role: "ভূমিকা",
+  totalMeals: "মোট মিল",
+  breakfast: "সকাল",
+  lunch: "দুপুর",
+  dinner: "রাত",
+  guest: "গেস্ট",
+  guestMeals: "গেস্ট মিল",
+  isPaid: "বিল পরিশোধ",
+  trxId: "TrxID",
+  method: "মাধ্যম",
+  note: "নোট",
+  carryForward: "জের স্থানান্তর",
+  monthKey: "মাস",
+  // Other plausible payload keys (serializers + inline audit payloads).
+  paidFrom: "পরিশোধের উৎস",
+  paidAt: "পরিশোধের সময়",
+  assignedMemberId: "দায়িত্বপ্রাপ্ত সদস্য",
+  assignedName: "দায়িত্বপ্রাপ্ত সদস্য",
+  raisedByMemberId: "প্রশ্নকারী সদস্য",
+  raisedByName: "প্রশ্নকারী",
+  resolutionNote: "মীমাংসার নোট",
+  resolvedAt: "মীমাংসার সময়",
+  entityType: "এন্ট্রির ধরন",
+  hasReceipt: "রসিদের ছবি",
+  splitAmongMemberIds: "ভাগ হবে যাদের মধ্যে",
+  memberIds: "সদস্যরা",
+  previousManagerId: "আগের ম্যানেজার",
+  phone: "মোবাইল নম্বর",
+  senderPhone: "প্রেরকের মোবাইল নম্বর",
+  claimStatus: "অ্যাকাউন্ট লিংক অবস্থা",
+  joinedAt: "যোগ দেওয়ার তারিখ",
+  leftAt: "বিদায়ের সময়",
+  archivedAt: "আর্কাইভের সময়",
+  mealCutoffHour: "মিল কাটঅফের সময়",
+  inviteCodeRotated: "ইনভাইট লিংক নতুন করা",
+  inviteCodeRegenerated: "ইনভাইট লিংক নতুন করা",
+  currency: "মুদ্রা",
+  plan: "প্ল্যান",
+  gateway: "পেমেন্ট গেটওয়ে",
+  billingCycle: "বিলিং চক্র",
+  durationDays: "মেয়াদ (দিন)",
+  validFrom: "মেয়াদ শুরু",
+  validUntil: "মেয়াদ শেষ",
+  requestedByName: "আবেদনকারী",
+  requestedByEmail: "আবেদনকারীর ইমেইল",
+  bkashNumber: "বিকাশ নম্বর",
+  nagadNumber: "নগদ নম্বর",
+  settled: "সেটেলমেন্ট সম্পন্ন",
+  updatedCount: "আপডেট হওয়া এন্ট্রি",
+  totalMealsForDate: "ওই দিনের মোট মিল",
+  nextMonthKey: "পরের মাস",
+  carryForwardSourceMonthKey: "জেরের উৎস মাস",
+  carriedCount: "জের নেওয়া সদস্য",
+  clearedNextMonthCarryForward: "পরের মাসের জের মোছা",
+  mealRatePaisa: "প্রতি মিলের হার",
+  cashInHandPaisa: "হাতে নগদ",
+  bakiDuePaisa: "দোকানে বাকি",
+  totalDepositsPaisa: "মোট জমা",
+  expenseBakiPaidPaisa: "খরচের বাকি শোধ",
+  totalAmountPaisa: "মোট পরিমাণ",
+  openingBalancePaisa: "শুরুর জের",
+  openingBalances: "শুরুর জের",
+  balancePaisa: "ব্যালান্স",
+  duePaisa: "বকেয়া",
+  sharePaisa: "ভাগের পরিমাণ",
+  mealCostPaisa: "মিলের খরচ",
+  members: "সদস্য",
+  meals: "মিল",
+  expenses: "খরচ",
+  bills: "বিল",
+  deposits: "জমা",
+  type: "ধরন",
+};
+
+/** Display order: identity first, money next, the rest as encountered. */
+const FIELD_ORDER = [
+  "date", "monthKey", "name", "desc", "description", "displayName",
+  "memberId", "paidByMemberId", "assignedMemberId", "assignedName",
+  "raisedByMemberId", "raisedByName", "previousManagerId",
+  "category", "source", "paidFrom", "amountPaisa", "bakiPaidPaisa",
+  "bakiRemainingPaisa", "method", "trxId", "isPaid", "paidAt",
+  "breakfast", "lunch", "dinner", "guest", "guestMeals", "totalMeals",
+  "role", "status", "claimStatus", "note",
+];
+
+/** Enum value -> Bengali, keyed by field where the meaning differs. */
+const ENUM_LABELS_BN: Record<string, Record<string, string>> = {
+  category: {
+    bazaar: "বাজার", other: "অন্যান্য", electricity: "বিদ্যুৎ",
+    gas: "গ্যাস", water: "পানি", internet: "ইন্টারনেট",
+    rent: "বাসা ভাড়া", utility: "ইউটিলিটি", maid: "কাজের লোক",
+  },
+  source: { shared: "মেস ফান্ড", mess_fund: "মেস ফান্ড", personal: "ব্যক্তিগত", baki: "দোকানে বাকি", shop_baki: "দোকানে বাকি" },
+  paidFrom: { shared: "মেস ফান্ড", mess_fund: "মেস ফান্ড", personal: "ব্যক্তিগত", baki: "দোকানে বাকি", shop_baki: "দোকানে বাকি" },
+  status: {
+    active: "সক্রিয়", left: "বিদায় নিয়েছেন", open: "খোলা",
+    locked: "লকড", pending: "পেন্ডিং", verified: "ভেরিফায়েড",
+    rejected: "বাতিল", scheduled: "নির্ধারিত", done: "সম্পন্ন",
+    completed: "সম্পন্ন", resolved: "মীমাংসা হয়েছে",
+    expired: "মেয়াদ শেষ", failed: "ব্যর্থ", archived: "আর্কাইভ করা",
+  },
+  role: { manager: "ম্যানেজার", co_manager: "কো-ম্যানেজার", member: "সদস্য" },
+  method: {
+    bkash: "বিকাশ", nagad: "নগদ", rocket: "রকেট",
+    cash: "নগদ টাকা", bank: "ব্যাংক", manual: "ম্যানুয়াল",
+  },
+  gateway: { bkash: "বিকাশ", sslcommerz: "SSLCommerz", manual: "ম্যানুয়াল" },
+  claimStatus: { claimed: "লিংক করা", unclaimed: "লিংক করা হয়নি" },
+  plan: { free: "ফ্রি", pro: "প্রো" },
+  billingCycle: { monthly: "মাসিক", yearly: "বার্ষিক" },
+  currency: { BDT: "টাকা" },
+  entityType: {
+    Expense: "খরচ", Bill: "বিল", Deposit: "জমা", MealEntry: "মিল",
+    Member: "সদস্য", MessMembership: "সদস্য", Mess: "মেস", Month: "মাস",
+    BakiPayment: "বাকি পরিশোধ", BazaarDuty: "বাজার ডিউটি",
+    EntryFlag: "প্রশ্ন", Subscription: "সাবস্ক্রিপশন",
+  },
+};
+
+const OBJECT_ID_RE = /^[a-f0-9]{24}$/i;
+const OBJECT_ID_ANYWHERE_RE = /[a-f0-9]{24}/gi;
+const ISO_DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
+const MONTH_KEY_RE = /^\d{4}-(0[1-9]|1[0-2])$/;
+const ISO_DATETIME_RE = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/;
+
+export type AuditMemberNames = ReadonlyMap<string, string> | Record<string, string>;
+
+export interface AuditFormatOptions {
+  /** Membership id -> display name, used to hide raw ObjectIds. */
+  memberNames?: AuditMemberNames;
+}
+
+function resolveMemberName(
+  id: string,
+  memberNames?: AuditMemberNames,
+): string | null {
+  if (!memberNames) return null;
+  const name =
+    memberNames instanceof Map
+      ? memberNames.get(id)
+      : (memberNames as Record<string, string>)[id];
+  return name?.trim() ? name : null;
+}
+
+export function auditFieldLabelBn(field: string): string {
+  return AUDIT_FIELD_LABELS_BN[field] ?? field;
+}
 
 function isPlainObject(v: unknown): v is Record<string, unknown> {
   return typeof v === "object" && v !== null && !Array.isArray(v);
 }
 
-function formatValue(field: string, value: unknown): string {
-  if (value === null || value === undefined || value === "") return "—";
-  if (field.endsWith("Paisa") && typeof value === "number") {
-    return formatBDT(value);
+function isEmptyValue(value: unknown): boolean {
+  return value === null || value === undefined || value === "";
+}
+
+/**
+ * Format one audit value in Bengali. Returns null when the value is an
+ * unresolved ObjectId that must be hidden rather than shown as hex.
+ */
+export function formatAuditValue(
+  field: string,
+  value: unknown,
+  options: AuditFormatOptions = {},
+): string | null {
+  const { memberNames } = options;
+  if (isEmptyValue(value)) return "—";
+  if (typeof value === "boolean") {
+    if (field === "isPaid") return value ? "পরিশোধ হয়েছে" : "পরিশোধ হয়নি";
+    if (field === "hasReceipt") return value ? "আছে" : "নেই";
+    if (field === "settled") return value ? "সম্পন্ন" : "বাকি";
+    return value ? "হ্যাঁ" : "না";
   }
-  if (typeof value === "boolean") return value ? "হ্যাঁ" : "না";
-  if (Array.isArray(value)) return `${toBnDigits(value.length)}টি`;
-  if (isPlainObject(value)) return JSON.stringify(value);
-  return String(value);
+  if (typeof value === "number") {
+    if (field.endsWith("Paisa")) return formatBDT(value);
+    if (field === "mealCutoffHour") {
+      return `${toBnDigits(String(value).padStart(2, "0"))}:০০`;
+    }
+    return toBnDigits(value);
+  }
+  if (Array.isArray(value)) {
+    if (value.length === 0) return "—";
+    const parts = value
+      .map((item) => formatAuditValue(field, item, options))
+      .filter((part): part is string => part !== null && part !== "—");
+    // e.g. splitAmongMemberIds with no resolvable names: hide, never hex.
+    if (parts.length === 0) return null;
+    const allPrimitive = value.every(
+      (item) => typeof item === "string" || typeof item === "number",
+    );
+    return allPrimitive ? parts.join(", ") : `${toBnDigits(value.length)}টি`;
+  }
+  if (isPlainObject(value)) {
+    // Never JSON.stringify: nested payloads can embed ObjectIds.
+    const parts = Object.entries(value)
+      .filter(([key, v]) => !SKIP_KEYS.has(key) && !isEmptyValue(v))
+      .map(([key, v]) => {
+        const text = formatAuditValue(key, v, options);
+        return text === null ? null : `${auditFieldLabelBn(key)}: ${text}`;
+      })
+      .filter((part): part is string => part !== null);
+    return parts.length > 0 ? parts.join(" · ") : null;
+  }
+  const text = String(value);
+  if (OBJECT_ID_RE.test(text)) return resolveMemberName(text, memberNames);
+  const enumLabel = ENUM_LABELS_BN[field]?.[text] ?? ENUM_LABELS_BN[field]?.[text.toLowerCase()];
+  if (enumLabel) return enumLabel;
+  if (MONTH_KEY_RE.test(text) && field.toLowerCase().includes("month")) {
+    return formatMonthLabelBn(text);
+  }
+  if (ISO_DATE_RE.test(text)) {
+    const [y, m, d] = text.split("-").map(Number);
+    return new Intl.DateTimeFormat("bn-BD", {
+      timeZone: "UTC", day: "numeric", month: "long", year: "numeric",
+    })
+      .format(new Date(Date.UTC(y!, m! - 1, d!)))
+      .replace(",", "");
+  }
+  if (ISO_DATETIME_RE.test(text)) return formatDhakaDateTime(text);
+  // Scrub any embedded ObjectId hex from free-form strings.
+  return text.replace(
+    OBJECT_ID_ANYWHERE_RE,
+    (hex) => resolveMemberName(hex, memberNames) ?? "•••",
+  );
 }
 
 export interface ChangedField {
   field: string;
+  labelBn: string;
   beforeText: string;
   afterText: string;
+}
+
+export type AuditDiffKind = "create" | "update" | "delete" | "none";
+
+/** Creation/deletion snapshots render as key-value lists, updates as diffs. */
+export function getAuditDiffKind(before: unknown, after: unknown): AuditDiffKind {
+  const hasBefore = isPlainObject(before);
+  const hasAfter = isPlainObject(after);
+  if (hasBefore && hasAfter) return "update";
+  if (hasAfter) return "create";
+  if (hasBefore) return "delete";
+  return "none";
 }
 
 export function extractChangedFields(
   before: unknown,
   after: unknown,
+  options: AuditFormatOptions = {},
 ): ChangedField[] {
-  const afterObj = isPlainObject(after) ? after : {};
+  const kind = getAuditDiffKind(before, after);
+  if (kind === "none") return [];
   const beforeObj = isPlainObject(before) ? before : null;
-  const keys = new Set([
-    ...Object.keys(beforeObj ?? {}),
-    ...Object.keys(afterObj),
-  ]);
+  const afterObj = isPlainObject(after) ? after : null;
+  const keys = [
+    ...new Set([
+      ...Object.keys(beforeObj ?? {}),
+      ...Object.keys(afterObj ?? {}),
+    ]),
+  ];
   const out: ChangedField[] = [];
   for (const field of keys) {
     if (SKIP_KEYS.has(field)) continue;
     const b = beforeObj?.[field];
-    const a = afterObj[field];
-    if (beforeObj && JSON.stringify(b) === JSON.stringify(a)) continue;
+    const a = afterObj?.[field];
+    if (kind === "update" && JSON.stringify(b) === JSON.stringify(a)) continue;
+    if (kind !== "update") {
+      // Snapshot: drop empty values and zero-only internal defaults.
+      const snapshot = kind === "create" ? a : b;
+      if (isEmptyValue(snapshot)) continue;
+      if (
+        ZERO_ONLY_INTERNAL_KEYS.has(field) &&
+        (snapshot === 0 || snapshot === false)
+      ) {
+        continue;
+      }
+    }
+    const beforeText = formatAuditValue(field, b, options);
+    const afterText = formatAuditValue(field, a, options);
+    // Unresolved ObjectId(s): omit the row instead of showing hex.
+    // (On update, one resolved side still shows with a placeholder.)
+    const unresolved =
+      kind === "create"
+        ? afterText === null
+        : kind === "delete"
+          ? beforeText === null
+          : beforeText === null && afterText === null;
+    if (unresolved) continue;
     out.push({
       field,
-      beforeText: formatValue(field, b),
-      afterText: formatValue(field, a),
+      labelBn: auditFieldLabelBn(field),
+      beforeText: beforeText ?? "অজানা সদস্য",
+      afterText: afterText ?? "অজানা সদস্য",
     });
   }
-  return out;
+  const rank = (field: string) => {
+    const i = FIELD_ORDER.indexOf(field);
+    return i === -1 ? FIELD_ORDER.length : i;
+  };
+  return out
+    .map((row, index) => ({ row, index }))
+    .sort((x, y) => rank(x.row.field) - rank(y.row.field) || x.index - y.index)
+    .map(({ row }) => row);
 }
 
 /** e.g. "২৪ ডিসেম্বর ২০২৬, রাত ১:০৪" — always Asia/Dhaka. */

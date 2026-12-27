@@ -1,8 +1,11 @@
 import { describe, expect, it } from "vitest";
 import {
   auditActionsForCategory,
+  auditFieldLabelBn,
   extractChangedFields,
+  formatAuditValue,
   formatDhakaDateTime,
+  getAuditDiffKind,
   getAuditMeta,
 } from "@/lib/audit-format";
 
@@ -50,8 +53,13 @@ describe("extractChangedFields", () => {
       { _id: "a", __v: 2, desc: "চাল ও ডাল", amountPaisa: 125050, messId: "m" },
     );
     expect(diffs).toEqual([
-      { field: "desc", beforeText: "চাল", afterText: "চাল ও ডাল" },
-      { field: "amountPaisa", beforeText: "৳১,০০০", afterText: "৳১,২৫০.৫০" },
+      { field: "desc", labelBn: "বিবরণ", beforeText: "চাল", afterText: "চাল ও ডাল" },
+      {
+        field: "amountPaisa",
+        labelBn: "পরিমাণ",
+        beforeText: "৳১,০০০",
+        afterText: "৳১,২৫০.৫০",
+      },
     ]);
   });
 
@@ -80,5 +88,136 @@ describe("formatDhakaDateTime", () => {
     expect(out).toContain("ডিসেম্বর");
     expect(out).toContain("২০২৬");
     expect(formatDhakaDateTime("not-a-date")).toBe("—");
+  });
+});
+
+describe("audit field labels and values (Task 32 part 1)", () => {
+  it("labels every user-listed key in Bengali", () => {
+    const expected: Record<string, string> = {
+      date: "তারিখ", desc: "বিবরণ", description: "বিবরণ", name: "নাম",
+      displayName: "সদস্যের নাম", category: "ধরন", source: "উৎস",
+      amountPaisa: "পরিমাণ", bakiPaidPaisa: "বাকি শোধ",
+      bakiRemainingPaisa: "বাকি আছে", paidByMemberId: "পরিশোধকারী",
+      memberId: "সদস্য", status: "অবস্থা", role: "ভূমিকা",
+      totalMeals: "মোট মিল", breakfast: "সকাল", lunch: "দুপুর",
+      dinner: "রাত", guest: "গেস্ট", isPaid: "বিল পরিশোধ",
+      trxId: "TrxID", method: "মাধ্যম", note: "নোট",
+      carryForward: "জের স্থানান্তর", monthKey: "মাস",
+    };
+    for (const [field, label] of Object.entries(expected)) {
+      expect(auditFieldLabelBn(field), field).toBe(label);
+    }
+  });
+
+  it("maps enum values to Bengali", () => {
+    expect(formatAuditValue("category", "bazaar")).toBe("বাজার");
+    expect(formatAuditValue("category", "other")).toBe("অন্যান্য");
+    expect(formatAuditValue("source", "shared")).toBe("মেস ফান্ড");
+    expect(formatAuditValue("source", "baki")).toBe("দোকানে বাকি");
+    expect(formatAuditValue("paidFrom", "personal")).toBe("ব্যক্তিগত");
+    expect(formatAuditValue("status", "pending")).toBe("পেন্ডিং");
+    expect(formatAuditValue("status", "verified")).toBe("ভেরিফায়েড");
+    expect(formatAuditValue("status", "locked")).toBe("লকড");
+    expect(formatAuditValue("role", "co_manager")).toBe("কো-ম্যানেজার");
+    expect(formatAuditValue("method", "bKash")).toBe("বিকাশ");
+    expect(formatAuditValue("method", "cash")).toBe("নগদ টাকা");
+    expect(formatAuditValue("claimStatus", "unclaimed")).toBe("লিংক করা হয়নি");
+    expect(formatAuditValue("isPaid", true)).toBe("পরিশোধ হয়েছে");
+    expect(formatAuditValue("isPaid", false)).toBe("পরিশোধ হয়নি");
+    expect(formatAuditValue("carryForward", true)).toBe("হ্যাঁ");
+  });
+
+  it("formats dates, month keys, meal numbers and paisa in Bengali", () => {
+    expect(formatAuditValue("date", "2026-12-24")).toBe("২৪ ডিসেম্বর ২০২৬");
+    expect(formatAuditValue("monthKey", "2026-12")).toBe("ডিসেম্বর ২০২৬");
+    expect(formatAuditValue("nextMonthKey", "2027-01")).toBe("জানুয়ারি ২০২৭");
+    expect(formatAuditValue("breakfast", 0.5)).toBe("০.৫");
+    expect(formatAuditValue("totalMeals", 3)).toBe("৩");
+    expect(formatAuditValue("mealRatePaisa", 5425)).toBe("৳৫৪.২৫");
+    expect(formatAuditValue("trxId", "ABC123XYZ")).toBe("ABC123XYZ");
+  });
+
+  it("hides ObjectIds, resolving member names when available", () => {
+    const payer = "64b64c2f4f1a2b3c4d5e6f70";
+    const other = "64b64c2f4f1a2b3c4d5e6f71";
+    const memberNames = new Map([[payer, "রহিম"]]);
+    // Unresolved on creation: row omitted, hex never shown.
+    expect(
+      extractChangedFields(null, { desc: "চাল", paidByMemberId: payer }),
+    ).toEqual([
+      { field: "desc", labelBn: "বিবরণ", beforeText: "—", afterText: "চাল" },
+    ]);
+    // Resolved: name shown.
+    expect(
+      extractChangedFields(null, { paidByMemberId: payer }, { memberNames })[0]
+        ?.afterText,
+    ).toBe("রহিম");
+    // Update with one side unresolved: placeholder, not hex.
+    const diffs = extractChangedFields(
+      { paidByMemberId: other },
+      { paidByMemberId: payer },
+      { memberNames },
+    );
+    expect(diffs[0]).toMatchObject({
+      beforeText: "অজানা সদস্য",
+      afterText: "রহিম",
+    });
+    expect(JSON.stringify(diffs)).not.toMatch(/[a-f0-9]{24}/i);
+    // Member-id arrays resolve to joined names; unresolved arrays hide.
+    expect(
+      formatAuditValue("splitAmongMemberIds", [payer, other], { memberNames }),
+    ).toBe("রহিম");
+    expect(formatAuditValue("splitAmongMemberIds", [other])).toBeNull();
+    // Embedded hex in free text is scrubbed.
+    expect(formatAuditValue("note", `ref ${other}`)).toBe("ref •••");
+  });
+
+  it("filters noise keys and zero-only internal defaults on creation", () => {
+    const diffs = extractChangedFields(null, {
+      id: "64b64c2f4f1a2b3c4d5e6f70",
+      _id: "x", messId: "m", monthId: "mo", createdBy: "u", updatedBy: "u",
+      createdAt: "t", updatedAt: "t", version: 3, isDeleted: false,
+      __v: 0, receiptImage: "data:image/png;base64,AAA",
+      desc: "চাল", amountPaisa: 50000, bakiPaidPaisa: 0,
+      bakiRemainingPaisa: 0, guestMeals: 0, hasReceipt: false,
+      note: "", paidAt: null,
+    });
+    expect(diffs.map((d) => d.field)).toEqual(["desc", "amountPaisa"]);
+  });
+
+  it("still shows zero changes on update and classifies diff kind", () => {
+    expect(getAuditDiffKind(null, {})).toBe("create");
+    expect(getAuditDiffKind({}, null)).toBe("delete");
+    expect(getAuditDiffKind({}, {})).toBe("update");
+    expect(getAuditDiffKind(null, null)).toBe("none");
+    const diffs = extractChangedFields(
+      { bakiRemainingPaisa: 20000, isPaid: false },
+      { bakiRemainingPaisa: 0, isPaid: true },
+    );
+    expect(diffs).toEqual([
+      {
+        field: "bakiRemainingPaisa", labelBn: "বাকি আছে",
+        beforeText: "৳২০০", afterText: "৳০",
+      },
+      {
+        field: "isPaid", labelBn: "বিল পরিশোধ",
+        beforeText: "পরিশোধ হয়নি", afterText: "পরিশোধ হয়েছে",
+      },
+    ]);
+    // Deletion snapshot reads from before.
+    const deleted = extractChangedFields({ name: "ইন্টারনেট", note: "" }, null);
+    expect(deleted).toEqual([
+      { field: "name", labelBn: "নাম", beforeText: "ইন্টারনেট", afterText: "—" },
+    ]);
+  });
+
+  it("never JSON-stringifies nested objects with ids", () => {
+    const text = formatAuditValue("openingBalances", [
+      { memberId: "64b64c2f4f1a2b3c4d5e6f70", openingBalancePaisa: 10000 },
+    ]);
+    expect(text).toBe("১টি");
+    expect(formatAuditValue("counts", { members: 5, meals: 120 })).toBe(
+      "সদস্য: ৫ · মিল: ১২০",
+    );
   });
 });

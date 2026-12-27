@@ -16,6 +16,7 @@ import {
 } from "lucide-react";
 import { useMess } from "@/components/providers/MessProvider";
 import { ToastBanner, useToast } from "@/components/ui/Feedback";
+import { PageHeader } from "@/components/ui/Primitives";
 import { BillingSkeleton } from "@/components/ui/Skeleton";
 import { toBnDigits } from "@/lib/date";
 import { formatBDT } from "@/lib/money";
@@ -263,17 +264,15 @@ export default function BillingPage() {
 
   return (
     <div className="w-full min-w-0 space-y-4">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="min-w-0">
-          <h1 className="text-2xl font-bold">প্ল্যান ও বিলিং</h1>
-          <p className="mt-1 text-sm text-muted-foreground">
-            মেসের বর্তমান প্ল্যান, সদস্য সীমা ও bKash/Nagad দিয়ে প্রো আপগ্রেড
-          </p>
-        </div>
-        <span className="inline-flex min-h-10 shrink-0 items-center rounded-xl bg-emerald-500/10 px-3.5 text-sm font-semibold active:scale-[0.98] transition-all duration-150 text-emerald-700 shadow-xs dark:text-emerald-400">
-          {isManager ? "ম্যানেজার" : "সদস্য"}
-        </span>
-      </div>
+      <PageHeader
+        title="প্ল্যান ও বিলিং"
+        subtitle="মেসের বর্তমান প্ল্যান, সদস্য সীমা ও bKash/Nagad দিয়ে প্রো আপগ্রেড"
+        badges={(
+          <span className="rounded-full bg-emerald-500/10 px-2.5 py-1 text-xs font-semibold text-emerald-700 dark:text-emerald-400">
+            {isManager ? "ম্যানেজার" : "সদস্য"}
+          </span>
+        )}
+      />
 
       {/* Current-plan hero */}
       <section

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { CheckCircle2, ChevronDown, HelpCircle } from "lucide-react";
 import { toBnDigits } from "@/lib/date";
@@ -50,6 +50,8 @@ export function EntryFlags({
   entityId,
   canResolve,
   showToast,
+  leading,
+  trailing,
 }: {
   /** `/api/messes/{messId}/months/{monthKey}` */
   base: string;
@@ -57,6 +59,10 @@ export function EntryFlags({
   entityId: string;
   canResolve: boolean;
   showToast: (message: string, tone?: "success" | "error") => void;
+  /** Left of the single footer bar, before প্রশ্ন (e.g. মেমো chip). */
+  leading?: ReactNode;
+  /** Right of the single footer bar (e.g. সম্পাদনা / মুছুন). */
+  trailing?: ReactNode;
 }) {
   const queryClient = useQueryClient();
   const [expanded, setExpanded] = useState(false);
@@ -122,14 +128,17 @@ export function EntryFlags({
     data?.myRole === "co_manager";
 
   return (
-    <div className="mt-3 min-w-0 border-t pt-3">
-      <div className="flex flex-wrap items-center gap-2">
+    <div className="mt-3 min-w-0 border-t border-border/60 pt-2.5">
+      {/* Single footer bar: মেমো/প্রশ্ন left, সম্পাদনা/মুছুন right — the
+          ask/expanded panels below share this one divider, never a second. */}
+      <div className="flex flex-wrap items-center gap-x-1 gap-y-1.5">
+        {leading}
         {openFlags.length > 0 && (
           <button
             type="button"
             onClick={() => setExpanded((v) => !v)}
             aria-expanded={expanded}
-            className="flex h-8 items-center gap-1.5 rounded-lg bg-amber-500/15 px-2.5 text-xs font-semibold text-amber-700 transition-transform duration-100 active:scale-[0.97] dark:text-amber-400"
+            className="flex h-8 items-center gap-1.5 whitespace-nowrap rounded-lg bg-amber-500/15 px-2.5 text-xs font-semibold text-amber-700 transition-transform duration-100 active:scale-[0.97] dark:text-amber-400"
           >
             <HelpCircle aria-hidden className="size-3.5" />
             {toBnDigits(openFlags.length)}টি প্রশ্ন
@@ -144,7 +153,7 @@ export function EntryFlags({
             type="button"
             onClick={() => setExpanded((v) => !v)}
             aria-expanded={expanded}
-            className="flex h-8 items-center gap-1.5 rounded-lg bg-emerald-500/10 px-2.5 text-xs font-semibold text-emerald-700 transition-transform duration-100 active:scale-[0.97] dark:text-emerald-300"
+            className="flex h-8 items-center gap-1.5 whitespace-nowrap rounded-lg bg-emerald-500/10 px-2.5 text-xs font-semibold text-emerald-700 transition-transform duration-100 active:scale-[0.97] dark:text-emerald-300"
           >
             <CheckCircle2 aria-hidden className="size-3.5" />
             সমাধান ✓
@@ -158,10 +167,15 @@ export function EntryFlags({
           type="button"
           onClick={() => setAsking((v) => !v)}
           aria-expanded={asking}
-          className="flex h-8 items-center gap-1.5 rounded-lg px-2.5 text-xs font-semibold transition-transform duration-100 hover:bg-accent active:scale-[0.97]"
+          className="flex h-8 items-center gap-1.5 whitespace-nowrap rounded-lg px-2.5 text-xs font-semibold transition-transform duration-100 hover:bg-accent active:scale-[0.97]"
         >
           <HelpCircle aria-hidden className="size-3.5" /> প্রশ্ন করুন
         </button>
+        {trailing && (
+          <div className="ml-auto flex flex-wrap items-center justify-end gap-1">
+            {trailing}
+          </div>
+        )}
       </div>
 
       {asking && (

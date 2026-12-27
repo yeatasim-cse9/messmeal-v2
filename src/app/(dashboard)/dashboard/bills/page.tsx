@@ -7,7 +7,7 @@ import {
 } from "lucide-react";
 import { useMess } from "@/components/providers/MessProvider";
 import { ConfirmDialog, ToastBanner, useToast } from "@/components/ui/Feedback";
-import { StatStrip } from "@/components/ui/Primitives";
+import { PageHeader, StatStrip } from "@/components/ui/Primitives";
 import { BillsSkeleton } from "@/components/ui/Skeleton";
 import { formatMonthLabelBn, lastDayOfMonth, toBnDigits } from "@/lib/date";
 import { formatBDT, paisaToTaka, takaToPaisa } from "@/lib/money";
@@ -199,29 +199,27 @@ export default function BillsPage() {
                   {b.isPaid ? "পরিশোধিত ✓" : "বাকি"}
                 </span>
               )}
-              {b.receiptImage && (
-                <ReceiptChip src={b.receiptImage} title={`${b.name} — মেমো`} />
-              )}
             </div>
             {b.splitAmongMemberIds.length > 0 && (
               <p className="mt-2 text-xs text-muted-foreground">
                 {b.splitAmongMemberIds.map((id) => memberName(id)).join(", ")}
               </p>
             )}
-            {privileged && !locked && (
-              <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-border/60 pt-2.5">
+            <EntryFlags base={base} entityType="bill" entityId={b.id}
+              canResolve={privileged} showToast={showToast}
+              leading={b.receiptImage ? (
+                <ReceiptChip src={b.receiptImage} title={`${b.name} — মেমো`} />
+              ) : undefined}
+              trailing={privileged && !locked ? (<>
                 <button type="button" onClick={() => startEdit(b)}
-                  className="h-8 rounded-lg px-2.5 text-xs font-semibold transition-transform duration-100 hover:bg-accent active:scale-[0.97]">
+                  className="h-8 whitespace-nowrap rounded-lg px-2.5 text-xs font-semibold transition-transform duration-100 hover:bg-accent active:scale-[0.97]">
                   সম্পাদনা
                 </button>
                 <button type="button" onClick={() => setConfirm(b)}
-                  className="h-8 rounded-lg px-2.5 text-xs font-semibold text-destructive transition-transform duration-100 hover:bg-destructive/10 active:scale-[0.97]">
+                  className="h-8 whitespace-nowrap rounded-lg px-2.5 text-xs font-semibold text-destructive transition-transform duration-100 hover:bg-destructive/10 active:scale-[0.97]">
                   মুছুন
                 </button>
-              </div>
-            )}
-            <EntryFlags base={base} entityType="bill" entityId={b.id}
-              canResolve={privileged} showToast={showToast} />
+              </>) : undefined} />
           </article>
         );
       })}
@@ -259,31 +257,27 @@ export default function BillsPage() {
 
   return (
     <div className="min-w-0 space-y-4 pb-8">
-      <header className="flex flex-wrap items-start justify-between gap-3">
-        <div className="min-w-0">
-          <h1 className="text-2xl font-bold">ইউটিলিটি বিল</h1>
-          <p className="mt-0.5 text-sm text-muted-foreground">
-            বিদ্যুৎ, গ্যাস, পানি, ইন্টারনেট ও কাস্টম স্প্লিট হিসাব
-          </p>
-          <div className="mt-2 flex flex-wrap gap-2">
-            <span className="rounded-full bg-emerald-500/10 px-3 py-1 text-xs font-semibold text-emerald-700 dark:text-emerald-300">
-              {formatMonthLabelBn(selectedMonth)}
-            </span>
-            <span className="rounded-full bg-muted px-3 py-1 text-xs font-semibold">
-              {ROLE_LABEL[data.myRole] ?? data.myRole}
-            </span>
-            <span className="rounded-full bg-emerald-500/10 px-3 py-1 text-xs font-semibold text-emerald-700 dark:text-emerald-300 tabular-nums">
-              পরিশোধিত {toBnDigits(paidCount)}/{toBnDigits(data.bills.length)}
-            </span>
-          </div>
-        </div>
-        {privileged && !locked && (
+      <PageHeader
+        title="ইউটিলিটি বিল"
+        subtitle="বিদ্যুৎ, গ্যাস, পানি, ইন্টারনেট ও কাস্টম স্প্লিট হিসাব"
+        badges={<>
+          <span className="rounded-full bg-emerald-500/10 px-2.5 py-1 text-xs font-semibold text-emerald-700 dark:text-emerald-300">
+            {formatMonthLabelBn(selectedMonth)}
+          </span>
+          <span className="rounded-full bg-muted px-2.5 py-1 text-xs font-semibold">
+            {ROLE_LABEL[data.myRole] ?? data.myRole}
+          </span>
+          <span className="rounded-full bg-emerald-500/10 px-2.5 py-1 text-xs font-semibold text-emerald-700 dark:text-emerald-300 tabular-nums">
+            পরিশোধিত {toBnDigits(paidCount)}/{toBnDigits(data.bills.length)}
+          </span>
+        </>}
+        action={privileged && !locked ? (
           <button type="button" onClick={openForm}
-            className="flex min-h-11 items-center gap-1.5 rounded-xl bg-emerald-600 px-4 font-semibold active:scale-[0.98] transition-all duration-150 text-white shadow-xs lg:hidden">
+            className="flex min-h-11 items-center gap-1.5 whitespace-nowrap rounded-xl bg-emerald-600 px-4 font-semibold active:scale-[0.98] transition-all duration-150 text-white shadow-xs lg:hidden">
             <Plus className="size-5" /> নতুন বিল
           </button>
-        )}
-      </header>
+        ) : undefined}
+      />
 
       {locked && (
         <div className="flex items-start gap-3 rounded-2xl border border-destructive/30 bg-destructive/10 p-4 text-destructive">

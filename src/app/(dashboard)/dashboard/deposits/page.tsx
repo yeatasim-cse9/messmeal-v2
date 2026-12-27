@@ -8,7 +8,7 @@ import {
 } from "lucide-react";
 import { useMess } from "@/components/providers/MessProvider";
 import { ConfirmDialog, ToastBanner, useToast } from "@/components/ui/Feedback";
-import { StatStrip } from "@/components/ui/Primitives";
+import { PageHeader, StatStrip } from "@/components/ui/Primitives";
 import { DepositsSkeleton } from "@/components/ui/Skeleton";
 import { formatMonthLabelBn, lastDayOfMonth, toBnDigits } from "@/lib/date";
 import { formatBDT, paisaToTaka } from "@/lib/money";
@@ -236,7 +236,7 @@ export default function DepositsPage() {
             <MethodBadge method={d.method} />
             <TrxPill trxId={d.trxId} />
           </div>
-          <div className="mt-3 grid grid-cols-2 gap-2">
+          <div className="mt-3 grid grid-cols-2 gap-2 border-t border-border/60 pt-3">
             <button type="button" disabled={actDeposit.isPending}
               onClick={() => actDeposit.mutate({ id: d.id, action: "verify" })}
               className="min-h-11 rounded-xl bg-emerald-600 font-semibold active:scale-[0.98] transition-all duration-150 text-white disabled:opacity-50">
@@ -324,13 +324,13 @@ export default function DepositsPage() {
                 <TrxPill trxId={d.trxId} />
               </div>
               {privileged && !locked && (
-                <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-border/60 pt-2.5">
+                <div className="mt-3 flex flex-wrap items-center justify-end gap-1 border-t border-border/60 pt-2.5">
                   <button type="button" onClick={() => startEdit(d)}
-                    className="min-h-10 rounded-xl border px-4 text-sm font-semibold active:scale-[0.98] transition-all duration-150 hover:bg-accent">
+                    className="h-8 whitespace-nowrap rounded-lg px-2.5 text-xs font-semibold transition-transform duration-100 hover:bg-accent active:scale-[0.97]">
                     সম্পাদনা
                   </button>
                   <button type="button" onClick={() => setConfirm({ type: "delete", deposit: d })}
-                    className="h-8 rounded-lg px-2.5 text-xs font-semibold text-destructive transition-transform duration-100 hover:bg-destructive/10 active:scale-[0.97]">
+                    className="h-8 whitespace-nowrap rounded-lg px-2.5 text-xs font-semibold text-destructive transition-transform duration-100 hover:bg-destructive/10 active:scale-[0.97]">
                     মুছুন
                   </button>
                 </div>
@@ -373,28 +373,24 @@ export default function DepositsPage() {
 
   return (
     <div className="min-w-0 space-y-4 pb-8">
-      <header className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-bold">জমা</h1>
-          <p className="mt-0.5 text-sm text-muted-foreground">
-            সদস্যদের জমা, bKash/Nagad যাচাই ও মাসিক লেজার
-          </p>
-          <div className="mt-2 flex flex-wrap gap-2">
-            <span className="rounded-full bg-emerald-500/10 px-3 py-1 text-xs font-semibold text-emerald-700 dark:text-emerald-300">
-              {formatMonthLabelBn(selectedMonth)}
-            </span>
-            <span className="rounded-full bg-muted px-3 py-1 text-xs font-semibold">
-              {ROLE_LABEL[data.myRole] ?? data.myRole}
-            </span>
-          </div>
-        </div>
-        {!locked && (
+      <PageHeader
+        title="জমা"
+        subtitle="সদস্যদের জমা, bKash/Nagad যাচাই ও মাসিক লেজার"
+        badges={<>
+          <span className="rounded-full bg-emerald-500/10 px-2.5 py-1 text-xs font-semibold text-emerald-700 dark:text-emerald-300">
+            {formatMonthLabelBn(selectedMonth)}
+          </span>
+          <span className="rounded-full bg-muted px-2.5 py-1 text-xs font-semibold">
+            {ROLE_LABEL[data.myRole] ?? data.myRole}
+          </span>
+        </>}
+        action={!locked ? (
           <button type="button" onClick={openForm}
-            className="flex min-h-11 items-center gap-1.5 rounded-xl bg-emerald-600 px-4 font-semibold active:scale-[0.98] transition-all duration-150 text-white shadow-xs lg:hidden">
+            className="flex min-h-11 items-center gap-1.5 whitespace-nowrap rounded-xl bg-emerald-600 px-4 font-semibold active:scale-[0.98] transition-all duration-150 text-white shadow-xs lg:hidden">
             <Plus className="size-5" /> {privileged ? "নতুন জমা" : "জমা সাবমিট"}
           </button>
-        )}
-      </header>
+        ) : undefined}
+      />
 
       {locked && (
         <div className="flex items-start gap-3 rounded-2xl border border-destructive/30 bg-destructive/10 p-4 text-destructive">

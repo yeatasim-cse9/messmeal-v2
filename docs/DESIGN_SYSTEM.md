@@ -77,3 +77,11 @@ border-t bar; tap-highlight transparent; drawer slide-in-left, sheets/modals
 slide-in-bottom, overlays backdrop-in (cubic-bezier(0.16,1,0.3,1),
 reduced-motion respected); glass header bg-background/85 backdrop-blur-lg;
 PageHeader pt-3 pb-3 text-xl, StatStrip text-base/sm:text-lg values.
+
+## Task 32 layout + audit
+Audit diffs: Bengali labels/enums only, no raw keys/ObjectIds/noise;
+creation = key-value list, update = stacked rose→emerald diff.
+One footer bar per list card (no double dividers); member/invite
+actions structured rounded-xl grids, invite URL truncate mono.
+PageHeader CTA top-right. Meals tabs whitespace-nowrap, date bar
+full-width, quick actions grid-cols-2. color-scheme light/dark.

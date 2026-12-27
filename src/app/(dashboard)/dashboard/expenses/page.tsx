@@ -7,7 +7,7 @@ import {
 } from "lucide-react";
 import { useMess } from "@/components/providers/MessProvider";
 import { ConfirmDialog, ToastBanner, useToast } from "@/components/ui/Feedback";
-import { StatStrip } from "@/components/ui/Primitives";
+import { PageHeader, StatStrip } from "@/components/ui/Primitives";
 import { ExpensesSkeleton } from "@/components/ui/Skeleton";
 import { formatMonthLabelBn, lastDayOfMonth, toBnDigits } from "@/lib/date";
 import { formatBDT, paisaToTaka } from "@/lib/money";
@@ -247,9 +247,6 @@ export default function ExpensesPage() {
                     {sourceLabel(e.source)}
                     {e.source === "personal" ? ` · ${memberName(e.paidByMemberId)}` : ""}
                   </span>
-                  {e.receiptImage && (
-                    <ReceiptChip src={e.receiptImage} title={`${e.desc} — মেমো`} />
-                  )}
                 </div>
                 {e.source === "baki" && (
                   <div className="mt-3">
@@ -263,26 +260,27 @@ export default function ExpensesPage() {
                     </p>
                   </div>
                 )}
-                {privileged && !locked && (
-                  <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-border/60 pt-2.5">
+                <EntryFlags base={base} entityType="expense" entityId={e.id}
+                  canResolve={privileged} showToast={showToast}
+                  leading={e.receiptImage ? (
+                    <ReceiptChip src={e.receiptImage} title={`${e.desc} — মেমো`} />
+                  ) : undefined}
+                  trailing={privileged && !locked ? (<>
                     {e.source === "baki" && e.bakiRemainingPaisa > 0 && (
                       <button type="button" onClick={() => setPaying(e)}
-                        className="h-8 rounded-lg bg-emerald-600 px-2.5 text-xs font-semibold text-white transition-transform duration-100 active:scale-[0.97]">
+                        className="h-8 whitespace-nowrap rounded-lg bg-emerald-600 px-2.5 text-xs font-semibold text-white transition-transform duration-100 active:scale-[0.97]">
                         বাকি শোধ করুন
                       </button>
                     )}
                     <button type="button" onClick={() => startEdit(e)}
-                      className="h-8 rounded-lg px-2.5 text-xs font-semibold transition-transform duration-100 hover:bg-accent active:scale-[0.97]">
+                      className="h-8 whitespace-nowrap rounded-lg px-2.5 text-xs font-semibold transition-transform duration-100 hover:bg-accent active:scale-[0.97]">
                       সম্পাদনা
                     </button>
                     <button type="button" onClick={() => setConfirm({ type: "expense", expense: e })}
-                      className="h-8 rounded-lg px-2.5 text-xs font-semibold text-destructive transition-transform duration-100 hover:bg-destructive/10 active:scale-[0.97]">
+                      className="h-8 whitespace-nowrap rounded-lg px-2.5 text-xs font-semibold text-destructive transition-transform duration-100 hover:bg-destructive/10 active:scale-[0.97]">
                       মুছুন
                     </button>
-                  </div>
-                )}
-                <EntryFlags base={base} entityType="expense" entityId={e.id}
-                  canResolve={privileged} showToast={showToast} />
+                  </>) : undefined} />
               </article>
             );
           })}
@@ -344,13 +342,15 @@ export default function ExpensesPage() {
                 {p.paidFrom === "shared" ? "মেস ফান্ড" : `ব্যক্তিগত · ${memberName(p.paidByMemberId)}`}
               </span>
               {p.note && <span className="text-xs text-muted-foreground">{p.note}</span>}
-              {privileged && !locked && (
+            </div>
+            {privileged && !locked && (
+              <div className="mt-3 flex items-center justify-end border-t border-border/60 pt-2.5">
                 <button type="button" onClick={() => setConfirm({ type: "payment", payment: p })}
-                  className="ml-auto min-h-10 rounded-xl border border-destructive/50 px-4 text-sm font-semibold active:scale-[0.98] transition-all duration-150 text-destructive hover:bg-destructive/10">
+                  className="h-8 whitespace-nowrap rounded-lg px-2.5 text-xs font-semibold text-destructive transition-transform duration-100 hover:bg-destructive/10 active:scale-[0.97]">
                   ফিরিয়ে নিন
                 </button>
-              )}
-            </div>
+              </div>
+            )}
           </article>
         ))}
       </section>
@@ -359,28 +359,24 @@ export default function ExpensesPage() {
 
   return (
     <div className="min-w-0 space-y-4 pb-8">
-      <header className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-bold">খরচ ও বাকি</h1>
-          <p className="mt-0.5 text-sm text-muted-foreground">
-            দৈনিক বাজার, অন্যান্য খরচ ও দোকানের বাকি হিসাব
-          </p>
-          <div className="mt-2 flex flex-wrap gap-2">
-            <span className="rounded-full bg-emerald-500/10 px-3 py-1 text-xs font-semibold text-emerald-700 dark:text-emerald-300">
-              {formatMonthLabelBn(selectedMonth)}
-            </span>
-            <span className="rounded-full bg-muted px-3 py-1 text-xs font-semibold">
-              {ROLE_LABEL[data.myRole] ?? data.myRole}
-            </span>
-          </div>
-        </div>
-        {privileged && !locked && tab === "expenses" && (
+      <PageHeader
+        title="খরচ ও বাকি"
+        subtitle="দৈনিক বাজার, অন্যান্য খরচ ও দোকানের বাকি হিসাব"
+        badges={<>
+          <span className="rounded-full bg-emerald-500/10 px-2.5 py-1 text-xs font-semibold text-emerald-700 dark:text-emerald-300">
+            {formatMonthLabelBn(selectedMonth)}
+          </span>
+          <span className="rounded-full bg-muted px-2.5 py-1 text-xs font-semibold">
+            {ROLE_LABEL[data.myRole] ?? data.myRole}
+          </span>
+        </>}
+        action={privileged && !locked && tab === "expenses" ? (
           <button type="button" onClick={openForm}
-            className="flex min-h-11 items-center gap-1.5 rounded-xl bg-emerald-600 px-4 font-semibold active:scale-[0.98] transition-all duration-150 text-white shadow-xs lg:hidden">
+            className="flex min-h-11 items-center gap-1.5 whitespace-nowrap rounded-xl bg-emerald-600 px-4 font-semibold active:scale-[0.98] transition-all duration-150 text-white shadow-xs lg:hidden">
             <Plus className="size-5" /> নতুন খরচ
           </button>
-        )}
-      </header>
+        ) : undefined}
+      />
 
       {locked && (
         <div className="flex items-start gap-3 rounded-2xl border border-destructive/30 bg-destructive/10 p-4 text-destructive">

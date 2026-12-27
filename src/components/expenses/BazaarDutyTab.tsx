@@ -236,6 +236,7 @@ export function BazaarDutyTab({
       </div>
       {canManage && (
         <div className="mt-3 flex flex-wrap items-center gap-1 border-t border-border/60 pt-2.5">
+          <div className="flex flex-wrap items-center gap-1">
           <button
             type="button"
             disabled={setStatus.isPending}
@@ -274,11 +275,12 @@ export function BazaarDutyTab({
           >
             মিস
           </button>
+          </div>
           <button
             type="button"
             onClick={() => setConfirmDelete(duty)}
             aria-label={`${memberName(duty)}-এর ডিউটি মুছুন`}
-            className="flex h-8 items-center gap-1 rounded-lg px-2.5 text-xs font-semibold text-destructive transition-transform duration-100 hover:bg-destructive/10 active:scale-[0.97]"
+            className="ml-auto flex h-8 items-center gap-1 whitespace-nowrap rounded-lg px-2.5 text-xs font-semibold text-destructive transition-transform duration-100 hover:bg-destructive/10 active:scale-[0.97]"
           >
             <Trash2 aria-hidden className="size-4" /> মুছুন
           </button>

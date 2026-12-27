@@ -2,14 +2,14 @@
 
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import {
   Check, Crown, Link2, MessageCircle, Pencil, Plus, RefreshCw,
   Search, Undo2, UserCheck, UserMinus, Users, X,
 } from "lucide-react";
 import { useMess } from "@/components/providers/MessProvider";
 import { ConfirmDialog, ToastBanner, useToast } from "@/components/ui/Feedback";
-import { StatStrip } from "@/components/ui/Primitives";
+import { PageHeader, StatStrip } from "@/components/ui/Primitives";
 import { MembersSkeleton } from "@/components/ui/Skeleton";
 import { toBnDigits } from "@/lib/date";
 import type { PublicMembership } from "@/lib/mess-types";
@@ -41,7 +41,7 @@ async function api<T>(url: string, init?: RequestInit): Promise<T> {
 const inputCls =
   "mt-1 block min-h-11 w-full min-w-0 max-w-full rounded-xl border bg-background px-3 text-sm";
 const actionCls =
-  "inline-flex h-8 items-center gap-1 rounded-lg px-2.5 text-xs font-semibold transition-transform duration-100 hover:bg-accent active:scale-[0.97]";
+  "inline-flex min-h-11 min-w-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl border bg-background px-3 text-xs font-semibold transition-transform duration-100 hover:bg-accent active:scale-[0.97]";
 
 function RoleSegmented({ value, onChange, idPrefix }: {
   value: "member" | "co_manager";
@@ -196,45 +196,66 @@ export default function MembersPage() {
       formRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }));
   };
 
-  const actions = (m: PublicMembership) => (
-    <div className="mt-3 flex flex-wrap items-center gap-1 border-t border-border/60 pt-2.5">
-      {privileged && m.claimStatus === "unclaimed" && m.claimCode && (
-        <>
-          <button type="button" className={actionCls}
-            onClick={() => void copy(`${origin}/join/${m.claimCode}`, "ক্লেইম লিংক কপি হয়েছে")}>
-            <Link2 aria-hidden className="size-3.5" /> ক্লেইম লিংক কপি
-          </button>
-          <a
-            href={whatsappClaimUrl(m, origin, activeMess?.name)}
-            target="_blank" rel="noreferrer" className={actionCls}>
-            <MessageCircle aria-hidden className="size-3.5" /> WhatsApp-এ পাঠান
-          </a>
-        </>
-      )}
-      {privileged && tab === "active" && (
-        <button type="button" className={actionCls} onClick={() => setEditing(m)}>
-          <Pencil aria-hidden className="size-3.5" /> সম্পাদনা
-        </button>
-      )}
-      {myRole === "manager" && tab === "active" && m.role !== "manager" && m.claimStatus === "claimed" && (
-        <button type="button" className={actionCls} onClick={() => setConfirm({ kind: "transfer", member: m })}>
-          <Crown aria-hidden className="size-3.5" /> ম্যানেজার বানান
-        </button>
-      )}
-      {myRole === "manager" && tab === "active" && (
-        <button type="button" className={cn(actionCls, "text-destructive hover:bg-destructive/10")}
+  const actions = (m: PublicMembership, variant: "card" | "table" = "card") => {
+    const items: ReactNode[] = [];
+    if (privileged && m.claimStatus === "unclaimed" && m.claimCode) {
+      items.push(
+        <button key="claim" type="button" className={actionCls}
+          onClick={() => void copy(`${origin}/join/${m.claimCode}`, "ক্লেইম লিংক কপি হয়েছে")}>
+          <Link2 aria-hidden className="size-3.5 shrink-0" /> ক্লেইম লিংক কপি
+        </button>,
+        <a key="wa" href={whatsappClaimUrl(m, origin, activeMess?.name)}
+          target="_blank" rel="noreferrer" className={actionCls}>
+          <MessageCircle aria-hidden className="size-3.5 shrink-0" /> WhatsApp-এ পাঠান
+        </a>,
+      );
+    }
+    if (privileged && tab === "active") {
+      items.push(
+        <button key="edit" type="button" className={actionCls} onClick={() => setEditing(m)}>
+          <Pencil aria-hidden className="size-3.5 shrink-0" /> সম্পাদনা
+        </button>,
+      );
+    }
+    if (myRole === "manager" && tab === "active" && m.role !== "manager" && m.claimStatus === "claimed") {
+      items.push(
+        <button key="transfer" type="button" className={actionCls}
+          onClick={() => setConfirm({ kind: "transfer", member: m })}>
+          <Crown aria-hidden className="size-3.5 shrink-0" /> ম্যানেজার বানান
+        </button>,
+      );
+    }
+    if (myRole === "manager" && tab === "active") {
+      items.push(
+        <button key="remove" type="button"
+          className={cn(actionCls, "border-destructive/40 text-destructive hover:bg-destructive/10")}
           onClick={() => setConfirm({ kind: "remove", member: m })}>
-          <UserMinus aria-hidden className="size-3.5" /> মেস থেকে বিদায়
-        </button>
-      )}
-      {myRole === "manager" && tab === "left" && (
-        <button type="button" className={actionCls}
+          <UserMinus aria-hidden className="size-3.5 shrink-0" /> মেস থেকে বিদায়
+        </button>,
+      );
+    }
+    if (myRole === "manager" && tab === "left") {
+      items.push(
+        <button key="restore" type="button" className={actionCls}
           onClick={() => patchMember.mutate({ id: m.id, body: { action: "reactivate" } })}>
-          <Undo2 aria-hidden className="size-3.5" /> ফিরিয়ে আনুন
-        </button>
-      )}
-    </div>
-  );
+          <Undo2 aria-hidden className="size-3.5 shrink-0" /> ফিরিয়ে আনুন
+        </button>,
+      );
+    }
+    if (items.length === 0) return null;
+    if (variant === "table") {
+      return <div className="flex min-w-0 flex-wrap gap-2">{items}</div>;
+    }
+    // Card: structured 2-col icon-button grid; an odd last action spans both.
+    return (
+      <div className="mt-3 grid grid-cols-2 gap-2 border-t border-border/60 pt-3">
+        {items.map((item, i) =>
+          items.length % 2 === 1 && i === items.length - 1 ? (
+            <div key={i} className="col-span-2 grid">{item}</div>
+          ) : item)}
+      </div>
+    );
+  };
 
   const badges = (m: PublicMembership) => (
     <span className="flex flex-wrap gap-1.5">
@@ -260,25 +281,21 @@ export default function MembersPage() {
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="min-w-0">
-          <h1 className="text-2xl font-bold">সদস্য</h1>
-          <p className="mt-1 text-sm text-muted-foreground">
-            মেসের সক্রিয় ও বিদায়ী সদস্য, ইনভাইট লিংক ও দায়িত্ব হস্তান্তর
-          </p>
-          {myRole && (
-            <span className="mt-2 inline-block rounded-full bg-emerald-500/10 px-2.5 py-1 text-xs font-semibold text-emerald-700 dark:text-emerald-400">
-              {ROLE_LABEL[myRole]}
-            </span>
-          )}
-        </div>
-        {privileged && (
+      <PageHeader
+        title="সদস্য"
+        subtitle="মেসের সক্রিয় ও বিদায়ী সদস্য, ইনভাইট লিংক ও দায়িত্ব হস্তান্তর"
+        badges={myRole ? (
+          <span className="rounded-full bg-emerald-500/10 px-2.5 py-1 text-xs font-semibold text-emerald-700 dark:text-emerald-400">
+            {ROLE_LABEL[myRole]}
+          </span>
+        ) : undefined}
+        action={privileged ? (
           <button type="button" onClick={openForm}
-            className="inline-flex min-h-11 items-center gap-1 rounded-xl bg-emerald-600 px-4 text-sm font-semibold active:scale-[0.98] transition-all duration-150 text-white shadow-xs" aria-expanded={formOpen}>
+            className="inline-flex min-h-11 items-center gap-1 whitespace-nowrap rounded-xl bg-emerald-600 px-4 text-sm font-semibold active:scale-[0.98] transition-all duration-150 text-white shadow-xs" aria-expanded={formOpen}>
             <Plus aria-hidden className="size-4" /> নতুন সদস্য
           </button>
-        )}
-      </div>
+        ) : undefined}
+      />
 
       <StatStrip items={kpis.map((k) => ({ label: k.label, value: k.value, sub: k.sub }))} />
 
@@ -290,10 +307,10 @@ export default function MembersPage() {
             </span>
             <h2 className="font-semibold">মেস ইনভাইট লিংক</h2>
           </div>
-          <p className="mt-2 break-all rounded-xl bg-muted/60 px-3 py-2 font-mono text-xs sm:text-sm">{inviteUrl}</p>
-          <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-border/60 pt-2.5">
+          <p title={inviteUrl} className="mt-2 truncate rounded-xl bg-muted/60 px-3 py-2.5 font-mono text-xs sm:text-sm">{inviteUrl}</p>
+          <div className="mt-3 grid grid-cols-2 gap-2">
             <button type="button"
-              className="inline-flex min-h-10 items-center gap-1.5 rounded-xl bg-emerald-600 px-4 text-sm font-semibold active:scale-[0.98] transition-all duration-150 text-white shadow-xs"
+              className="inline-flex min-h-11 min-w-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl bg-emerald-600 px-3 text-sm font-semibold active:scale-[0.98] transition-all duration-150 text-white shadow-xs"
               onClick={async () => {
                 await copy(inviteUrl, "ইনভাইট লিংক কপি হয়েছে");
                 setInviteCopied(true);
@@ -304,12 +321,12 @@ export default function MembersPage() {
             </button>
             <a href={`https://wa.me/?text=${encodeURIComponent(`আমাদের মেসে যোগ দিন: ${inviteUrl}`)}`}
               target="_blank" rel="noreferrer"
-              className="inline-flex min-h-10 items-center gap-1.5 rounded-xl border px-4 text-sm font-semibold active:scale-[0.98] transition-all duration-150 hover:bg-accent">
-              <MessageCircle aria-hidden className="size-4" /> WhatsApp-এ পাঠান
+              className="inline-flex min-h-11 min-w-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl border px-3 text-sm font-semibold active:scale-[0.98] transition-all duration-150 hover:bg-accent">
+              <MessageCircle aria-hidden className="size-4 shrink-0" /> WhatsApp-এ পাঠান
             </a>
             <button type="button" onClick={() => setRotateConfirm(true)}
               disabled={rotateInvite.isPending}
-              className="inline-flex min-h-10 items-center gap-1.5 rounded-xl border px-4 text-sm font-semibold active:scale-[0.98] transition-all duration-150 text-destructive hover:bg-destructive/10 disabled:opacity-50">
+              className="col-span-2 inline-flex min-h-11 w-full min-w-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl border border-destructive/40 px-3 text-sm font-semibold active:scale-[0.98] transition-all duration-150 text-destructive hover:bg-destructive/10 disabled:opacity-50">
               <RefreshCw aria-hidden className="size-4" /> নতুন লিংক তৈরি করুন
             </button>
           </div>
@@ -433,7 +450,7 @@ export default function MembersPage() {
                         </td>
                         <td className="px-4 py-3 tabular-nums">{m.phone ?? "—"}</td>
                         <td className="px-4 py-3">{badges(m)}</td>
-                        <td className="px-4 py-3">{actions(m)}</td>
+                        <td className="px-4 py-3">{actions(m, "table")}</td>
                       </tr>
                     ))}
                   </tbody>
@@ -449,10 +466,10 @@ export default function MembersPage() {
                       <div className="min-w-0 flex-1">
                         <p className="truncate font-semibold">{m.displayName}</p>
                         {m.phone && <p className="text-xs tabular-nums text-muted-foreground">{m.phone}</p>}
+                        <div className="mt-1.5">{badges(m)}</div>
                       </div>
                     </div>
-                    <div className="mt-3">{badges(m)}</div>
-                    <div className="mt-3">{actions(m)}</div>
+                    {actions(m)}
                   </article>
                 ))}
               </div>

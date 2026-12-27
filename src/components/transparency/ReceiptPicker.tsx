@@ -155,7 +155,7 @@ export function ReceiptChip({ src, title }: { src: string; title?: string }) {
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="flex h-8 items-center gap-1.5 rounded-lg px-2.5 text-xs font-semibold text-sky-700 transition-transform duration-100 hover:bg-sky-500/10 active:scale-[0.97] dark:text-sky-300"
+        className="flex h-8 items-center gap-1.5 whitespace-nowrap rounded-lg px-2.5 text-xs font-semibold text-sky-700 transition-transform duration-100 hover:bg-sky-500/10 active:scale-[0.97] dark:text-sky-300"
       >
         <ReceiptText aria-hidden className="size-3.5" /> মেমো দেখুন
       </button>

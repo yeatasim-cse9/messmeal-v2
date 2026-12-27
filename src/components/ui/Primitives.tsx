@@ -47,13 +47,20 @@ export function StatStrip({ items }: { items: StatItem[] }) {
     </div>)}
   </div>;
 }
+/** Task 32 header contract (every dashboard/admin page): title + badges on
+ *  the left of the top row, CTA pinned top-right (never wraps below the
+ *  title), subtitle full-width underneath. */
 export function PageHeader({ title, subtitle, badges, action }: {
-  title: string; subtitle?: string; badges?: ReactNode; action?: ReactNode;
+  title: string; subtitle?: ReactNode; badges?: ReactNode; action?: ReactNode;
 }) {
-  return <header className="flex flex-wrap items-start justify-between gap-3 pt-3 pb-3">
-    <div className="min-w-0"><h1 className="text-xl font-bold tracking-tight">{title}</h1>
-      {subtitle && <p className="mt-0.5 text-xs text-muted-foreground">{subtitle}</p>}
-      {badges && <div className="mt-2 flex flex-wrap gap-2">{badges}</div>}</div>
-    {action}
+  return <header className="min-w-0 pt-1">
+    <div className="flex items-center justify-between gap-3">
+      <div className="flex min-w-0 flex-wrap items-center gap-x-2.5 gap-y-1.5">
+        <h1 className="text-xl font-bold tracking-tight sm:text-2xl">{title}</h1>
+        {badges}
+      </div>
+      {action && <div className="shrink-0">{action}</div>}
+    </div>
+    {subtitle && <p className="mt-1 text-sm text-muted-foreground">{subtitle}</p>}
   </header>;
 }

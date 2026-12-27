@@ -21,6 +21,7 @@ import {
 } from "lucide-react";
 import { useMess } from "@/components/providers/MessProvider";
 import { ConfirmDialog, ToastBanner, useToast } from "@/components/ui/Feedback";
+import { PageHeader } from "@/components/ui/Primitives";
 import { SettingsSkeleton } from "@/components/ui/Skeleton";
 import { formatMonthLabelBn, toBnDigits } from "@/lib/date";
 import { buildWhatsAppShareUrl } from "@/lib/export";
@@ -284,22 +285,20 @@ export default function SettingsPage() {
 
   return (
     <div className="mx-auto flex w-full min-w-0 max-w-3xl flex-col gap-4">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="min-w-0">
-          <h1 className="text-2xl font-bold">সেটিংস ও ডেটা হাব</h1>
-          <p className="mt-1 text-sm text-muted-foreground">
-            মেসের নিয়ম, কাটঅফ সময়, ব্যাকআপ, CSV এক্সপোর্ট ও ইমপোর্ট
-          </p>
+      <PageHeader
+        title="সেটিংস ও ডেটা হাব"
+        subtitle="মেসের নিয়ম, কাটঅফ সময়, ব্যাকআপ, CSV এক্সপোর্ট ও ইমপোর্ট"
+        badges={<>
           {activeMess.role && ROLE_LABEL[activeMess.role] && (
-            <span className="mt-2 inline-block rounded-full bg-emerald-500/10 px-2.5 py-1 text-xs font-semibold text-emerald-700 dark:text-emerald-400">
+            <span className="rounded-full bg-emerald-500/10 px-2.5 py-1 text-xs font-semibold text-emerald-700 dark:text-emerald-400">
               {ROLE_LABEL[activeMess.role]}
             </span>
           )}
-        </div>
-        <span className="shrink-0 rounded-full border bg-card px-3 py-1.5 text-xs font-semibold shadow-xs">
-          {formatMonthLabelBn(selectedMonth)}
-        </span>
-      </div>
+          <span className="rounded-full border bg-card px-2.5 py-1 text-xs font-semibold shadow-xs">
+            {formatMonthLabelBn(selectedMonth)}
+          </span>
+        </>}
+      />
 
       <section className={cardCls}>
         <SectionTitle
@@ -531,7 +530,7 @@ export default function SettingsPage() {
             এই মাসের হিসাব তৈরি হলে শেয়ার করা যাবে।
           </p>
         )}
-        <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-border/60 pt-2.5">
+        <div className="mt-3 grid grid-cols-1 gap-2 border-t border-border/60 pt-3 sm:grid-cols-2">
           {shareText ? (
             <a
               className={primaryBtn}

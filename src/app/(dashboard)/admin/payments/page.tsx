@@ -12,6 +12,7 @@ import {
   XCircle,
 } from "lucide-react";
 import { ConfirmDialog, ToastBanner, useToast } from "@/components/ui/Feedback";
+import { PageHeader } from "@/components/ui/Primitives";
 import { AdminSkeleton, Skeleton } from "@/components/ui/Skeleton";
 import { toBnDigits } from "@/lib/date";
 import { formatBDT } from "@/lib/money";
@@ -481,12 +482,10 @@ export default function AdminPaymentsPage() {
   };
 
   const header = (
-    <div className="min-w-0">
-      <h1 className="text-2xl font-bold">সুপার অ্যাডমিন — পেমেন্ট যাচাই</h1>
-      <p className="mt-1 text-sm text-muted-foreground">
-        বকেয়া bKash/Nagad প্রো রিকোয়েস্ট অনুমোদন ও বাতিল
-      </p>
-    </div>
+    <PageHeader
+      title="সুপার অ্যাডমিন — পেমেন্ট যাচাই"
+      subtitle="বকেয়া bKash/Nagad প্রো রিকোয়েস্ট অনুমোদন ও বাতিল"
+    />
   );
 
   const segmented = (
@@ -508,7 +507,7 @@ export default function AdminPaymentsPage() {
           aria-selected={view === t.key}
           onClick={() => setView(t.key)}
           className={cn(
-            "min-h-11 min-w-0 rounded-lg px-2 text-sm font-semibold",
+            "min-h-11 min-w-0 truncate whitespace-nowrap rounded-lg px-2 text-sm font-semibold",
             view === t.key
               ? "bg-emerald-600 text-white shadow-xs"
               : "text-foreground hover:bg-card/80",
@@ -777,12 +776,12 @@ export default function AdminPaymentsPage() {
                     placeholder="যাচাইয়ের নোট লিখুন"
                     className="mt-1 block min-h-11 w-full min-w-0 max-w-full rounded-xl border bg-background px-3 text-sm outline-none focus:ring-2 focus:ring-ring"
                   />
-                  <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-border/60 pt-2.5">
+                  <div className="mt-3 grid grid-cols-2 gap-2 border-t border-border/60 pt-3">
                     <button
                       type="button"
                       disabled={decide.isPending}
                       onClick={() => setConfirm({ item, decision: "approve" })}
-                      className="inline-flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-xl bg-emerald-600 px-4 text-sm font-semibold active:scale-[0.98] transition-all duration-150 text-white shadow-xs disabled:opacity-50"
+                      className="inline-flex min-h-11 min-w-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl bg-emerald-600 px-3 text-sm font-semibold active:scale-[0.98] transition-all duration-150 text-white shadow-xs disabled:opacity-50"
                     >
                       <CheckCircle2 aria-hidden className="size-4" />
                       {busy ? "অপেক্ষা করুন…" : "অনুমোদন করুন"}
@@ -791,7 +790,7 @@ export default function AdminPaymentsPage() {
                       type="button"
                       disabled={decide.isPending}
                       onClick={() => setConfirm({ item, decision: "reject" })}
-                      className="inline-flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-xl bg-rose-600 px-4 text-sm font-semibold active:scale-[0.98] transition-all duration-150 text-white shadow-xs disabled:opacity-50"
+                      className="inline-flex min-h-11 min-w-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl bg-rose-600 px-3 text-sm font-semibold active:scale-[0.98] transition-all duration-150 text-white shadow-xs disabled:opacity-50"
                     >
                       <XCircle aria-hidden className="size-4" />
                       বাতিল করুন

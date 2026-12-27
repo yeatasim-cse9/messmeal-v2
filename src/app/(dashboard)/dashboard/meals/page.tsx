@@ -8,7 +8,7 @@ import {
 } from "lucide-react";
 import { useMess } from "@/components/providers/MessProvider";
 import { ToastBanner, useToast } from "@/components/ui/Feedback";
-import { StatStrip } from "@/components/ui/Primitives";
+import { PageHeader, StatStrip } from "@/components/ui/Primitives";
 import { MealsSkeleton } from "@/components/ui/Skeleton";
 import {
   formatMonthLabelBn, getDhakaTodayISO, lastDayOfMonth, toBnDigits,
@@ -161,27 +161,25 @@ export default function MealsPage() {
   const myTotal = data.memberTotals[data.myMembershipId]?.totalMeals ?? 0;
 
   const tabs: Array<{ key: "matrix" | "self" | "log"; label: string }> = [
-    ...(privileged ? [{ key: "matrix" as const, label: "দৈনিক ম্যাট্রিক্স" }] : []),
+    ...(privileged ? [{ key: "matrix" as const, label: "ম্যাট্রিক্স" }] : []),
     { key: "self", label: "আমার মিল" },
-    { key: "log", label: "মাসিক তালিকা" },
+    { key: "log", label: "তালিকা" },
   ];
 
   return (
     <div className="min-w-0 space-y-4 pb-24">
-      <header>
-        <h1 className="text-2xl font-bold">মিল</h1>
-        <p className="mt-0.5 text-sm text-muted-foreground">
-          দৈনিক মিল এন্ট্রি, নিজের মিল অন/অফ ও মাসিক তালিকা
-        </p>
-        <div className="mt-2 flex flex-wrap gap-2">
-          <span className="rounded-full bg-emerald-500/10 px-3 py-1 text-xs font-semibold text-emerald-700 dark:text-emerald-300">
+      <PageHeader
+        title="মিল"
+        subtitle="দৈনিক মিল এন্ট্রি, নিজের মিল অন/অফ ও মাসিক তালিকা"
+        badges={<>
+          <span className="rounded-full bg-emerald-500/10 px-2.5 py-1 text-xs font-semibold text-emerald-700 dark:text-emerald-300">
             {formatMonthLabelBn(selectedMonth)}
           </span>
-          <span className="rounded-full bg-muted px-3 py-1 text-xs font-semibold">
+          <span className="rounded-full bg-muted px-2.5 py-1 text-xs font-semibold">
             {ROLE_LABEL[data.myRole] ?? data.myRole}
           </span>
-        </div>
-      </header>
+        </>}
+      />
 
       {locked && (
         <div className="flex items-start gap-3 rounded-2xl border border-destructive/30 bg-destructive/10 p-4 text-destructive">
@@ -204,7 +202,7 @@ export default function MealsPage() {
           <button key={t.key} type="button" role="tab" aria-selected={tab === t.key}
             onClick={() => setTabChoice(t.key)}
             className={cn(
-              "min-h-11 flex-1 rounded-xl px-3 text-sm font-semibold active:scale-[0.98] transition-all duration-150",
+              "min-h-11 min-w-0 flex-1 truncate whitespace-nowrap rounded-xl px-2 text-sm font-semibold active:scale-[0.98] transition-all duration-150",
               tab === t.key
                 ? "bg-emerald-600 text-white"
                 : "text-muted-foreground hover:bg-accent",
@@ -272,31 +270,31 @@ function MatrixTab({ date, monthKey, members, entries, locked, saving, onDateCha
 
   return (
     <div className="space-y-3">
-      <div className="flex flex-wrap items-center gap-2">
-        <div className="flex items-center gap-1 rounded-xl border bg-card p-1 shadow-xs">
-          <button type="button" aria-label="আগের দিন" disabled={date <= min}
-            className="flex min-h-10 min-w-10 items-center justify-center rounded-xl hover:bg-accent disabled:opacity-40"
-            onClick={() => onDateChange(addDaysISO(date, -1))}>
-            <ChevronLeft className="size-5" />
-          </button>
-          <input type="date" aria-label="তারিখ বেছে নিন"
-            className="min-h-10 rounded-xl bg-transparent px-1 text-sm tabular-nums outline-none"
-            value={date} min={min} max={max}
-            onChange={(e) => e.target.value && onDateChange(e.target.value)} />
-          <button type="button" aria-label="পরের দিন" disabled={date >= max}
-            className="flex min-h-10 min-w-10 items-center justify-center rounded-xl hover:bg-accent disabled:opacity-40"
-            onClick={() => onDateChange(addDaysISO(date, 1))}>
-            <ChevronRight className="size-5" />
-          </button>
-        </div>
+      <div className="flex w-full min-w-0 items-center gap-1 rounded-xl border bg-card p-1 shadow-xs">
+        <button type="button" aria-label="আগের দিন" disabled={date <= min}
+          className="flex min-h-10 min-w-10 shrink-0 items-center justify-center rounded-xl hover:bg-accent disabled:opacity-40"
+          onClick={() => onDateChange(addDaysISO(date, -1))}>
+          <ChevronLeft className="size-5" />
+        </button>
+        <input type="date" aria-label="তারিখ বেছে নিন"
+          className="min-h-10 w-full min-w-0 flex-1 rounded-xl bg-transparent px-1 text-center text-sm tabular-nums outline-none"
+          value={date} min={min} max={max}
+          onChange={(e) => e.target.value && onDateChange(e.target.value)} />
+        <button type="button" aria-label="পরের দিন" disabled={date >= max}
+          className="flex min-h-10 min-w-10 shrink-0 items-center justify-center rounded-xl hover:bg-accent disabled:opacity-40"
+          onClick={() => onDateChange(addDaysISO(date, 1))}>
+          <ChevronRight className="size-5" />
+        </button>
+      </div>
+      <div className="grid grid-cols-2 gap-2">
         <button type="button" disabled={locked}
-          className="min-h-10 rounded-xl border bg-card px-4 text-sm font-semibold active:scale-[0.98] transition-all duration-150 shadow-xs disabled:opacity-40"
+          className="min-h-11 min-w-0 truncate whitespace-nowrap rounded-xl border bg-card px-3 text-sm font-semibold active:scale-[0.98] transition-all duration-150 shadow-xs disabled:opacity-40"
           onClick={() => setRows(Object.fromEntries(members.map((m) => [m.id,
             { breakfast: 0.5, lunch: 1, dinner: 1, guestMeals: rows[m.id]?.guestMeals ?? 0 }])) )}>
-          সবাইকে ডিফল্ট (০.৫/১/১)
+          ডিফল্ট (০.৫/১/১)
         </button>
         <button type="button" disabled={locked}
-          className="min-h-10 rounded-xl border bg-card px-4 text-sm font-semibold active:scale-[0.98] transition-all duration-150 shadow-xs disabled:opacity-40"
+          className="min-h-11 min-w-0 truncate whitespace-nowrap rounded-xl border bg-card px-3 text-sm font-semibold active:scale-[0.98] transition-all duration-150 shadow-xs disabled:opacity-40"
           onClick={() => setRows(Object.fromEntries(members.map((m) => [m.id, { ...ZERO }])) )}>
           সব ০ করুন
         </button>
@@ -377,7 +375,7 @@ function SelfTab({ cutoffHour, myRole, locked, myEntries, saving, onSave }: {
           আজকের বা আগের তারিখের মিল শুধু ম্যানেজার পরিবর্তন করতে পারবেন।
         </p>
       </div>
-      <div className="flex flex-wrap items-center gap-2">
+      <div className="grid grid-cols-2 gap-2">
         {([
           [tomorrow, "আগামীকাল"],
           [dayAfter, "পরশু"],
@@ -385,16 +383,16 @@ function SelfTab({ cutoffHour, myRole, locked, myEntries, saving, onSave }: {
           <button key={d} type="button" aria-pressed={date === d}
             onClick={() => setDate(d)}
             className={cn(
-              "min-h-11 rounded-xl border bg-card px-4 text-sm font-semibold active:scale-[0.97] transition-transform duration-100 tabular-nums shadow-xs",
+              "min-h-11 min-w-0 truncate whitespace-nowrap rounded-xl border bg-card px-3 text-sm font-semibold active:scale-[0.97] transition-transform duration-100 tabular-nums shadow-xs",
               date === d && "border-emerald-600 bg-emerald-600 text-white",
             )}>
             {label} ({toBnDigits(d)})
           </button>
         ))}
-        <input type="date" aria-label="তারিখ বেছে নিন" value={date}
-          className="min-h-11 rounded-xl border bg-card px-3 text-sm tabular-nums shadow-xs"
-          onChange={(e) => e.target.value && setDate(e.target.value)} />
       </div>
+      <input type="date" aria-label="তারিখ বেছে নিন" value={date}
+        className="min-h-11 w-full min-w-0 max-w-full rounded-xl border bg-card px-3 text-center text-sm tabular-nums shadow-xs"
+        onChange={(e) => e.target.value && setDate(e.target.value)} />
       <div className="rounded-2xl border bg-card p-5 shadow-xs">
         <CountsEditor counts={counts} disabled={disabled}
           onChange={(c) => setCountsState({ date, counts: c })} />

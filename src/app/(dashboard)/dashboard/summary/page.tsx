@@ -1,5 +1,6 @@
 "use client";
 
+import { PageHeader } from "@/components/ui/Primitives";
 import { SummarySkeleton } from "@/components/ui/Skeleton";
 import { ToastBanner, useToast } from "@/components/ui/Feedback";
 import { AlertTriangle, CheckCircle2, Copy, Lock, Printer, Store, UtensilsCrossed, Wallet } from "lucide-react";
@@ -226,26 +227,24 @@ export default function SummaryPage() {
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="min-w-0">
-          <h1 className="text-2xl font-bold">মাসিক সারাংশ</h1>
-          <p className="mt-1 flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
-            <span>{activeMess?.name} · {monthLabel}</span>
-            {month.status === "locked" && (
-              <span className="inline-flex items-center gap-1 rounded-full bg-amber-500/15 px-2.5 py-1 text-xs font-semibold text-amber-700 dark:text-amber-400">
-                <Lock aria-hidden className="size-3" /> লক করা মাস
-              </span>
-            )}
-          </p>
-        </div>
-        <button
-          type="button"
-          onClick={() => window.print()}
-          className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border bg-card px-4 text-sm font-semibold active:scale-[0.98] transition-all duration-150 shadow-xs hover:bg-accent print:hidden"
-        >
-          <Printer aria-hidden className="size-4" /> প্রিন্ট / PDF
-        </button>
-      </div>
+      <PageHeader
+        title="মাসিক সারাংশ"
+        subtitle={<>{activeMess?.name} · {monthLabel}</>}
+        badges={month.status === "locked" ? (
+          <span className="inline-flex items-center gap-1 rounded-full bg-amber-500/15 px-2.5 py-1 text-xs font-semibold text-amber-700 dark:text-amber-400">
+            <Lock aria-hidden className="size-3" /> লক করা মাস
+          </span>
+        ) : undefined}
+        action={(
+          <button
+            type="button"
+            onClick={() => window.print()}
+            className="inline-flex min-h-11 items-center gap-1.5 whitespace-nowrap rounded-xl border bg-card px-4 text-sm font-semibold active:scale-[0.98] transition-all duration-150 shadow-xs hover:bg-accent print:hidden"
+          >
+            <Printer aria-hidden className="size-4" /> প্রিন্ট / PDF
+          </button>
+        )}
+      />
 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         {[
@@ -378,10 +377,6 @@ export default function SummaryPage() {
               <h2 className="min-w-0 font-semibold">{m.displayName ?? "সদস্য"}</h2>
               {balanceCell(m.balancePaisa)}
             </div>
-            <button type="button" onClick={() => setBreakdownMember(m)}
-              className="mt-2 flex min-h-10 items-center gap-1.5 rounded-xl border px-3.5 text-xs font-semibold active:scale-[0.98] transition-all duration-150 hover:bg-accent print:hidden">
-              <ReceiptText aria-hidden className="size-3.5" /> বিস্তারিত রসিদ
-            </button>
             <dl className="mt-2 grid grid-cols-2 gap-x-3 gap-y-1 text-sm text-muted-foreground">
               <div className="flex justify-between">
                 <dt>ওপেনিং</dt>
@@ -418,6 +413,12 @@ export default function SummaryPage() {
                 </dd>
               </div>
             </dl>
+            <div className="mt-3 flex items-center border-t border-border/60 pt-2.5 print:hidden">
+              <button type="button" onClick={() => setBreakdownMember(m)}
+                className="flex h-8 items-center gap-1.5 whitespace-nowrap rounded-lg px-2.5 text-xs font-semibold transition-transform duration-100 hover:bg-accent active:scale-[0.97]">
+                <ReceiptText aria-hidden className="size-3.5" /> বিস্তারিত রসিদ
+              </button>
+            </div>
           </article>
         ))}
       </section>
@@ -540,13 +541,15 @@ export default function SummaryPage() {
           </ul>
         )}
 
-        <button
-          type="button"
-          onClick={copyShareText}
-          className="mt-4 inline-flex min-h-11 items-center gap-1.5 rounded-xl bg-emerald-600 px-4 text-sm font-semibold active:scale-[0.98] transition-all duration-150 text-white shadow-xs print:hidden"
-        >
-          <Copy aria-hidden className="size-4" /> গ্রুপে শেয়ার টেক্সট কপি করুন
-        </button>
+        <div className="mt-4 border-t border-border/60 pt-3 print:hidden">
+          <button
+            type="button"
+            onClick={copyShareText}
+            className="inline-flex min-h-11 w-full items-center justify-center gap-1.5 whitespace-nowrap rounded-xl bg-emerald-600 px-4 text-sm font-semibold active:scale-[0.98] transition-all duration-150 text-white shadow-xs sm:w-auto"
+          >
+            <Copy aria-hidden className="size-4" /> গ্রুপে শেয়ার টেক্সট কপি করুন
+          </button>
+        </div>
       </section>
 
       {/* Month close / reopen */}
