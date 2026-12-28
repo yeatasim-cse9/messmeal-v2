@@ -75,7 +75,7 @@ Filter chips `rounded-xl h-9 px-3 text-xs font-semibold` everywhere;
 card-footer actions compact ghost `h-8 px-2.5 text-xs rounded-lg` on one
 border-t bar; tap-highlight transparent; drawer slide-in-left, sheets/modals
 slide-in-bottom, overlays backdrop-in (cubic-bezier(0.16,1,0.3,1),
-reduced-motion respected); glass header bg-background/85 backdrop-blur-lg;
+reduced-motion respected); header bg-card/95 mobile, md:bg-background/85 md:backdrop-blur-md (Task 38);
 PageHeader pt-3 pb-3 text-xl, StatStrip text-base/sm:text-lg values.
 
 ## Task 32 layout + audit
@@ -129,3 +129,10 @@ review queue at top of expenses: shopper + items + receipt +
 collapsible "বাজার লিস্ট (Xটি আইটেম)". Duty tab: own scheduled
 today duty gets w-full "বাজার জমা দিন" shortcut. Dashboard amber
 pending-expense banner links to expenses.
+
+## Task 38 performance
+Warm-cache navigation (stale 60s), nav prefetch on pointerdown/hover,
+persisted active mess. Receipt photos lazy: list shows মেমো দেখুন from
+hasReceipt, image fetched on tap (লোড হচ্ছে… state). Mobile header
+solid (no backdrop-blur <md) for 60fps scroll; drawer/sheet motion
+transform+opacity only, drawer will-change-transform.

@@ -1,7 +1,7 @@
 "use client";
 
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   Check, Lock, Pencil, Plus, Search, Trash2, X, Zap,
 } from "lucide-react";
@@ -13,7 +13,7 @@ import { formatMonthLabelBn, lastDayOfMonth, toBnDigits } from "@/lib/date";
 import { formatBDT, paisaToTaka, takaToPaisa } from "@/lib/money";
 import { cn } from "@/lib/utils";
 import { defaultDateForMonth } from "@/lib/validators/meal";
-import { ReceiptChip, ReceiptPicker } from "@/components/transparency/ReceiptPicker";
+import { ReceiptChip, ReceiptPicker, fetchReceiptImage } from "@/components/transparency/ReceiptPicker";
 import { EntryFlags } from "@/components/transparency/EntryFlags";
 
 interface Member { id: string; displayName: string; role: string; status: string }
@@ -21,7 +21,7 @@ interface BillRow {
   id: string; date: string; name: string; amountPaisa: number;
   paidByMemberId: string | null; splitAmongMemberIds: string[];
   isPaid: boolean; paidAt: string | null;
-  runningTotalPaisa: number; receiptImage?: string | null;
+  runningTotalPaisa: number; receiptImage?: string | null; hasReceipt?: boolean;
 }
 interface BillsResponse {
   monthStatus: string; myRole: string; members: Member[];
@@ -137,6 +137,7 @@ export default function BillsPage() {
         monthKey={selectedMonth}
         members={activeMembers}
         editing={editing}
+        receiptBase={base}
         saving={saveBill.isPending}
         onCancel={() => setEditing(null)}
         onSave={(body) => saveBill.mutate({ id: editing?.id, body })}
@@ -207,8 +208,8 @@ export default function BillsPage() {
             )}
             <EntryFlags base={base} entityType="bill" entityId={b.id}
               canResolve={privileged} showToast={showToast}
-              leading={b.receiptImage ? (
-                <ReceiptChip src={b.receiptImage} title={`${b.name} — মেমো`} />
+              leading={(b.hasReceipt || b.receiptImage) ? (
+                <ReceiptChip src={b.receiptImage} fetchUrl={`${base}/bills/${b.id}?receipt=1`} title={`${b.name} — মেমো`} />
               ) : undefined}
               trailing={privileged && !locked ? (<>
                 <button type="button" onClick={() => startEdit(b)}
@@ -315,10 +316,10 @@ export default function BillsPage() {
   );
 }
 
-function BillForm({ monthKey, members, editing, saving, onCancel, onSave }: {
+function BillForm({ monthKey, members, editing, saving, onCancel, onSave, receiptBase }: {
   monthKey: string; members: Member[]; editing: BillRow | null;
   saving: boolean; onCancel: () => void;
-  onSave: (body: Record<string, unknown>) => void;
+  onSave: (body: Record<string, unknown>) => void; receiptBase?: string;
 }) {
   const [date, setDate] = useState(editing?.date ?? defaultDateForMonth(monthKey));
   const [name, setName] = useState(editing?.name ?? "");
@@ -329,6 +330,16 @@ function BillForm({ monthKey, members, editing, saving, onCancel, onSave }: {
   const [receiptImage, setReceiptImage] = useState<string | null>(
     editing?.receiptImage ?? null,
   );
+  const [receiptTouched, setReceiptTouched] = useState(false);
+  useEffect(() => {
+    if (!editing?.hasReceipt || editing.receiptImage || !receiptBase) return;
+    let live = true;
+    fetchReceiptImage(`${receiptBase}/bills/${editing.id}?receipt=1`)
+      .then((img) => { if (live && img) setReceiptImage((cur) => cur ?? img); })
+      .catch(() => { /* untouched: payload omits receiptImage */ });
+    return () => { live = false; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   const [touched, setTouched] = useState<Record<string, boolean>>({});
   const [submitted, setSubmitted] = useState(false);
 
@@ -363,7 +374,9 @@ function BillForm({ monthKey, members, editing, saving, onCancel, onSave }: {
           date, name: name.trim(), amountTaka: amountNum,
           paidByMemberId: paidBy || null,
           splitAmongMemberIds: customSplit ? splitIds : [],
-          receiptImage,
+          ...(editing?.hasReceipt && !receiptTouched && !receiptImage
+            ? {}
+            : { receiptImage }),
         });
         // No synchronous reset: parent resets via formResetKey on success only.
       }}>
@@ -485,7 +498,7 @@ function BillForm({ monthKey, members, editing, saving, onCancel, onSave }: {
         </div>
       </div>
       <div className="mt-3 min-w-0">
-        <ReceiptPicker value={receiptImage} onChange={setReceiptImage} disabled={saving} />
+        <ReceiptPicker value={receiptImage} onChange={(v) => { setReceiptTouched(true); setReceiptImage(v); }} disabled={saving} />
       </div>
       <div className={editing ? "mt-4 grid grid-cols-2 gap-2" : "mt-4 grid gap-2"}>
         <button type="submit" disabled={saving}

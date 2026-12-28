@@ -10,6 +10,7 @@ import {
   type ReactNode,
 } from "react";
 import type { PublicUser } from "@/lib/auth-types";
+import { QUERY_DEFAULTS } from "@/lib/perf";
 import PwaRegister from "@/components/providers/PwaRegister";
 
 interface AuthContextValue {
@@ -36,13 +37,16 @@ function AuthProvider({ children }: { children: ReactNode }) {
     queryKey: ["auth", "me"],
     queryFn: async (): Promise<PublicUser | null> => {
       const res = await fetch("/api/auth/me", { credentials: "same-origin" });
-      // 401 = simply not logged in; treat as null user, no error state.
-      if (!res.ok) return null;
-      const data = (await res.json()) as { user: PublicUser | null };
+      // Always consume the body (no-store responses otherwise keep the
+      // connection busy). 401 = simply not logged in; null user.
+      const data = (await res.json().catch(() => null)) as
+        | { user: PublicUser | null }
+        | null;
+      if (!res.ok || !data) return null;
       return data.user;
     },
     retry: false,
-    staleTime: 60_000,
+    staleTime: 5 * 60_000,
   });
 
   const refreshUser = useCallback(async () => {
@@ -62,7 +66,9 @@ function AuthProvider({ children }: { children: ReactNode }) {
 }
 
 export default function AppProviders({ children }: { children: ReactNode }) {
-  const [queryClient] = useState(() => new QueryClient());
+  const [queryClient] = useState(
+    () => new QueryClient({ defaultOptions: { queries: { ...QUERY_DEFAULTS } } }),
+  );
   // Restore saved theme on every load so dark mode survives reloads.
   useEffect(() => {
     try {

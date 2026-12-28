@@ -147,20 +147,49 @@ export function ReceiptLightbox({
   );
 }
 
-/** "মেমো দেখুন" chip on an expense/bill row; opens the lightbox. */
-export function ReceiptChip({ src, title }: { src: string; title?: string }) {
+/** Fetch a receipt on demand (list payloads carry only hasReceipt). */
+export async function fetchReceiptImage(url: string): Promise<string | null> {
+  const res = await fetch(url, { credentials: "same-origin" });
+  if (!res.ok) throw new Error("মেমো লোড হয়নি");
+  const data = (await res.json()) as { receiptImage: string | null };
+  return data.receiptImage;
+}
+
+/** "মেমো দেখুন" chip; lazy-fetches via fetchUrl when src isn't in payload. */
+export function ReceiptChip({
+  src, fetchUrl, title,
+}: {
+  src?: string | null; fetchUrl?: string; title?: string;
+}) {
   const [open, setOpen] = useState(false);
+  const [loaded, setLoaded] = useState<string | null>(src ?? null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const onClick = async () => {
+    if (loaded) { setOpen(true); return; }
+    if (!fetchUrl || busy) return;
+    setBusy(true); setError("");
+    try {
+      const img = await fetchReceiptImage(fetchUrl);
+      if (img) { setLoaded(img); setOpen(true); }
+      else setError("মেমো পাওয়া যায়নি");
+    } catch { setError("মেমো লোড হয়নি — আবার চেষ্টা করুন"); }
+    finally { setBusy(false); }
+  };
   return (
     <>
       <button
         type="button"
-        onClick={() => setOpen(true)}
-        className="flex h-8 items-center gap-1.5 whitespace-nowrap rounded-lg px-2.5 text-xs font-semibold text-sky-700 transition-transform duration-100 hover:bg-sky-500/10 active:scale-[0.97] dark:text-sky-300"
+        onClick={() => void onClick()}
+        disabled={busy}
+        className="flex h-8 items-center gap-1.5 whitespace-nowrap rounded-lg px-2.5 text-xs font-semibold text-sky-700 transition-transform duration-100 hover:bg-sky-500/10 active:scale-[0.97] disabled:opacity-60 dark:text-sky-300"
       >
-        <ReceiptText aria-hidden className="size-3.5" /> মেমো দেখুন
+        <ReceiptText aria-hidden className="size-3.5" />
+        {busy ? "লোড হচ্ছে…" : "মেমো দেখুন"}
       </button>
-      {open && (
-        <ReceiptLightbox src={src} title={title} onClose={() => setOpen(false)} />
+      {error && <span role="alert" className="text-xs font-medium text-destructive">{error}</span>}
+      {open && loaded && (
+        <ReceiptLightbox src={loaded} title={title} onClose={() => setOpen(false)} />
       )}
     </>
   );

@@ -15,6 +15,7 @@ export type UserDocument = HydratedDocument<IUser>;
 export type { PublicUser } from "./auth-types";
 import type { PublicUser } from "./auth-types";
 import { isSuperAdminEmail } from "./super-admin";
+import { checkRevokedFor } from "./perf";
 
 export function serializeUser(user: UserDocument): PublicUser {
   return {
@@ -70,7 +71,11 @@ export async function createSessionFromIdToken(idToken: string): Promise<{
 
 async function loadUserByUid(uid: string): Promise<UserDocument | null> {
   await connectDB();
-  return User.findOne({ firebaseUid: uid });
+  // firebaseUid is unique-indexed; lean+select avoids full document hydration.
+  const user = await User.findOne({ firebaseUid: uid })
+    .select("_id firebaseUid name email phone avatar lastLoginAt")
+    .lean();
+  return user as UserDocument | null;
 }
 
 export async function getCurrentUser(req?: Request): Promise<UserDocument | null> {
@@ -79,14 +84,15 @@ export async function getCurrentUser(req?: Request): Promise<UserDocument | null
     if (authHeader?.startsWith("Bearer ")) {
       const token = authHeader.slice("Bearer ".length).trim();
       if (token) {
-        const decoded = await getAdminAuth().verifyIdToken(token, true);
+        // Read-only: local signature/expiry only. Mutations: revocation check.
+        const decoded = await getAdminAuth().verifyIdToken(token, checkRevokedFor(req));
         return loadUserByUid(decoded.uid);
       }
     }
     const cookieStore = await cookies();
     const session = cookieStore.get(SESSION_COOKIE_NAME)?.value;
     if (!session) return null;
-    const decoded = await getAdminAuth().verifySessionCookie(session, true);
+    const decoded = await getAdminAuth().verifySessionCookie(session, checkRevokedFor(req));
     return loadUserByUid(decoded.uid);
   } catch {
     return null;

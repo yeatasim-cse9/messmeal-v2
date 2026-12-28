@@ -16,6 +16,8 @@ import {
 import { cn } from "@/lib/utils";
 import type { MessRole } from "@/types/domain";
 import { RouteProgressBar } from "./RouteProgressBar";
+import { useQueryClient } from "@tanstack/react-query";
+import { prefetchTargetFor } from "@/lib/perf";
 
 const ROLE_LABEL: Record<MessRole, string> = {
   manager: "ম্যানেজার", co_manager: "কো-ম্যানেজার", member: "সদস্য",
@@ -88,7 +90,21 @@ export default function DashboardShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
   const { user, logout } = useAuth();
-  const { messes, activeMess, setActiveMessId, selectedMonth, setSelectedMonth } = useMess();
+  const { messes, activeMess, activeMessId, setActiveMessId, selectedMonth, setSelectedMonth } = useMess();
+  const queryClient = useQueryClient();
+  const prefetchRoute = (href: string) => {
+    if (!activeMessId) return;
+    const target = prefetchTargetFor(href, activeMessId, selectedMonth);
+    if (!target) return;
+    void queryClient.prefetchQuery({
+      queryKey: target.queryKey,
+      queryFn: async () => {
+        const res = await fetch(target.url, { credentials: "same-origin" });
+        if (!res.ok) throw new Error("prefetch failed");
+        return res.json();
+      },
+    });
+  };
   const [sheet, setSheet] = useState<null | "account" | "mess">(null);
   const [dark, setDark] = useState(() => {
     if (typeof window === "undefined") return false;
@@ -154,6 +170,8 @@ export default function DashboardShell({ children }: { children: ReactNode }) {
 
   const sideLink = (href: string, label: string, Icon: typeof Home) => (
     <Link key={href + label} href={href} onClick={() => setDrawerOpen(false)}
+      onPointerDown={() => prefetchRoute(href)}
+      onMouseEnter={() => prefetchRoute(href)}
       className={cn(
         "flex min-h-11 items-center gap-3 rounded-xl px-3.5 text-sm font-medium hover:bg-accent",
         pathname === href && "bg-emerald-600 text-white shadow-xs hover:bg-emerald-600",
@@ -189,9 +207,9 @@ export default function DashboardShell({ children }: { children: ReactNode }) {
         </button>
       </aside>
 
-      <div className={cn("transition-[padding] duration-200 print:pl-0", desktopSidebarOpen ? "md:pl-56 lg:pl-64" : "md:pl-0")}>
+      <div className={cn("print:pl-0", desktopSidebarOpen ? "md:pl-56 lg:pl-64" : "md:pl-0")}>
         {/* Single-row 56px mobile topbar / desktop bar */}
-        <header className="sticky top-0 z-20 border-b border-border/60 bg-background/85 backdrop-blur-lg print:hidden">
+        <header className="sticky top-0 z-20 border-b border-border/60 bg-card/95 print:hidden md:bg-background/85 md:backdrop-blur-md">
           <div className="mx-auto flex h-14 w-full max-w-6xl items-center justify-between gap-2 px-3 md:px-5">
           <div className="flex min-w-0 flex-1 items-center gap-1.5">
           <button type="button" onClick={() => setDrawerOpen(true)} aria-label="মেনু খুলুন" aria-haspopup="dialog" aria-expanded={drawerOpen}
@@ -286,7 +304,7 @@ export default function DashboardShell({ children }: { children: ReactNode }) {
         <div className="animate-backdrop-in fixed inset-0 z-40 bg-black/50 md:hidden print:hidden" onClick={() => setDrawerOpen(false)}>
           <aside role="dialog" aria-modal="true" aria-label="নেভিগেশন মেনু"
             onClick={(e) => e.stopPropagation()}
-            className="animate-slide-in-left flex h-dvh w-72 max-w-[85vw] flex-col overflow-hidden overscroll-contain bg-card p-4 pb-[calc(1rem+env(safe-area-inset-bottom))] shadow-xl">
+            className="animate-slide-in-left flex h-dvh w-72 max-w-[85vw] flex-col overflow-hidden overscroll-contain bg-card p-4 pb-[calc(1rem+env(safe-area-inset-bottom))] shadow-xl will-change-transform">
             <div className="mb-4 flex shrink-0 items-center gap-2.5">
               <span aria-hidden className="flex size-9 items-center justify-center rounded-xl bg-emerald-600 font-bold text-white shadow-xs">M</span>
               <span className="flex-1 text-xl font-bold">Messmeal</span>

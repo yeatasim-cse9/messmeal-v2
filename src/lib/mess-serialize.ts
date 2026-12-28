@@ -69,16 +69,16 @@ interface SerializedExpenseBase {
 }
 
 export function serializeExpense(
-  e: HydratedDocument<IExpense>,
-  opts: { forAudit: true },
+  e: HydratedDocument<IExpense> & { hasReceipt?: boolean },
+  opts: { forAudit: true } | { includeReceipt: false },
 ): SerializedExpenseBase & { hasReceipt: boolean };
 export function serializeExpense(
   e: HydratedDocument<IExpense>,
   opts?: { forAudit?: false },
 ): SerializedExpenseBase & { receiptImage: string | null; hasReceipt: boolean };
 export function serializeExpense(
-  e: HydratedDocument<IExpense>,
-  opts: { forAudit?: boolean } = {},
+  e: HydratedDocument<IExpense> & { hasReceipt?: boolean },
+  opts: { forAudit?: boolean; includeReceipt?: boolean } = {},
 ) {
   return {
     id: String(e._id),
@@ -99,8 +99,8 @@ export function serializeExpense(
     submittedByMemberId: e.submittedByMemberId ? String(e.submittedByMemberId) : null,
     rejectionReason: e.rejectionReason ?? null,
     // Audit payloads must never embed the receipt data URL.
-    ...(opts.forAudit
-      ? { hasReceipt: !!e.receiptImage }
+    ...(opts.forAudit || opts.includeReceipt === false
+      ? { hasReceipt: e.hasReceipt ?? !!e.receiptImage }
       : { receiptImage: e.receiptImage ?? null, hasReceipt: !!e.receiptImage }),
     createdBy: String(e.createdBy),
   };
@@ -135,16 +135,16 @@ interface SerializedBillBase {
 }
 
 export function serializeBill(
-  b: HydratedDocument<IBill>,
-  opts: { forAudit: true },
+  b: HydratedDocument<IBill> & { hasReceipt?: boolean },
+  opts: { forAudit: true } | { includeReceipt: false },
 ): SerializedBillBase & { hasReceipt: boolean };
 export function serializeBill(
   b: HydratedDocument<IBill>,
   opts?: { forAudit?: false },
 ): SerializedBillBase & { receiptImage: string | null; hasReceipt: boolean };
 export function serializeBill(
-  b: HydratedDocument<IBill>,
-  opts: { forAudit?: boolean } = {},
+  b: HydratedDocument<IBill> & { hasReceipt?: boolean },
+  opts: { forAudit?: boolean; includeReceipt?: boolean } = {},
 ) {
   return {
     id: String(b._id),
@@ -156,8 +156,8 @@ export function serializeBill(
     isPaid: b.isPaid ?? false,
     paidAt: b.paidAt ? new Date(b.paidAt).toISOString() : null,
     // Audit payloads must never embed the receipt data URL.
-    ...(opts.forAudit
-      ? { hasReceipt: !!b.receiptImage }
+    ...(opts.forAudit || opts.includeReceipt === false
+      ? { hasReceipt: b.hasReceipt ?? !!b.receiptImage }
       : { receiptImage: b.receiptImage ?? null, hasReceipt: !!b.receiptImage }),
     createdBy: String(b.createdBy),
   };

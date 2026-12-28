@@ -26,6 +26,12 @@ const nextConfig: NextConfig = {
   async headers() {
     return [
       {
+        // Auth/financial APIs: never shared-cache. Static assets keep
+        // Next/Vercel aggressive immutable caching by default.
+        source: "/api/:path*",
+        headers: [{ key: "Cache-Control", value: "private, no-store" }],
+      },
+      {
         source: "/:path*",
         headers: [
           { key: "Content-Security-Policy", value: contentSecurityPolicy },

@@ -13,7 +13,7 @@ import { formatMonthLabelBn, lastDayOfMonth, toBnDigits } from "@/lib/date";
 import { formatBDT, paisaToTaka } from "@/lib/money";
 import { cn } from "@/lib/utils";
 import { defaultDateForMonth } from "@/lib/validators/meal";
-import { ReceiptChip, ReceiptPicker } from "@/components/transparency/ReceiptPicker";
+import { ReceiptChip, ReceiptPicker, fetchReceiptImage } from "@/components/transparency/ReceiptPicker";
 import { EntryFlags } from "@/components/transparency/EntryFlags";
 import { BazaarDutyTab } from "@/components/expenses/BazaarDutyTab";
 
@@ -23,7 +23,7 @@ interface ExpenseRow {
   id: string; date: string; desc: string; category: "bazaar" | "other";
   source: "shared" | "personal" | "baki"; paidByMemberId: string | null;
   amountPaisa: number; bakiPaidPaisa: number; bakiRemainingPaisa: number;
-  runningTotalPaisa: number; receiptImage?: string | null;
+  runningTotalPaisa: number; receiptImage?: string | null; hasReceipt?: boolean;
   approvalStatus?: "verified" | "pending" | "rejected";
   items?: ExpenseItem[]; submittedByMemberId?: string | null;
   rejectionReason?: string | null;
@@ -194,6 +194,7 @@ export default function ExpensesPage() {
         isMember={!privileged}
         myMembershipId={data.myMembershipId}
         prefillDate={prefillDate}
+        receiptBase={base}
         saving={saveExpense.isPending}
         onCancel={() => setEditing(null)}
         onSave={(body) => saveExpense.mutate({ id: editing?.id, body })}
@@ -229,9 +230,9 @@ export default function ExpensesPage() {
                 <p className="shrink-0 text-lg font-bold tabular-nums">{formatBDT(e.amountPaisa)}</p>
               </div>
               <ExpenseItems items={e.items} />
-              {e.receiptImage && (
+              {(e.hasReceipt || e.receiptImage) && (
                 <div className="mt-2">
-                  <ReceiptChip src={e.receiptImage} title={`${e.desc} — মেমো`} />
+                  <ReceiptChip src={e.receiptImage} fetchUrl={`${base}/expenses/${e.id}?receipt=1`} title={`${e.desc} — মেমো`} />
                 </div>
               )}
               {!locked && (
@@ -343,8 +344,8 @@ export default function ExpensesPage() {
                 )}
                 <EntryFlags base={base} entityType="expense" entityId={e.id}
                   canResolve={privileged} showToast={showToast}
-                  leading={e.receiptImage ? (
-                    <ReceiptChip src={e.receiptImage} title={`${e.desc} — মেমো`} />
+                  leading={(e.hasReceipt || e.receiptImage) ? (
+                    <ReceiptChip src={e.receiptImage} fetchUrl={`${base}/expenses/${e.id}?receipt=1`} title={`${e.desc} — মেমো`} />
                   ) : undefined}
                   trailing={canEditRow(e) ? (<>
                     {privileged && e.source === "baki" && e.bakiRemainingPaisa > 0 && e.approvalStatus !== "pending" && e.approvalStatus !== "rejected" && (
@@ -601,11 +602,11 @@ function ChipGroup<T extends string>({ label, value, options, onChange }: {
   );
 }
 
-function ExpenseForm({ monthKey, members, editing, saving, onCancel, onSave, isMember, myMembershipId, prefillDate }: {
+function ExpenseForm({ monthKey, members, editing, saving, onCancel, onSave, isMember, myMembershipId, prefillDate, receiptBase }: {
   monthKey: string; members: Member[]; editing: ExpenseRow | null;
   saving: boolean; onCancel: () => void;
   onSave: (body: Record<string, unknown>) => void;
-  isMember?: boolean; myMembershipId?: string; prefillDate?: string | null;
+  isMember?: boolean; myMembershipId?: string; prefillDate?: string | null; receiptBase?: string;
 }) {
   const [date, setDate] = useState(editing?.date ?? prefillDate ?? defaultDateForMonth(monthKey));
   const [desc, setDesc] = useState(editing?.desc ?? "");
@@ -616,6 +617,17 @@ function ExpenseForm({ monthKey, members, editing, saving, onCancel, onSave, isM
   const [receiptImage, setReceiptImage] = useState<string | null>(
     editing?.receiptImage ?? null,
   );
+  const [receiptTouched, setReceiptTouched] = useState(false);
+  // List payload omits the blob: fetch existing receipt for the edit form.
+  useEffect(() => {
+    if (!editing?.hasReceipt || editing.receiptImage || !receiptBase) return;
+    let live = true;
+    fetchReceiptImage(`${receiptBase}/expenses/${editing.id}?receipt=1`)
+      .then((img) => { if (live && img) setReceiptImage((cur) => cur ?? img); })
+      .catch(() => { /* keep untouched: payload omits receiptImage */ });
+    return () => { live = false; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   const [items, setItems] = useState<Array<{ name: string; qty: string; taka: string }>>(
     editing?.items?.map((i) => ({
       name: i.name,
@@ -660,7 +672,10 @@ function ExpenseForm({ monthKey, members, editing, saving, onCancel, onSave, isM
                 ? { amountPaisa: Math.round(Number(i.taka) * 100) }
                 : {}),
             })),
-          receiptImage,
+          // Untouched existing receipt: omit so server keeps it.
+          ...(editing?.hasReceipt && !receiptTouched && !receiptImage
+            ? {}
+            : { receiptImage }),
         });
         // No synchronous reset: parent resets via formResetKey on success only.
       }}>
@@ -767,7 +782,7 @@ function ExpenseForm({ monthKey, members, editing, saving, onCancel, onSave, isM
         </div>
       </div>
       <div className="mt-3 min-w-0">
-        <ReceiptPicker value={receiptImage} onChange={setReceiptImage} disabled={saving} />
+        <ReceiptPicker value={receiptImage} onChange={(v) => { setReceiptTouched(true); setReceiptImage(v); }} disabled={saving} />
       </div>
       <div className={editing ? "mt-4 grid grid-cols-2 gap-2" : "mt-4 grid gap-2"}>
         <button type="submit" disabled={saving}

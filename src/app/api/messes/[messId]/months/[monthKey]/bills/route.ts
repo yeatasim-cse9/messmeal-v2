@@ -32,13 +32,18 @@ export async function GET(req: Request, ctx: Ctx) {
         $or: [{ status: "active" }, ...(snapshotIds.length ? [{ _id: { $in: snapshotIds } }] : [])],
       }).sort({ status: 1, joinedAt: 1 }).lean(),
       month
-        ? Bill.find({ messId, monthId: month._id, isDeleted: false }).sort({ date: 1, createdAt: 1 })
+        ? Bill.aggregate([
+            { $match: { messId: month.messId, monthId: month._id, isDeleted: false } },
+            { $sort: { date: 1, createdAt: 1 } },
+            { $addFields: { hasReceipt: { $gt: [{ $strLenCP: { $ifNull: ["$receiptImage", ""] } }, 0] } } },
+            { $project: { receiptImage: 0 } },
+          ])
         : Promise.resolve([]),
     ]);
     let running = 0;
     const serialized = bills.map((b) => {
       running += b.amountPaisa;
-      return { ...serializeBill(b), runningTotalPaisa: running };
+      return { ...serializeBill(b, { includeReceipt: false }), runningTotalPaisa: running };
     });
     return NextResponse.json({
       monthStatus: month?.status ?? "open",

@@ -41,9 +41,9 @@ export async function requireMessAccess(
   const user = await requireAuth(req);
   await connectDB();
   const [membership, mess] = await Promise.all([
-    MessMembership.findOne({ messId, userId: user._id, status: "active" }),
+    MessMembership.findOne({ messId, userId: user._id, status: "active" }).lean(),
     // Archived messes are inaccessible (same 403, no existence leak).
-    Mess.findOne({ _id: messId, archivedAt: null }),
+    Mess.findOne({ _id: messId, archivedAt: null }).lean(),
   ]);
   if (!membership || !mess) {
     // Never leak whether the mess exists.
@@ -52,7 +52,11 @@ export async function requireMessAccess(
   if (allowedRoles?.length && !allowedRoles.includes(membership.role)) {
     throw new AppError(403, "INSUFFICIENT_ROLE", "এই কাজের অনুমতি আপনার নেই");
   }
-  return { user, mess, membership };
+  return {
+    user,
+    mess: mess as HydratedDocument<IMess>,
+    membership: membership as HydratedDocument<IMessMembership>,
+  };
 }
 
 export async function getOrCreateMonth(

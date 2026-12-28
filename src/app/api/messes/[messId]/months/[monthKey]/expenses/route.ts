@@ -41,8 +41,13 @@ export async function GET(req: Request, ctx: Ctx) {
         .sort({ status: 1, joinedAt: 1 })
         .lean(),
       month
-        ? Expense.find({ messId, monthId: month._id, isDeleted: false })
-            .sort({ date: 1, createdAt: 1 })
+        ? Expense.aggregate([
+            { $match: { messId: month.messId, monthId: month._id, isDeleted: false } },
+            { $sort: { date: 1, createdAt: 1 } },
+            // hasReceipt without shipping the base64 blob in list payloads.
+            { $addFields: { hasReceipt: { $gt: [{ $strLenCP: { $ifNull: ["$receiptImage", ""] } }, 0] } } },
+            { $project: { receiptImage: 0 } },
+          ])
         : Promise.resolve([]),
       month
         ? BakiPayment.find({ messId, monthId: month._id, isDeleted: false })
@@ -69,7 +74,7 @@ export async function GET(req: Request, ctx: Ctx) {
         }
         running += e.amountPaisa;
       }
-      return { ...serializeExpense(e), runningTotalPaisa: running };
+      return { ...serializeExpense(e, { includeReceipt: false }), runningTotalPaisa: running };
     });
     totals.bakiDuePaisa = totals.totalBakiCreatedPaisa - totals.totalBakiPaidPaisa;
 

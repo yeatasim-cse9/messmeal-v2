@@ -13,6 +13,7 @@ import {
 import { Expense } from "@/models/Expense";
 import { canModifyExpense, resolveExpenseSubmission } from "@/lib/expense-approval";
 import { MessMembership } from "@/models/MessMembership";
+import { Month } from "@/models/Month";
 import { MONTH_KEY_REGEX } from "@/types/domain";
 
 type Ctx = {
@@ -25,6 +26,27 @@ function assertIds(monthKey: string, expenseId: string) {
   }
   if (!mongoose.Types.ObjectId.isValid(expenseId)) {
     throw new AppError(400, "INVALID_EXPENSE_ID", "খরচের আইডি সঠিক নয়");
+  }
+}
+
+/** On-demand receipt fetch: GET .../expenses/[id]?receipt=1 (list omits blob). */
+export async function GET(req: Request, ctx: Ctx) {
+  try {
+    const { messId, monthKey, expenseId } = await ctx.params;
+    await requireMessAccess(messId, undefined, req);
+    assertIds(monthKey, expenseId);
+    const month = await Month.findOne({ messId, monthKey }).select("_id").lean();
+    if (!month) throw new AppError(404, "EXPENSE_NOT_FOUND", "খরচটি পাওয়া যায়নি");
+    const expense = await Expense.findOne({
+      _id: expenseId, messId, monthId: month._id, isDeleted: false,
+    }).select("receiptImage").lean();
+    if (!expense) throw new AppError(404, "EXPENSE_NOT_FOUND", "খরচটি পাওয়া যায়নি");
+    return NextResponse.json(
+      { receiptImage: expense.receiptImage ?? null },
+      { headers: { "Cache-Control": "private, no-store" } },
+    );
+  } catch (err) {
+    return handleApiError(err);
   }
 }
 

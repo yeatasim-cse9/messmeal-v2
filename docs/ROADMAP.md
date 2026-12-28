@@ -53,6 +53,9 @@
 - Task 37: shopper-submitted itemized bazaar → manager 1-click
   approval + auto-complete bazaar duty (pending excluded from ledger,
   month-close guard, member own-pending edit only).
+- Task 38: performance & 60fps mobile smoothness — local read-only
+  session verify, warm React Query cache + nav prefetch, persisted
+  active mess, receipt lazy-load, solid mobile header.
 - Backlog: rename product before selling (name taken), custom domain,
   hostel-owner B2B motion, first paying customers, owner login/first-mess
   real-world test, monitoring/backups review, Playwright logged-in flows.

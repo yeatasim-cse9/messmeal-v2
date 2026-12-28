@@ -41,7 +41,7 @@ All money is integer paisa; soft-delete via isDeleted/status, history kept.
 
 ## Auth & RBAC
 Firebase Google + Email/Password → ID token → POST /api/auth/session →
-7-day HttpOnly session cookie (Admin SDK verify, revocation check).
+7-day HttpOnly session cookie (Admin SDK verify; Task 38: read-only GET/HEAD local verify checkRevoked=false, mutations keep revocation check; receipt list payloads omit base64, GET [id]?receipt=1 on demand).
 `requireAuth`, `requireMessAccess(messId, roles?)` (manager/co_manager/
 member; 403 without existence leak), `requireSuperAdmin` (SUPER_ADMIN_EMAILS).
 PublicUser carries `isSuperAdmin`. Proxy guards dashboard/admin/onboarding.

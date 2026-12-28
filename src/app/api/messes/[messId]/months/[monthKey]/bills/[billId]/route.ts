@@ -8,6 +8,7 @@ import { takaToPaisa } from "@/lib/money";
 import { assertMonthOpen, getOrCreateMonth, requireMessAccess } from "@/lib/rbac";
 import { toggleBillPaidSchema, updateBillSchema } from "@/lib/validators/bill-deposit";
 import { Bill } from "@/models/Bill";
+import { Month } from "@/models/Month";
 import { MessMembership } from "@/models/MessMembership";
 import { MONTH_KEY_REGEX } from "@/types/domain";
 
@@ -18,6 +19,27 @@ function assertIds(monthKey: string, billId: string) {
     throw new AppError(400, "INVALID_MONTH_KEY", "মাসের ফরম্যাট সঠিক নয় (YYYY-MM)");
   if (!mongoose.Types.ObjectId.isValid(billId))
     throw new AppError(400, "INVALID_BILL_ID", "বিলের আইডি সঠিক নয়");
+}
+
+/** On-demand receipt fetch: GET .../bills/[id]?receipt=1 (list omits blob). */
+export async function GET(req: Request, ctx: Ctx) {
+  try {
+    const { messId, monthKey, billId } = await ctx.params;
+    await requireMessAccess(messId, undefined, req);
+    assertIds(monthKey, billId);
+    const month = await Month.findOne({ messId, monthKey }).select("_id").lean();
+    if (!month) throw new AppError(404, "BILL_NOT_FOUND", "বিলটি পাওয়া যায়নি");
+    const bill = await Bill.findOne({
+      _id: billId, messId, monthId: month._id, isDeleted: false,
+    }).select("receiptImage").lean();
+    if (!bill) throw new AppError(404, "BILL_NOT_FOUND", "বিলটি পাওয়া যায়নি");
+    return NextResponse.json(
+      { receiptImage: bill.receiptImage ?? null },
+      { headers: { "Cache-Control": "private, no-store" } },
+    );
+  } catch (err) {
+    return handleApiError(err);
+  }
 }
 
 export async function PATCH(req: Request, ctx: Ctx) {

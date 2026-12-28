@@ -1,9 +1,13 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import { createContext, useContext, useMemo, useState, type ReactNode } from "react";
+import {
+  createContext, useCallback, useContext, useMemo, useState,
+  type ReactNode,
+} from "react";
 import { getDhakaMonthKey } from "@/lib/date";
 import type { PublicMess } from "@/lib/mess-types";
+import { ACTIVE_MESS_STORAGE_KEY } from "@/lib/perf";
 
 interface MessContextValue {
   messes: PublicMess[];
@@ -25,9 +29,24 @@ export function useMess(): MessContextValue {
   return useContext(MessContext);
 }
 
+function storedMessId(): string | null {
+  if (typeof window === "undefined") return null;
+  try { return localStorage.getItem(ACTIVE_MESS_STORAGE_KEY); } catch { return null; }
+}
+
 export default function MessProvider({ children }: { children: ReactNode }) {
-  const [activeMessId, setActiveMessId] = useState<string | null>(null);
+  // Restore last mess immediately so page queries fire in parallel with
+  // /api/messes instead of waiting for it (validated below once loaded).
+  const [activeMessId, setActiveMessIdState] = useState<string | null>(storedMessId);
   const [selectedMonth, setSelectedMonth] = useState<string>(() => getDhakaMonthKey());
+
+  const setActiveMessId = useCallback((id: string | null) => {
+    setActiveMessIdState(id);
+    try {
+      if (id) localStorage.setItem(ACTIVE_MESS_STORAGE_KEY, id);
+      else localStorage.removeItem(ACTIVE_MESS_STORAGE_KEY);
+    } catch { /* ignore */ }
+  }, []);
 
   const { data: messes = [], isLoading } = useQuery({
     queryKey: ["messes"],
@@ -38,8 +57,11 @@ export default function MessProvider({ children }: { children: ReactNode }) {
       return data.messes;
     },
     retry: false,
-    staleTime: 30_000,
+    staleTime: 5 * 60_000,
   });
+
+  // Restored id is validated by derivation below: once messes load, an
+  // id the user no longer belongs to falls back to the first mess.
 
   const activeMess = useMemo(
     () => messes.find((m) => m.id === activeMessId) ?? messes[0] ?? null,
@@ -49,7 +71,9 @@ export default function MessProvider({ children }: { children: ReactNode }) {
   const value: MessContextValue = {
     messes,
     activeMess,
-    activeMessId: activeMess?.id ?? null,
+    // Before /api/messes resolves, expose the restored id so page queries
+    // start in parallel; afterwards the validated mess wins.
+    activeMessId: activeMess?.id ?? activeMessId,
     setActiveMessId,
     selectedMonth,
     setSelectedMonth,
