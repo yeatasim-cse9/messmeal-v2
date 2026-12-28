@@ -234,6 +234,11 @@ export default function DashboardPage() {
           </section>
         ))}
       </div>
+      {summaryQuery.data.pendingExpensesCount > 0 && (
+        <Link href="/dashboard/expenses" className="block rounded-2xl border border-amber-500/40 bg-amber-500/10 px-4 py-3 text-sm font-semibold text-amber-800 shadow-xs dark:text-amber-300">
+          পেন্ডিং বাজার খরচ {formatBDT(summaryQuery.data.pendingExpensesPaisa)} — যাচাই করুন
+        </Link>
+      )}
       {ledger.pendingDepositsPaisa > 0 && (
         <Link href="/dashboard/deposits" className="block rounded-2xl border border-amber-500/40 bg-amber-500/10 px-4 py-3 text-sm font-semibold text-amber-800 shadow-xs dark:text-amber-300">
           পেন্ডিং জমা {formatBDT(ledger.pendingDepositsPaisa)} — যাচাই করুন

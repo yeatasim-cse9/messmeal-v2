@@ -27,6 +27,7 @@ interface DutiesResponse {
   duties: BazaarDuty[];
   members: Array<Partial<DutyMember> & { _id?: string; name?: string }>;
   myRole?: string;
+  myMembershipId?: string;
   monthStatus?: string;
 }
 
@@ -51,11 +52,14 @@ export function BazaarDutyTab({
   base,
   monthKey,
   showToast,
+  onSubmitBazaar,
 }: {
   /** `/api/messes/{messId}/months/{monthKey}` */
   base: string;
   monthKey: string;
   showToast: (message: string, tone?: "success" | "error") => void;
+  /** Opens the expense form pre-filled with the duty date (Task 37). */
+  onSubmitBazaar?: (date: string) => void;
 }) {
   const queryClient = useQueryClient();
   const today = getDhakaTodayISO();
@@ -234,6 +238,18 @@ export function BazaarDutyTab({
               : "বাকি"}
         </span>
       </div>
+      {onSubmitBazaar &&
+        duty.date === today &&
+        duty.status === "scheduled" &&
+        data.myMembershipId === duty.assignedMemberId && (
+          <button
+            type="button"
+            onClick={() => onSubmitBazaar(duty.date)}
+            className="mt-3 flex min-h-11 w-full items-center justify-center rounded-xl bg-emerald-600 px-4 font-semibold text-white shadow-xs transition-all duration-150 active:scale-[0.98]"
+          >
+            বাজার জমা দিন
+          </button>
+        )}
       {canManage && (
         <div className="mt-3 flex flex-wrap items-center gap-1 border-t border-border/60 pt-2.5">
           <div className="flex flex-wrap items-center gap-1">

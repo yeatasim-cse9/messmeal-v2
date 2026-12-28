@@ -119,3 +119,13 @@ border-border bg-muted/30 px-4 py-3 text-sm font-medium`) for settings
 JSON import and expense/bill receipt photos. D: no button label may
 truncate with `...` at 360/390px — shorten the label instead
 (সাধারণ/রমজান 🌙/দুই বেলা, মাসিক CSV, পিডিএফ / প্রিন্ট).
+
+## Task 37 expense approval
+Member bazaar submission: "+ বাজার জমা দিন" CTA, আইটেম লিস্ট builder
+(নাম/পরিমাণ/টাকা rows, + আইটেম যোগ করুন | যোগফল বসান grid-cols-2),
+pending badge যাচাইয়ের অপেক্ষায় (amber) / বাতিল (rose). Manager
+review queue at top of expenses: shopper + items + receipt +
+অনুমোদন করুন/বাতিল করুন equal grid-cols-2. Expense cards show
+collapsible "বাজার লিস্ট (Xটি আইটেম)". Duty tab: own scheduled
+today duty gets w-full "বাজার জমা দিন" shortcut. Dashboard amber
+pending-expense banner links to expenses.

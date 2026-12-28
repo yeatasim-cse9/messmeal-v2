@@ -24,6 +24,8 @@ export interface MonthSummary {
   monthKey: string;
   month: { id: string | null; status: string; exists: boolean; settledTransferKeys: string[] };
   myMembershipId?: string;
+  pendingExpensesCount: number;
+  pendingExpensesPaisa: number;
   ledger: MonthLedgerResult;
   fundSettlement: SettlementTransfer[];
   minCashFlowSettlement: SettlementTransfer[];
@@ -54,16 +56,33 @@ export async function getMonthSummary(
     : memberships.filter((m) => m.status === "active").map((m) => String(m._id));
 
   let input: LedgerInput = { members: snapshotIds, memberNames };
+  let pendingExpensesCount = 0;
+  let pendingExpensesPaisa = 0;
 
   if (month) {
     const monthId = month._id;
     const [meals, expenses, bakiPayments, bills, deposits] = await Promise.all([
       MealEntry.find({ messId, monthId }).session(session ?? null).lean(),
-      Expense.find({ messId, monthId, isDeleted: false }).session(session ?? null).lean(),
+      Expense.find({
+        messId,
+        monthId,
+        isDeleted: false,
+        // Pending/rejected shopper submissions never enter the ledger.
+        approvalStatus: { $nin: ["pending", "rejected"] },
+      }).session(session ?? null).lean(),
       BakiPayment.find({ messId, monthId, isDeleted: false }).session(session ?? null).lean(),
       Bill.find({ messId, monthId, isDeleted: false }).session(session ?? null).lean(),
       Deposit.find({ messId, monthId, isDeleted: false }).session(session ?? null).lean(),
     ]);
+
+    const pendingExpenses = await Expense.find({
+      messId,
+      monthId,
+      isDeleted: false,
+      approvalStatus: "pending",
+    }).select("amountPaisa").session(session ?? null).lean();
+    pendingExpensesCount = pendingExpenses.length;
+    pendingExpensesPaisa = pendingExpenses.reduce((s, e) => s + e.amountPaisa, 0);
 
     input = {
       members: snapshotIds,
@@ -111,6 +130,8 @@ export async function getMonthSummary(
       exists: Boolean(month),
       settledTransferKeys: month?.settledTransferKeys ?? [],
     },
+    pendingExpensesCount,
+    pendingExpensesPaisa,
     ledger,
     fundSettlement: calculateFundSettlement(ledger),
     minCashFlowSettlement: calculateMinCashFlowSettlement(ledger),

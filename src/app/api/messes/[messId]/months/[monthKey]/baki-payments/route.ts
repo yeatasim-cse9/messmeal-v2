@@ -50,6 +50,7 @@ export async function POST(req: Request, ctx: Ctx) {
         monthId: month._id,
         source: "baki",
         isDeleted: false,
+        approvalStatus: { $nin: ["pending", "rejected"] },
       }).session(session);
       if (!expense) {
         throw new AppError(404, "BAKI_NOT_FOUND", "বাকির খরচটি পাওয়া যায়নি");

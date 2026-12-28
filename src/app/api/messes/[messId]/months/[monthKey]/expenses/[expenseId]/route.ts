@@ -11,6 +11,7 @@ import {
   updateExpenseSchema,
 } from "@/lib/validators/expense";
 import { Expense } from "@/models/Expense";
+import { canModifyExpense, resolveExpenseSubmission } from "@/lib/expense-approval";
 import { MessMembership } from "@/models/MessMembership";
 import { MONTH_KEY_REGEX } from "@/types/domain";
 
@@ -30,9 +31,9 @@ function assertIds(monthKey: string, expenseId: string) {
 export async function PATCH(req: Request, ctx: Ctx) {
   try {
     const { messId, monthKey, expenseId } = await ctx.params;
-    const { user } = await requireMessAccess(
+    const { user, membership } = await requireMessAccess(
       messId,
-      ["manager", "co_manager"],
+      ["manager", "co_manager", "member"],
       req,
     );
     assertIds(monthKey, expenseId);
@@ -57,12 +58,32 @@ export async function PATCH(req: Request, ctx: Ctx) {
       if (!existing) {
         throw new AppError(404, "EXPENSE_NOT_FOUND", "খরচটি পাওয়া যায়নি");
       }
+      if (
+        !canModifyExpense({
+          role: membership.role,
+          membershipId: String(membership._id),
+          approvalStatus: existing.approvalStatus,
+          submittedByMemberId: existing.submittedByMemberId
+            ? String(existing.submittedByMemberId)
+            : null,
+        })
+      ) {
+        throw new AppError(
+          403,
+          "FORBIDDEN",
+          "শুধুমাত্র নিজের যাচাই-বাকি খরচ বদলানো যাবে",
+        );
+      }
       assertBakiEditAllowed(existing, { source: body.source, amountPaisa });
       const before = serializeExpense(existing, { forAudit: true });
 
-      let paidByMemberId: string | null = null;
+      const paidByMemberId: string | null = resolveExpenseSubmission({
+        role: membership.role,
+        membershipId: String(membership._id),
+        source: body.source,
+        paidByMemberId: body.paidByMemberId ?? null,
+      }).paidByMemberId;
       if (body.source === "personal") {
-        paidByMemberId = body.paidByMemberId ?? null;
         if (!paidByMemberId || !mongoose.Types.ObjectId.isValid(paidByMemberId)) {
           throw new AppError(400, "INVALID_MEMBER_ID", "সদস্যের আইডি সঠিক নয়");
         }
@@ -83,6 +104,7 @@ export async function PATCH(req: Request, ctx: Ctx) {
       existing.source = body.source;
       existing.paidByMemberId = paidByMemberId as never;
       existing.amountPaisa = amountPaisa;
+      if (body.items !== undefined) existing.items = body.items;
       // undefined = keep existing receipt; null = remove it.
       if (body.receiptImage !== undefined)
         existing.receiptImage = body.receiptImage;
@@ -113,9 +135,9 @@ export async function PATCH(req: Request, ctx: Ctx) {
 export async function DELETE(req: Request, ctx: Ctx) {
   try {
     const { messId, monthKey, expenseId } = await ctx.params;
-    const { user } = await requireMessAccess(
+    const { user, membership } = await requireMessAccess(
       messId,
-      ["manager", "co_manager"],
+      ["manager", "co_manager", "member"],
       req,
     );
     assertIds(monthKey, expenseId);
@@ -131,6 +153,22 @@ export async function DELETE(req: Request, ctx: Ctx) {
       }).session(session);
       if (!existing) {
         throw new AppError(404, "EXPENSE_NOT_FOUND", "খরচটি পাওয়া যায়নি");
+      }
+      if (
+        !canModifyExpense({
+          role: membership.role,
+          membershipId: String(membership._id),
+          approvalStatus: existing.approvalStatus,
+          submittedByMemberId: existing.submittedByMemberId
+            ? String(existing.submittedByMemberId)
+            : null,
+        })
+      ) {
+        throw new AppError(
+          403,
+          "FORBIDDEN",
+          "শুধুমাত্র নিজের যাচাই-বাকি খরচ মুছা যাবে",
+        );
       }
       if (existing.bakiPaidPaisa > 0) {
         throw new AppError(

@@ -61,6 +61,10 @@ interface SerializedExpenseBase {
   amountPaisa: number;
   bakiPaidPaisa: number;
   bakiRemainingPaisa: number;
+  approvalStatus: "verified" | "pending" | "rejected";
+  items: Array<{ name: string; qty?: string; amountPaisa?: number }>;
+  submittedByMemberId: string | null;
+  rejectionReason: string | null;
   createdBy: string;
 }
 
@@ -86,6 +90,14 @@ export function serializeExpense(
     amountPaisa: e.amountPaisa,
     bakiPaidPaisa: e.bakiPaidPaisa,
     bakiRemainingPaisa: e.source === "baki" ? e.amountPaisa - e.bakiPaidPaisa : 0,
+    approvalStatus: e.approvalStatus ?? "verified",
+    items: (e.items ?? []).map((i) => ({
+      name: i.name,
+      ...(i.qty ? { qty: i.qty } : {}),
+      ...(i.amountPaisa !== undefined ? { amountPaisa: i.amountPaisa } : {}),
+    })),
+    submittedByMemberId: e.submittedByMemberId ? String(e.submittedByMemberId) : null,
+    rejectionReason: e.rejectionReason ?? null,
     // Audit payloads must never embed the receipt data URL.
     ...(opts.forAudit
       ? { hasReceipt: !!e.receiptImage }

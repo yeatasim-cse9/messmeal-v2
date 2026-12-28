@@ -38,6 +38,7 @@ export async function POST(req: Request, ctx: Ctx) {
         foodCostPaisa: ledger.foodCostPaisa,
         totalMeals: ledger.totalMeals,
         reconciliationDeltaPaisa: ledger.reconciliationDeltaPaisa,
+        pendingExpensesPaisa: summary.pendingExpensesPaisa,
       });
 
       month.status = "locked";

@@ -1,9 +1,11 @@
 import { Schema, model, models, type Model, type Types } from "mongoose";
 import {
+  EXPENSE_APPROVAL_STATUSES,
   EXPENSE_CATEGORIES,
   EXPENSE_SOURCES,
   ISO_DATE_REGEX,
   isIntegerPaisa,
+  type ExpenseApprovalStatus,
   type ExpenseCategory,
   type ExpenseSource,
 } from "@/types/domain";
@@ -12,6 +14,12 @@ import {
   RECEIPT_IMAGE_MAX_LENGTH,
   RECEIPT_IMAGE_REGEX,
 } from "@/lib/validators/transparency";
+
+export interface IExpenseItem {
+  name: string;
+  qty?: string;
+  amountPaisa?: number;
+}
 
 export interface IExpense {
   messId: Types.ObjectId;
@@ -25,6 +33,14 @@ export interface IExpense {
   bakiPaidPaisa: number;
   /** Client-compressed receipt photo data URL, or null. */
   receiptImage?: string | null;
+  /** Default "verified": legacy + manager-created rows need no migration. */
+  approvalStatus: ExpenseApprovalStatus;
+  /** Optional itemized bazaar list (max 40). */
+  items?: IExpenseItem[];
+  submittedByMemberId?: Types.ObjectId | null;
+  reviewedBy?: Types.ObjectId | null;
+  reviewedAt?: Date | null;
+  rejectionReason?: string | null;
   isDeleted: boolean;
   createdBy: Types.ObjectId;
   createdAt: Date;
@@ -76,6 +92,43 @@ const expenseSchema = new Schema<IExpense>(
         message: "receiptImage must be a jpeg/webp/png base64 data URL",
       },
     },
+    approvalStatus: {
+      type: String,
+      enum: EXPENSE_APPROVAL_STATUSES,
+      default: "verified",
+    },
+    items: {
+      type: [
+        new Schema<IExpenseItem>(
+          {
+            name: { type: String, required: true, trim: true, maxlength: 80 },
+            qty: { type: String, trim: true, maxlength: 30 },
+            amountPaisa: {
+              type: Number,
+              validate: {
+                validator: (v: number | undefined) =>
+                  v === undefined || isIntegerPaisa(v),
+                message: "item amountPaisa must be a non-negative integer (paisa)",
+              },
+            },
+          },
+          { _id: false },
+        ),
+      ],
+      default: undefined,
+      validate: {
+        validator: (v: IExpenseItem[] | undefined) => !v || v.length <= 40,
+        message: "items cannot exceed 40",
+      },
+    },
+    submittedByMemberId: {
+      type: Schema.Types.ObjectId,
+      ref: "MessMembership",
+      default: null,
+    },
+    reviewedBy: { type: Schema.Types.ObjectId, ref: "User", default: null },
+    reviewedAt: { type: Date, default: null },
+    rejectionReason: { type: String, trim: true, maxlength: 200, default: null },
     isDeleted: { type: Boolean, default: false },
     createdBy: { type: Schema.Types.ObjectId, ref: "User", required: true },
   },
@@ -83,6 +136,7 @@ const expenseSchema = new Schema<IExpense>(
 );
 
 expenseSchema.index({ messId: 1, monthId: 1, isDeleted: 1, date: -1 });
+expenseSchema.index({ messId: 1, monthId: 1, isDeleted: 1, approvalStatus: 1 });
 
 export const Expense: Model<IExpense> =
   (models.Expense as Model<IExpense> | undefined) ??

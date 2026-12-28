@@ -6,6 +6,17 @@ import { receiptImageSchema } from "./transparency";
 const amountTaka = z.number().finite().positive().max(10_000_000);
 const date = z.string().regex(ISO_DATE_REGEX, "তারিখের ফরম্যাট YYYY-MM-DD হতে হবে");
 
+export const expenseItemSchema = z.object({
+  name: z.string().trim().min(1).max(80),
+  qty: z.string().trim().max(30).optional(),
+  amountPaisa: z.number().int().nonnegative().max(1_000_000_000).optional(),
+});
+
+export const reviewExpenseSchema = z.object({
+  action: z.enum(["approve", "reject"]),
+  reason: z.string().trim().max(200).optional(),
+});
+
 export const createExpenseSchema = z
   .object({
     date,
@@ -14,6 +25,7 @@ export const createExpenseSchema = z
     source: z.enum(["shared", "personal", "baki"]),
     paidByMemberId: z.string().optional().nullable(),
     amountTaka,
+    items: z.array(expenseItemSchema).max(40).optional(),
     receiptImage: receiptImageSchema,
   })
   .refine((v) => v.source !== "personal" || !!v.paidByMemberId?.trim(), {

@@ -50,6 +50,9 @@
   control (self-edit/cutoff removed), 0.25 meal step.
 - Task 36: site-wide button width, form control & mobile card
   consistency sweep (Rules A–D, settings + all pages).
+- Task 37: shopper-submitted itemized bazaar → manager 1-click
+  approval + auto-complete bazaar duty (pending excluded from ledger,
+  month-close guard, member own-pending edit only).
 - Backlog: rename product before selling (name taken), custom domain,
   hostel-owner B2B motion, first paying customers, owner login/first-mess
   real-world test, monitoring/backups review, Playwright logged-in flows.

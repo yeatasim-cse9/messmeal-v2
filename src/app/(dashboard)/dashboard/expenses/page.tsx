@@ -18,11 +18,15 @@ import { EntryFlags } from "@/components/transparency/EntryFlags";
 import { BazaarDutyTab } from "@/components/expenses/BazaarDutyTab";
 
 interface Member { id: string; displayName: string; role: string; status: string }
+interface ExpenseItem { name: string; qty?: string; amountPaisa?: number }
 interface ExpenseRow {
   id: string; date: string; desc: string; category: "bazaar" | "other";
   source: "shared" | "personal" | "baki"; paidByMemberId: string | null;
   amountPaisa: number; bakiPaidPaisa: number; bakiRemainingPaisa: number;
   runningTotalPaisa: number; receiptImage?: string | null;
+  approvalStatus?: "verified" | "pending" | "rejected";
+  items?: ExpenseItem[]; submittedByMemberId?: string | null;
+  rejectionReason?: string | null;
 }
 interface BakiPaymentRow {
   id: string; expenseId: string; date: string;
@@ -30,7 +34,7 @@ interface BakiPaymentRow {
   amountPaisa: number; note: string;
 }
 interface ExpensesResponse {
-  monthStatus: string; myRole: string; members: Member[];
+  monthStatus: string; myRole: string; myMembershipId?: string; members: Member[];
   expenses: ExpenseRow[]; bakiPayments: BakiPaymentRow[];
   totals: {
     foodCostPaisa: number; otherCostPaisa: number;
@@ -71,6 +75,7 @@ export default function ExpensesPage() {
   const [editing, setEditing] = useState<ExpenseRow | null>(null);
   const [paying, setPaying] = useState<ExpenseRow | null>(null);
   const [formExpanded, setFormExpanded] = useState(false);
+  const [prefillDate, setPrefillDate] = useState<string | null>(null);
   const [formResetKey, setFormResetKey] = useState(0);
   const [confirm, setConfirm] = useState<
     | { type: "expense"; expense: ExpenseRow }
@@ -105,13 +110,26 @@ export default function ExpensesPage() {
     onSuccess: (_d, vars) => {
       invalidate(); setEditing(null);
       if (!vars.id) setFormResetKey((k) => k + 1);
-      showToast(vars.id ? "খরচ হালনাগাদ হয়েছে" : "খরচ সংরক্ষণ হয়েছে");
+      showToast(vars.id ? "খরচ হালনাগাদ হয়েছে" : "খরচ জমা হয়েছে");
     },
     onError: onErr,
   });
   const deleteExpense = useMutation({
     mutationFn: (id: string) => api(`${base}/expenses/${id}`, { method: "DELETE" }),
     onSuccess: () => { invalidate(); setConfirm(null); showToast("খরচ মুছে ফেলা হয়েছে"); },
+    onError: onErr,
+  });
+  const reviewExpense = useMutation({
+    mutationFn: (vars: { id: string; action: "approve" | "reject" }) =>
+      api(`${base}/expenses/${vars.id}/review`, {
+        method: "POST",
+        body: JSON.stringify({ action: vars.action }),
+      }),
+    onSuccess: (_d, vars) => {
+      invalidate();
+      void queryClient.invalidateQueries({ queryKey: ["bazaar-duties"] });
+      showToast(vars.action === "approve" ? "বাজার খরচ অনুমোদন হয়েছে" : "বাজার খরচ বাতিল হয়েছে");
+    },
     onError: onErr,
   });
   const payBaki = useMutation({
@@ -166,13 +184,16 @@ export default function ExpensesPage() {
   const openForm = () => { setFormExpanded(true); scrollToForm(); };
   const startEdit = (e: ExpenseRow) => { setEditing(e); setFormExpanded(true); scrollToForm(); };
 
-  const formCard = privileged && !locked && (
+  const formCard = !locked && (
     <div ref={formRef} className={cn("order-1 min-w-0 scroll-mt-20 lg:order-none", !formVisible && "hidden lg:block")}>
       <ExpenseForm
-        key={editing?.id ?? `new-${selectedMonth}-${formResetKey}`}
+        key={editing?.id ?? `new-${selectedMonth}-${formResetKey}-${prefillDate ?? ""}`}
         monthKey={selectedMonth}
         members={activeMembers}
         editing={editing}
+        isMember={!privileged}
+        myMembershipId={data.myMembershipId}
+        prefillDate={prefillDate}
         saving={saveExpense.isPending}
         onCancel={() => setEditing(null)}
         onSave={(body) => saveExpense.mutate({ id: editing?.id, body })}
@@ -180,8 +201,57 @@ export default function ExpensesPage() {
     </div>
   );
 
+  const pendingExpenses = data.expenses.filter(
+    (e) => e.approvalStatus === "pending",
+  );
+  const canEditRow = (e: ExpenseRow) =>
+    !locked &&
+    (privileged ||
+      (e.approvalStatus === "pending" &&
+        e.submittedByMemberId === data.myMembershipId));
+
   const ledger = (
     <div className="order-2 min-w-0 space-y-4 lg:order-none">
+      {privileged && pendingExpenses.length > 0 && (
+        <section aria-label="যাচাইয়ের অপেক্ষায়" className="space-y-2">
+          <h2 className="font-bold tabular-nums">
+            যাচাইয়ের অপেক্ষায় ({toBnDigits(pendingExpenses.length)})
+          </h2>
+          {pendingExpenses.map((e) => (
+            <article key={e.id} className="rounded-2xl border border-amber-500/40 bg-amber-500/5 p-4 shadow-xs">
+              <div className="flex items-start gap-3">
+                <div className="min-w-0 flex-1">
+                  <p className="line-clamp-2 break-words font-semibold">{e.desc}</p>
+                  <p className="text-xs text-muted-foreground tabular-nums">
+                    {memberName(e.submittedByMemberId ?? null)} · {toBnDigits(e.date)} · {sourceLabel(e.source)}
+                  </p>
+                </div>
+                <p className="shrink-0 text-lg font-bold tabular-nums">{formatBDT(e.amountPaisa)}</p>
+              </div>
+              <ExpenseItems items={e.items} />
+              {e.receiptImage && (
+                <div className="mt-2">
+                  <ReceiptChip src={e.receiptImage} title={`${e.desc} — মেমো`} />
+                </div>
+              )}
+              {!locked && (
+                <div className="mt-3 grid grid-cols-2 gap-2">
+                  <button type="button" disabled={reviewExpense.isPending}
+                    onClick={() => reviewExpense.mutate({ id: e.id, action: "approve" })}
+                    className="min-h-11 w-full min-w-0 whitespace-nowrap rounded-xl bg-emerald-600 px-2 font-semibold text-white shadow-xs transition-all duration-150 active:scale-[0.98] disabled:opacity-50">
+                    অনুমোদন করুন
+                  </button>
+                  <button type="button" disabled={reviewExpense.isPending}
+                    onClick={() => reviewExpense.mutate({ id: e.id, action: "reject" })}
+                    className="min-h-11 w-full min-w-0 whitespace-nowrap rounded-xl border border-rose-500/50 px-2 font-semibold text-rose-700 transition-all duration-150 hover:bg-rose-500/10 active:scale-[0.98] disabled:opacity-50 dark:text-rose-300">
+                    বাতিল করুন
+                  </button>
+                </div>
+              )}
+            </article>
+          ))}
+        </section>
+      )}
       <div className="flex flex-col gap-2">
         <div className="relative">
           <Search aria-hidden className="absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
@@ -247,7 +317,18 @@ export default function ExpensesPage() {
                     {sourceLabel(e.source)}
                     {e.source === "personal" ? ` · ${memberName(e.paidByMemberId)}` : ""}
                   </span>
+                  {e.approvalStatus === "pending" && (
+                    <span className="rounded-full border border-amber-500 bg-amber-500/10 px-2.5 py-1 text-xs font-semibold text-amber-700 dark:text-amber-300">
+                      যাচাইয়ের অপেক্ষায়
+                    </span>
+                  )}
+                  {e.approvalStatus === "rejected" && (
+                    <span className="rounded-full border border-rose-500 bg-rose-500/10 px-2.5 py-1 text-xs font-semibold text-rose-700 dark:text-rose-300">
+                      বাতিল{e.rejectionReason ? ` · ${e.rejectionReason}` : ""}
+                    </span>
+                  )}
                 </div>
+                <ExpenseItems items={e.items} />
                 {e.source === "baki" && (
                   <div className="mt-3">
                     <div className="h-2 overflow-hidden rounded-full bg-muted" role="progressbar"
@@ -265,8 +346,8 @@ export default function ExpensesPage() {
                   leading={e.receiptImage ? (
                     <ReceiptChip src={e.receiptImage} title={`${e.desc} — মেমো`} />
                   ) : undefined}
-                  trailing={privileged && !locked ? (<>
-                    {e.source === "baki" && e.bakiRemainingPaisa > 0 && (
+                  trailing={canEditRow(e) ? (<>
+                    {privileged && e.source === "baki" && e.bakiRemainingPaisa > 0 && e.approvalStatus !== "pending" && e.approvalStatus !== "rejected" && (
                       <button type="button" onClick={() => setPaying(e)}
                         className="h-8 whitespace-nowrap rounded-lg bg-emerald-600 px-2.5 text-xs font-semibold text-white transition-transform duration-100 active:scale-[0.97]">
                         বাকি শোধ করুন
@@ -296,10 +377,10 @@ export default function ExpensesPage() {
             <>
               <p className="mt-3 font-semibold">এই মাসে এখনো কোনো খরচ নেই</p>
               <p className="mt-1 text-sm text-muted-foreground">প্রথম খরচটি যোগ করলেই এখানে লেজার দেখা যাবে।</p>
-              {privileged && !locked && (
+              {!locked && (
                 <button type="button" onClick={openForm}
                   className="mt-4 flex min-h-11 w-full items-center justify-center rounded-xl bg-emerald-600 px-5 font-semibold active:scale-[0.98] transition-all duration-150 text-white">
-                  প্রথম খরচ যোগ করুন
+                  {privileged ? "প্রথম খরচ যোগ করুন" : "বাজার জমা দিন"}
                 </button>
               )}
             </>
@@ -370,10 +451,10 @@ export default function ExpensesPage() {
             {ROLE_LABEL[data.myRole] ?? data.myRole}
           </span>
         </>}
-        action={privileged && !locked && tab === "expenses" ? (
+        action={!locked && tab === "expenses" ? (
           <button type="button" onClick={openForm}
             className="flex min-h-11 items-center gap-1.5 whitespace-nowrap rounded-xl bg-emerald-600 px-4 font-semibold active:scale-[0.98] transition-all duration-150 text-white shadow-xs lg:hidden">
-            <Plus className="size-5" /> নতুন খরচ
+            <Plus className="size-5" /> {privileged ? "নতুন খরচ" : "বাজার জমা দিন"}
           </button>
         ) : undefined}
       />
@@ -405,7 +486,13 @@ export default function ExpensesPage() {
       </div>
 
       {tab === "duties" ? (
-        <BazaarDutyTab base={base} monthKey={selectedMonth} showToast={showToast} />
+        <BazaarDutyTab base={base} monthKey={selectedMonth} showToast={showToast}
+          onSubmitBazaar={(date) => {
+            setPrefillDate(date);
+            setTab("expenses");
+            setFormExpanded(true);
+            scrollToForm();
+          }} />
       ) : (
         <>
       <StatStrip items={[
@@ -454,6 +541,35 @@ export default function ExpensesPage() {
   );
 }
 
+/** Collapsible itemized bazaar list on an expense card (Task 37). */
+function ExpenseItems({ items }: { items?: ExpenseItem[] }) {
+  const [open, setOpen] = useState(false);
+  if (!items?.length) return null;
+  return (
+    <div className="mt-2 min-w-0">
+      <button type="button" aria-expanded={open} onClick={() => setOpen((v) => !v)}
+        className="min-h-10 rounded-xl px-2 text-xs font-semibold text-emerald-700 transition-transform duration-100 hover:bg-accent active:scale-[0.97] dark:text-emerald-300 tabular-nums">
+        বাজার লিস্ট ({toBnDigits(items.length)}টি আইটেম) {open ? "⌃" : "⌄"}
+      </button>
+      {open && (
+        <ul className="mt-1 min-w-0 divide-y rounded-xl border bg-background/60 px-3">
+          {items.map((item, i) => (
+            <li key={i} className="flex min-w-0 items-baseline justify-between gap-3 py-2 text-sm">
+              <span className="min-w-0 break-words">
+                {item.name}
+                {item.qty ? <span className="text-muted-foreground"> · {toBnDigits(item.qty)}</span> : ""}
+              </span>
+              {item.amountPaisa !== undefined && (
+                <span className="shrink-0 font-semibold tabular-nums">{formatBDT(item.amountPaisa)}</span>
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}
+
 const PRESETS = [200, 500, 1000, 2000, 5000];
 const inputCls =
   "mt-1 min-h-11 w-full min-w-0 max-w-full rounded-xl border bg-background px-3 shadow-xs outline-none focus:border-emerald-500";
@@ -485,12 +601,13 @@ function ChipGroup<T extends string>({ label, value, options, onChange }: {
   );
 }
 
-function ExpenseForm({ monthKey, members, editing, saving, onCancel, onSave }: {
+function ExpenseForm({ monthKey, members, editing, saving, onCancel, onSave, isMember, myMembershipId, prefillDate }: {
   monthKey: string; members: Member[]; editing: ExpenseRow | null;
   saving: boolean; onCancel: () => void;
   onSave: (body: Record<string, unknown>) => void;
+  isMember?: boolean; myMembershipId?: string; prefillDate?: string | null;
 }) {
-  const [date, setDate] = useState(editing?.date ?? defaultDateForMonth(monthKey));
+  const [date, setDate] = useState(editing?.date ?? prefillDate ?? defaultDateForMonth(monthKey));
   const [desc, setDesc] = useState(editing?.desc ?? "");
   const [category, setCategory] = useState<"bazaar" | "other">(editing?.category ?? "bazaar");
   const [source, setSource] = useState<ExpenseRow["source"]>(editing?.source ?? "shared");
@@ -499,15 +616,23 @@ function ExpenseForm({ monthKey, members, editing, saving, onCancel, onSave }: {
   const [receiptImage, setReceiptImage] = useState<string | null>(
     editing?.receiptImage ?? null,
   );
+  const [items, setItems] = useState<Array<{ name: string; qty: string; taka: string }>>(
+    editing?.items?.map((i) => ({
+      name: i.name,
+      qty: i.qty ?? "",
+      taka: i.amountPaisa !== undefined ? String(paisaToTaka(i.amountPaisa)) : "",
+    })) ?? [],
+  );
   const [touched, setTouched] = useState<Record<string, boolean>>({});
   const [submitted, setSubmitted] = useState(false);
 
   const amountNum = Number(amount);
+  const itemsSum = items.reduce((s, i) => s + (Number(i.taka) || 0), 0);
   const errors = {
     desc: desc.trim().length < 2 ? "বিবরণ কমপক্ষে ২ অক্ষরের হতে হবে" : "",
     amount: !(Number.isFinite(amountNum) && amountNum > 0)
       ? "টাকার পরিমাণ ০-এর বেশি হতে হবে" : "",
-    paidBy: source === "personal" && !paidBy ? "কে দিয়েছেন তা বেছে নিন" : "",
+    paidBy: source === "personal" && !isMember && !paidBy ? "কে দিয়েছেন তা বেছে নিন" : "",
     date: !date ? "তারিখ বেছে নিন" : "",
   };
   const valid = !errors.desc && !errors.amount && !errors.paidBy && !errors.date;
@@ -523,13 +648,28 @@ function ExpenseForm({ monthKey, members, editing, saving, onCancel, onSave }: {
         if (!valid) return;
         onSave({
           date, desc: desc.trim(), category, source,
-          paidByMemberId: source === "personal" ? paidBy : null,
+          paidByMemberId:
+            source === "personal" ? (isMember ? (myMembershipId ?? paidBy) : paidBy) : null,
           amountTaka: amountNum,
+          items: items
+            .filter((i) => i.name.trim())
+            .map((i) => ({
+              name: i.name.trim(),
+              ...(i.qty.trim() ? { qty: i.qty.trim() } : {}),
+              ...(i.taka.trim() && Number.isFinite(Number(i.taka))
+                ? { amountPaisa: Math.round(Number(i.taka) * 100) }
+                : {}),
+            })),
           receiptImage,
         });
         // No synchronous reset: parent resets via formResetKey on success only.
       }}>
-      <h2 className="font-bold">{editing ? "খরচ সম্পাদনা করুন" : "নতুন খরচ যোগ করুন"}</h2>
+      <h2 className="font-bold">{editing ? "খরচ সম্পাদনা করুন" : isMember ? "বাজার জমা দিন" : "নতুন খরচ যোগ করুন"}</h2>
+      {isMember && !editing && (
+        <p className="mt-1 text-xs text-muted-foreground">
+          জমা দিলে ম্যানেজার যাচাই করার পর হিসাবের খাতায় যোগ হবে।
+        </p>
+      )}
       <div className="mt-3 grid min-w-0 gap-3 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2">
         <div className="min-w-0">
           <label htmlFor="exp-date" className="text-sm font-medium">তারিখ</label>
@@ -552,7 +692,7 @@ function ExpenseForm({ monthKey, members, editing, saving, onCancel, onSave }: {
           options={[["bazaar", "বাজার"], ["other", "অন্যান্য"]]} />
         <ChipGroup label="উৎস" value={source} onChange={setSource}
           options={[["shared", "মেস ফান্ড"], ["personal", "ব্যক্তিগত"], ["baki", "দোকানে বাকি"]]} />
-        {source === "personal" && (
+        {source === "personal" && !isMember && (
           <div className="min-w-0">
             <label htmlFor="exp-paidby" className="text-sm font-medium text-emerald-700 dark:text-emerald-300">
               কে দিয়েছেন (অবশ্যই)
@@ -591,12 +731,48 @@ function ExpenseForm({ monthKey, members, editing, saving, onCancel, onSave }: {
         </div>
       </div>
       <div className="mt-3 min-w-0">
+        <span className="text-sm font-medium">আইটেম লিস্ট (ঐচ্ছিক)</span>
+        <div className="mt-1.5 space-y-2">
+          {items.map((item, idx) => (
+            <div key={idx} className="grid min-w-0 grid-cols-[1fr_4.5rem_4.5rem_2.5rem] items-center gap-2">
+              <input value={item.name} placeholder="নাম" aria-label={`আইটেম ${toBnDigits(idx + 1)}-এর নাম`}
+                onChange={(e) => setItems((arr) => arr.map((x, j) => (j === idx ? { ...x, name: e.target.value } : x)))}
+                className="min-h-11 w-full min-w-0 rounded-xl border bg-background px-3 shadow-xs outline-none focus:border-emerald-500" />
+              <input value={item.qty} placeholder="পরিমাণ" aria-label={`আইটেম ${toBnDigits(idx + 1)}-এর পরিমাণ`}
+                onChange={(e) => setItems((arr) => arr.map((x, j) => (j === idx ? { ...x, qty: e.target.value } : x)))}
+                className="min-h-11 w-full min-w-0 rounded-xl border bg-background px-2 shadow-xs outline-none focus:border-emerald-500" />
+              <input value={item.taka} placeholder="টাকা" type="number" inputMode="decimal" min="0" step="0.01"
+                aria-label={`আইটেম ${toBnDigits(idx + 1)}-এর টাকা`}
+                onChange={(e) => setItems((arr) => arr.map((x, j) => (j === idx ? { ...x, taka: e.target.value } : x)))}
+                className="min-h-11 w-full min-w-0 rounded-xl border bg-background px-2 shadow-xs outline-none focus:border-emerald-500 tabular-nums" />
+              <button type="button" aria-label={`আইটেম ${toBnDigits(idx + 1)} মুছুন`}
+                onClick={() => setItems((arr) => arr.filter((_, j) => j !== idx))}
+                className="flex min-h-11 w-full items-center justify-center rounded-xl text-destructive transition-transform duration-100 hover:bg-destructive/10 active:scale-[0.97]">
+                <Trash2 aria-hidden className="size-4" />
+              </button>
+            </div>
+          ))}
+          <div className="grid grid-cols-2 gap-2">
+            <button type="button" disabled={items.length >= 40}
+              onClick={() => setItems((arr) => [...arr, { name: "", qty: "", taka: "" }])}
+              className="min-h-11 w-full min-w-0 whitespace-nowrap rounded-xl border px-2 text-sm font-semibold shadow-xs transition-all duration-150 hover:bg-accent active:scale-[0.98] disabled:opacity-50">
+              + আইটেম যোগ করুন
+            </button>
+            <button type="button" disabled={itemsSum <= 0}
+              onClick={() => setAmount(String(Math.round(itemsSum * 100) / 100))}
+              className="min-h-11 w-full min-w-0 whitespace-nowrap rounded-xl border px-2 text-sm font-semibold shadow-xs transition-all duration-150 hover:bg-accent active:scale-[0.98] disabled:opacity-50 tabular-nums">
+              যোগফল বসান ({formatBDT(Math.round(itemsSum * 100))})
+            </button>
+          </div>
+        </div>
+      </div>
+      <div className="mt-3 min-w-0">
         <ReceiptPicker value={receiptImage} onChange={setReceiptImage} disabled={saving} />
       </div>
       <div className={editing ? "mt-4 grid grid-cols-2 gap-2" : "mt-4 grid gap-2"}>
         <button type="submit" disabled={saving}
           className="min-h-11 w-full min-w-0 whitespace-nowrap rounded-xl bg-emerald-600 px-2 font-semibold active:scale-[0.98] transition-all duration-150 text-white disabled:opacity-50">
-          {saving ? "সংরক্ষণ হচ্ছে…" : editing ? "পরিবর্তন সংরক্ষণ করুন" : "খরচ সংরক্ষণ করুন"}
+          {saving ? "সংরক্ষণ হচ্ছে…" : editing ? "পরিবর্তন সংরক্ষণ করুন" : isMember ? "বাজার জমা দিন" : "খরচ সংরক্ষণ করুন"}
         </button>
         {editing && (
           <button type="button" onClick={onCancel}

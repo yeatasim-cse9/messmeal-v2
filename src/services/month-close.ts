@@ -9,6 +9,7 @@ export function assertCanCloseMonth(params: {
   foodCostPaisa: number;
   totalMeals: number;
   reconciliationDeltaPaisa: number;
+  pendingExpensesPaisa?: number;
 }): void {
   if (params.foodCostPaisa > 0 && params.totalMeals === 0) {
     throw new AppError(
@@ -32,6 +33,13 @@ export function assertCanCloseMonth(params: {
       409,
       "PENDING_DEPOSITS_EXIST",
       "মাস ক্লোজ করার আগে সব পেন্ডিং জমা Verify বা Reject করুন",
+    );
+  }
+  if ((params.pendingExpensesPaisa ?? 0) > 0) {
+    throw new AppError(
+      409,
+      "PENDING_EXPENSES_EXIST",
+      "মাস ক্লোজ করার আগে সব পেন্ডিং বাজার খরচ যাচাই বা বাতিল করুন",
     );
   }
   if (params.bakiDuePaisa > 0 && !params.acknowledgeBaki) {

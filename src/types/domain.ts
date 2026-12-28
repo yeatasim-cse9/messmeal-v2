@@ -16,6 +16,10 @@ export type ExpenseCategory = (typeof EXPENSE_CATEGORIES)[number];
 export const EXPENSE_SOURCES = ["shared", "personal", "baki"] as const;
 export type ExpenseSource = (typeof EXPENSE_SOURCES)[number];
 
+/** Shopper submissions wait as "pending"; legacy/manager rows are "verified". */
+export const EXPENSE_APPROVAL_STATUSES = ["verified", "pending", "rejected"] as const;
+export type ExpenseApprovalStatus = (typeof EXPENSE_APPROVAL_STATUSES)[number];
+
 export const BAKI_PAY_SOURCES = ["shared", "personal"] as const;
 export type BakiPaySource = (typeof BAKI_PAY_SOURCES)[number];
 

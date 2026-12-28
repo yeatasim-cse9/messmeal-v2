@@ -7,6 +7,7 @@ import { serializeBakiPayment, serializeExpense } from "@/lib/mess-serialize";
 import { takaToPaisa } from "@/lib/money";
 import { assertMonthOpen, getOrCreateMonth, requireMessAccess } from "@/lib/rbac";
 import { createExpenseSchema } from "@/lib/validators/expense";
+import { isLedgerExpense, resolveExpenseSubmission } from "@/lib/expense-approval";
 import { BakiPayment } from "@/models/BakiPayment";
 import { Expense } from "@/models/Expense";
 import { MessMembership } from "@/models/MessMembership";
@@ -58,13 +59,16 @@ export async function GET(req: Request, ctx: Ctx) {
     };
     let running = 0;
     const serialized = expenses.map((e) => {
-      if (e.category === "bazaar") totals.foodCostPaisa += e.amountPaisa;
-      else totals.otherCostPaisa += e.amountPaisa;
-      if (e.source === "baki") {
-        totals.totalBakiCreatedPaisa += e.amountPaisa;
-        totals.totalBakiPaidPaisa += e.bakiPaidPaisa;
+      // Pending/rejected submissions never distort totals or running sum.
+      if (isLedgerExpense(e.approvalStatus)) {
+        if (e.category === "bazaar") totals.foodCostPaisa += e.amountPaisa;
+        else totals.otherCostPaisa += e.amountPaisa;
+        if (e.source === "baki") {
+          totals.totalBakiCreatedPaisa += e.amountPaisa;
+          totals.totalBakiPaidPaisa += e.bakiPaidPaisa;
+        }
+        running += e.amountPaisa;
       }
-      running += e.amountPaisa;
       return { ...serializeExpense(e), runningTotalPaisa: running };
     });
     totals.bakiDuePaisa = totals.totalBakiCreatedPaisa - totals.totalBakiPaidPaisa;
@@ -72,6 +76,7 @@ export async function GET(req: Request, ctx: Ctx) {
     return NextResponse.json({
       monthStatus: month?.status ?? "open",
       myRole: membership.role,
+      myMembershipId: String(membership._id),
       members: memberships.map((m) => ({
         id: String(m._id),
         displayName: m.displayName,
@@ -90,9 +95,9 @@ export async function GET(req: Request, ctx: Ctx) {
 export async function POST(req: Request, ctx: Ctx) {
   try {
     const { messId, monthKey } = await ctx.params;
-    const { user } = await requireMessAccess(
+    const { user, membership } = await requireMessAccess(
       messId,
-      ["manager", "co_manager"],
+      ["manager", "co_manager", "member"],
       req,
     );
     assertMonthKey(monthKey);
@@ -109,9 +114,14 @@ export async function POST(req: Request, ctx: Ctx) {
       const month = await getOrCreateMonth(messId, monthKey, session);
       assertMonthOpen(month);
 
-      let paidByMemberId: string | null = null;
+      const submission = resolveExpenseSubmission({
+        role: membership.role,
+        membershipId: String(membership._id),
+        source: body.source,
+        paidByMemberId: body.paidByMemberId ?? null,
+      });
+      const paidByMemberId: string | null = submission.paidByMemberId;
       if (body.source === "personal") {
-        paidByMemberId = body.paidByMemberId ?? null;
         if (!paidByMemberId || !mongoose.Types.ObjectId.isValid(paidByMemberId)) {
           throw new AppError(400, "INVALID_MEMBER_ID", "সদস্যের আইডি সঠিক নয়");
         }
@@ -138,6 +148,9 @@ export async function POST(req: Request, ctx: Ctx) {
             paidByMemberId,
             amountPaisa,
             bakiPaidPaisa: 0,
+            approvalStatus: submission.approvalStatus,
+            items: body.items?.length ? body.items : undefined,
+            submittedByMemberId: submission.submittedByMemberId,
             receiptImage: body.receiptImage ?? null,
             isDeleted: false,
             createdBy: user._id,
@@ -151,7 +164,7 @@ export async function POST(req: Request, ctx: Ctx) {
           messId,
           monthId: month._id,
           actorUserId: user._id,
-          action: "EXPENSE_CREATED",
+          action: submission.auditAction,
           entityType: "Expense",
           entityId: created._id,
           after: serializeExpense(created, { forAudit: true }),
