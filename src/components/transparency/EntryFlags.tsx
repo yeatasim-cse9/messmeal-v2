@@ -29,7 +29,7 @@ interface FlagsResponse {
 
 async function api<T>(url: string, init?: RequestInit): Promise<T> {
   const res = await fetch(url, {
-    credentials: "same-origin",
+    credentials: "same-origin", cache: "no-store",
     headers: { "Content-Type": "application/json" },
     ...init,
   });

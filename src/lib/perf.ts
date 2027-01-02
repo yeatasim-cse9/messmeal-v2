@@ -57,3 +57,17 @@ export function receiptPayloadSaving(rows: Array<{ receiptImage?: string | null 
     savedPct: beforeBytes ? Math.round((1 - afterBytes / beforeBytes) * 1000) / 10 : 0,
   };
 }
+
+/**
+ * placeholderData that keeps previous data only within the same mess
+ * (month switch stays smooth) and never across messes — switching mess
+ * must never show the old mess's numbers under the new mess's name.
+ * Query keys are [name, messId, monthKey?], so index 1 is the messId.
+ */
+export function keepPreviousMonthOnly<T>(activeMessId: string | null) {
+  return (
+    prev: T | undefined,
+    prevQuery?: { queryKey: readonly unknown[] },
+  ): T | undefined =>
+    prevQuery?.queryKey[1] === activeMessId ? prev : undefined;
+}

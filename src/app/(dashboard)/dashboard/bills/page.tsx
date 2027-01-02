@@ -1,11 +1,12 @@
 "use client";
 
-import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   Check, Lock, Pencil, Plus, Search, Trash2, X, Zap,
 } from "lucide-react";
 import { useMess } from "@/components/providers/MessProvider";
+import { keepPreviousMonthOnly } from "@/lib/perf";
 import { ConfirmDialog, ToastBanner, useToast } from "@/components/ui/Feedback";
 import { PageHeader, StatStrip } from "@/components/ui/Primitives";
 import { BillsSkeleton } from "@/components/ui/Skeleton";
@@ -30,7 +31,7 @@ interface BillsResponse {
 
 async function api<T>(url: string, init?: RequestInit): Promise<T> {
   const res = await fetch(url, {
-    credentials: "same-origin",
+    credentials: "same-origin", cache: "no-store",
     headers: { "Content-Type": "application/json" },
     ...init,
   });
@@ -63,12 +64,12 @@ export default function BillsPage() {
     queryKey: ["bills", activeMessId, selectedMonth],
     enabled: !!activeMessId,
     queryFn: () => api<BillsResponse>(`${base}/bills`),
-    placeholderData: keepPreviousData,
+    placeholderData: keepPreviousMonthOnly(activeMessId),
   });
 
-  const invalidate = () => {
-    void queryClient.invalidateQueries({ queryKey: ["bills"] });
-    void queryClient.invalidateQueries({ queryKey: ["summary"] });
+  const invalidate = async () => {
+    await queryClient.invalidateQueries({ queryKey: ["bills"], refetchType: "active" });
+    await queryClient.invalidateQueries({ queryKey: ["summary"], refetchType: "active" });
   };
   const scrollToForm = () =>
     requestAnimationFrame(() =>
@@ -81,7 +82,7 @@ export default function BillsPage() {
         body: JSON.stringify(vars.body),
       }),
     onSuccess: (_d, vars) => {
-      invalidate(); setEditing(null);
+      void invalidate(); setEditing(null);
       if (!vars.id) setFormResetKey((k) => k + 1);
       showToast(vars.id ? "বিল হালনাগাদ হয়েছে" : "বিল সংরক্ষণ হয়েছে");
     },
@@ -94,14 +95,14 @@ export default function BillsPage() {
         body: JSON.stringify({ isPaid: !b.isPaid }),
       }),
     onSuccess: (_d, b) => {
-      invalidate();
+      void invalidate();
       showToast(b.isPaid ? "বিল বাকি হিসেবে চিহ্নিত হয়েছে" : "বিল পরিশোধিত ✓");
     },
     onError: (e: Error) => showToast(e.message, "error"),
   });
   const deleteBill = useMutation({
     mutationFn: (id: string) => api(`${base}/bills/${id}`, { method: "DELETE" }),
-    onSuccess: () => { invalidate(); setConfirm(null); showToast("বিল মুছে ফেলা হয়েছে"); },
+    onSuccess: () => { void invalidate(); setConfirm(null); showToast("বিল মুছে ফেলা হয়েছে"); },
     onError: (e: Error) => showToast(e.message, "error"),
   });
 

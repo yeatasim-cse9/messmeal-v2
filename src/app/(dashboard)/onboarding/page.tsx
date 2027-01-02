@@ -36,7 +36,7 @@ export default function OnboardingPage() {
     setBusy(true); setError(null);
     try {
       const res = await fetch("/api/messes", {
-        method: "POST", credentials: "same-origin",
+        method: "POST", credentials: "same-origin", cache: "no-store",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ name: name.trim() }),
       });
@@ -53,7 +53,7 @@ export default function OnboardingPage() {
     setBusy(true); setError(null);
     try {
       const res = await fetch("/api/messes/join", {
-        method: "POST", credentials: "same-origin",
+        method: "POST", credentials: "same-origin", cache: "no-store",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ code: code.trim(), mode: "auto" }),
       });

@@ -1,12 +1,13 @@
 "use client";
 
-import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useMemo, useRef, useState } from "react";
 import {
   Check, Copy, Lock, Pencil,
   Plus, Search, Trash2, Wallet, X,
 } from "lucide-react";
 import { useMess } from "@/components/providers/MessProvider";
+import { keepPreviousMonthOnly } from "@/lib/perf";
 import { ConfirmDialog, ToastBanner, useToast } from "@/components/ui/Feedback";
 import { PageHeader, StatStrip } from "@/components/ui/Primitives";
 import { DepositsSkeleton } from "@/components/ui/Skeleton";
@@ -32,7 +33,7 @@ type StatusFilter = "all" | DepositRow["status"];
 
 async function api<T>(url: string, init?: RequestInit): Promise<T> {
   const res = await fetch(url, {
-    credentials: "same-origin",
+    credentials: "same-origin", cache: "no-store",
     headers: { "Content-Type": "application/json" },
     ...init,
   });
@@ -133,12 +134,12 @@ export default function DepositsPage() {
     queryKey: ["deposits", activeMessId, selectedMonth],
     enabled: !!activeMessId,
     queryFn: () => api<DepositsResponse>(`${base}/deposits`),
-    placeholderData: keepPreviousData,
+    placeholderData: keepPreviousMonthOnly(activeMessId),
   });
 
-  const invalidate = () => {
-    void queryClient.invalidateQueries({ queryKey: ["deposits"] });
-    void queryClient.invalidateQueries({ queryKey: ["summary"] });
+  const invalidate = async () => {
+    await queryClient.invalidateQueries({ queryKey: ["deposits"], refetchType: "active" });
+    await queryClient.invalidateQueries({ queryKey: ["summary"], refetchType: "active" });
   };
   const scrollToForm = () =>
     requestAnimationFrame(() =>
@@ -151,7 +152,7 @@ export default function DepositsPage() {
         body: JSON.stringify(vars.body),
       }),
     onSuccess: (_d, vars) => {
-      invalidate();
+      void invalidate();
       setEditing(null);
       // Reset ONLY after a successful create — errors preserve all inputs.
       if (!vars.id) setFormResetKey((k) => k + 1);
@@ -166,14 +167,14 @@ export default function DepositsPage() {
         body: JSON.stringify({ action: vars.action }),
       }),
     onSuccess: (_d, vars) => {
-      invalidate(); setConfirm(null);
+      void invalidate(); setConfirm(null);
       showToast(vars.action === "verify" ? "জমা যাচাই সম্পন্ন হয়েছে" : "জমা বাতিল করা হয়েছে");
     },
     onError: (e: Error) => showToast(e.message, "error"),
   });
   const deleteDeposit = useMutation({
     mutationFn: (id: string) => api(`${base}/deposits/${id}`, { method: "DELETE" }),
-    onSuccess: () => { invalidate(); setConfirm(null); showToast("জমা মুছে ফেলা হয়েছে"); },
+    onSuccess: () => { void invalidate(); setConfirm(null); showToast("জমা মুছে ফেলা হয়েছে"); },
     onError: (e: Error) => showToast(e.message, "error"),
   });
 

@@ -4,6 +4,7 @@ import { requireSuperAdmin } from "@/lib/admin";
 import { connectDB } from "@/lib/db";
 import { handleApiError } from "@/lib/errors";
 import { serializeSubscription } from "@/lib/mess-serialize";
+import "@/models/Mess";
 import { Subscription } from "@/models/Subscription";
 
 const querySchema = z.object({

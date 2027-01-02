@@ -1,12 +1,13 @@
 "use client";
 
-import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
 import {
   ChevronLeft, ChevronRight, Lock, Search,
   UtensilsCrossed, X,
 } from "lucide-react";
 import { useMess } from "@/components/providers/MessProvider";
+import { keepPreviousMonthOnly } from "@/lib/perf";
 import { ToastBanner, useToast } from "@/components/ui/Feedback";
 import { PageHeader, StatStrip } from "@/components/ui/Primitives";
 import { MealsSkeleton } from "@/components/ui/Skeleton";
@@ -53,7 +54,7 @@ const ROLE_LABEL: Record<string, string> = {
 
 async function api<T>(url: string, init?: RequestInit): Promise<T> {
   const res = await fetch(url, {
-    credentials: "same-origin",
+    credentials: "same-origin", cache: "no-store",
     headers: { "Content-Type": "application/json" },
     ...init,
   });
@@ -140,12 +141,12 @@ export default function MealsPage() {
     enabled: !!activeMessId,
     queryFn: () =>
       api<MealsResponse>(`/api/messes/${activeMessId}/months/${selectedMonth}/meals`),
-    placeholderData: keepPreviousData,
+    placeholderData: keepPreviousMonthOnly(activeMessId),
   });
 
-  const invalidate = () => {
-    void queryClient.invalidateQueries({ queryKey: ["meals"] });
-    void queryClient.invalidateQueries({ queryKey: ["summary"] });
+  const invalidate = async () => {
+    await queryClient.invalidateQueries({ queryKey: ["meals"], refetchType: "active" });
+    await queryClient.invalidateQueries({ queryKey: ["summary"], refetchType: "active" });
   };
 
   const bulkSave = useMutation({
@@ -153,7 +154,7 @@ export default function MealsPage() {
       api(`/api/messes/${activeMessId}/months/${selectedMonth}/meals/bulk`, {
         method: "PUT", body: JSON.stringify(vars),
       }),
-    onSuccess: () => { invalidate(); showToast("মিল সংরক্ষণ হয়েছে"); },
+    onSuccess: () => { void invalidate(); showToast("মিল সংরক্ষণ হয়েছে"); },
     onError: (e: Error) => showToast(e.message, "error"),
   });
 

@@ -1,4 +1,4 @@
-import { formatMonthLabelBn, toBnDigits } from "./date";
+import { dhakaMonthRangeUtc, formatMonthLabelBn, toBnDigits } from "./date";
 import { formatBDT } from "./money";
 
 export const AUDIT_CATEGORIES = [
@@ -109,10 +109,8 @@ const SKIP_KEYS = new Set([
   "createdAt",
   "updatedAt",
   "isDeleted",
-  "inviteCode",
   "claimCode",
   "transferKey",
-  "settledTransferKeys",
   // Receipt data URLs must never render in the audit diff.
   "receiptImage",
 ]);
@@ -224,6 +222,16 @@ export const AUDIT_FIELD_LABELS_BN: Record<string, string> = {
   bills: "বিল",
   deposits: "জমা",
   type: "ধরন",
+  amount: "পরিমাণ",
+  email: "ইমেইল",
+  inviteCode: "ইনভাইট কোড",
+  reason: "কারণ",
+  approvedBy: "অনুমোদনকারী",
+  rejectedBy: "বাতিলকারী",
+  settledTransferKeys: "সেটেলমেন্ট চেক",
+  title: "শিরোনাম",
+  splitMemberIds: "ভাগ হবে যাদের মধ্যে",
+  payerMemberId: "পরিশোধকারী",
 };
 
 /** Display order: identity first, money next, the rest as encountered. */
@@ -373,10 +381,15 @@ export function formatAuditValue(
   }
   if (ISO_DATETIME_RE.test(text)) return formatDhakaDateTime(text);
   // Scrub any embedded ObjectId hex from free-form strings.
-  return text.replace(
+  const scrubbed = text.replace(
     OBJECT_ID_ANYWHERE_RE,
     (hex) => resolveMemberName(hex, memberNames) ?? "•••",
   );
+  // Displayed numbers in Bengali digits (identifiers stay as-is).
+  if (["email", "trxId", "inviteCode", "phone", "senderPhone"].includes(field)) {
+    return scrubbed;
+  }
+  return toBnDigits(scrubbed);
 }
 
 export interface ChangedField {
@@ -494,4 +507,23 @@ export function formatDhakaDateTime(iso: string | Date): string {
   const hour12 = hour24 % 12 === 0 ? 12 : hour24 % 12;
   const timeText = `${dhakaTimePeriodBn(hour24)} ${toBnDigits(hour12)}:${toBnDigits(part("minute").padStart(2, "0"))}`;
   return `${dateText} · ${timeText}`;
+}
+
+/**
+ * Month filter for the audit log: month-scoped events for that month PLUS
+ * monthId:null events (MEMBER_ADDED, MEMBER_LEFT, MESS_CREATED,
+ * INVITE_CODE_ROTATED, PRO_PLAN_ACTIVATED) created inside the Asia/Dhaka
+ * month. Unknown month (monthId null) still matches the null-events leg.
+ */
+export function auditMonthFilter(
+  monthId: unknown,
+  monthKey: string,
+): Record<string, unknown> {
+  const { startUtc, nextStartUtc } = dhakaMonthRangeUtc(monthKey);
+  return {
+    $or: [
+      ...(monthId ? [{ monthId }] : []),
+      { monthId: null, createdAt: { $gte: startUtc, $lt: nextStartUtc } },
+    ],
+  };
 }

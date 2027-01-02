@@ -52,8 +52,8 @@ export function buildSettlementShareText(params: SettlementShareParams): string 
 
   const lines: string[] = [
     `${messName} — ${monthLabel} মাসের হিসাব`,
-    `Meal Rate: ${formatBDT(Math.round(mealRatePaisa), { decimals: 2 })} / মিল (মোট মিল: ${toBnDigits(totalMeals)})`,
-    `হাতে নগদ (Mess Fund): ${formatBDT(cashInHandPaisa)}`,
+    `মিল রেট: ${formatBDT(Math.round(mealRatePaisa), { decimals: 2 })} / মিল (মোট মিল: ${toBnDigits(totalMeals)})`,
+    `হাতে নগদ (মেস ফান্ড): ${formatBDT(cashInHandPaisa)}`,
     `দোকানে বাকি: ${formatBDT(bakiDuePaisa)}`,
     "",
     mode === "fund"

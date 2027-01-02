@@ -11,7 +11,7 @@
 import type { MonthLedgerResult } from "./accounting";
 
 export const MESS_FUND_ID = "MESS_FUND";
-export const MESS_FUND_LABEL = "Mess Fund";
+export const MESS_FUND_LABEL = "মেস ফান্ড";
 export const BAKI_SHOP_ID = "BAKI_SHOP";
 export const BAKI_SHOP_LABEL = "দোকান (বাকি)";
 

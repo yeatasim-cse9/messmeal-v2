@@ -23,6 +23,7 @@ import {
   X,
 } from "lucide-react";
 import { useMess } from "@/components/providers/MessProvider";
+import { ACTIVE_MESS_STORAGE_KEY } from "@/lib/perf";
 import { ConfirmDialog, ToastBanner, useToast } from "@/components/ui/Feedback";
 import { PageHeader } from "@/components/ui/Primitives";
 import { SettingsSkeleton } from "@/components/ui/Skeleton";
@@ -119,7 +120,7 @@ export default function SettingsPage() {
     queryFn: async (): Promise<MonthSummary> => {
       const res = await fetch(
         `/api/messes/${activeMessId}/months/${selectedMonth}/summary`,
-        { credentials: "same-origin" },
+        { credentials: "same-origin", cache: "no-store" },
       );
       if (!res.ok) throw await apiError(res, "হিসাব লোড হয়নি");
       return (await res.json()) as MonthSummary;
@@ -135,7 +136,7 @@ export default function SettingsPage() {
     }> => {
       const res = await fetch(
         `/api/messes/${activeMessId}/members?includeLeft=true`,
-        { credentials: "same-origin" },
+        { credentials: "same-origin", cache: "no-store" },
       );
       if (!res.ok) throw await apiError(res, "সদস্য তালিকা লোড হয়নি");
       return (await res.json()) as {
@@ -156,7 +157,7 @@ export default function SettingsPage() {
           : `/api/messes/${activeMessId}`,
         {
           method: kind === "leave" ? "POST" : "DELETE",
-          credentials: "same-origin",
+          credentials: "same-origin", cache: "no-store",
           headers: { "Content-Type": "application/json" },
         },
       );
@@ -166,6 +167,7 @@ export default function SettingsPage() {
     onSuccess: (kind) => {
       setConfirm(null);
       const remaining = messes.filter((m) => m.id !== activeMessId).length;
+      try { localStorage.removeItem(ACTIVE_MESS_STORAGE_KEY); } catch { /* ignore */ }
       setActiveMessId(null);
       void queryClient.invalidateQueries({ queryKey: ["messes"] });
       showToast(
@@ -200,7 +202,7 @@ export default function SettingsPage() {
     mutationFn: async (body: Record<string, unknown>) => {
       const res = await fetch(`/api/messes/${activeMessId}`, {
         method: "PATCH",
-        credentials: "same-origin",
+        credentials: "same-origin", cache: "no-store",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(body),
       });
@@ -252,7 +254,7 @@ export default function SettingsPage() {
         `/api/messes/${activeMessId}/import/legacy-v2${dryRun ? "?dryRun=true" : ""}`,
         {
           method: "POST",
-          credentials: "same-origin",
+          credentials: "same-origin", cache: "no-store",
           headers: { "Content-Type": "application/json" },
           body: text,
         },

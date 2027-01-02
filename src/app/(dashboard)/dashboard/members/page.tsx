@@ -1,6 +1,6 @@
 "use client";
 
-import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import {
@@ -8,6 +8,7 @@ import {
   Search, Undo2, UserCheck, UserMinus, Users, X,
 } from "lucide-react";
 import { useMess } from "@/components/providers/MessProvider";
+import { keepPreviousMonthOnly } from "@/lib/perf";
 import { ConfirmDialog, ToastBanner, useToast } from "@/components/ui/Feedback";
 import { PageHeader, StatStrip } from "@/components/ui/Primitives";
 import { MembersSkeleton } from "@/components/ui/Skeleton";
@@ -23,7 +24,7 @@ interface MembersResponse { members: PublicMembership[]; messInviteCode: string 
 
 async function api<T>(url: string, init?: RequestInit): Promise<T> {
   const res = await fetch(url, {
-    credentials: "same-origin",
+    credentials: "same-origin", cache: "no-store",
     headers: { "Content-Type": "application/json" },
     ...init,
   });
@@ -81,6 +82,11 @@ function whatsappClaimUrl(
   return `https://wa.me/${target}?text=${encodeURIComponent(message)}`;
 }
 
+function memberDisplayName(name: string): string {
+  const trimmed = name.trim();
+  return trimmed.includes("@") ? (trimmed.split("@")[0] || trimmed) : trimmed;
+}
+
 export default function MembersPage() {
   const { activeMess, activeMessId } = useMess();
   const queryClient = useQueryClient();
@@ -106,12 +112,12 @@ export default function MembersPage() {
     queryKey: ["members", activeMessId],
     enabled: !!activeMessId,
     queryFn: () => api<MembersResponse>(`/api/messes/${activeMessId}/members?includeLeft=true`),
-    placeholderData: keepPreviousData,
+    placeholderData: keepPreviousMonthOnly(activeMessId),
   });
 
-  const invalidate = () => {
-    void queryClient.invalidateQueries({ queryKey: ["members", activeMessId] });
-    void queryClient.invalidateQueries({ queryKey: ["messes"] });
+  const invalidate = async () => {
+    await queryClient.invalidateQueries({ queryKey: ["members", activeMessId], refetchType: "active" });
+    await queryClient.invalidateQueries({ queryKey: ["messes"], refetchType: "active" });
   };
   const copy = async (text: string, msg: string) => {
     try {
@@ -128,7 +134,7 @@ export default function MembersPage() {
     // Reset ONLY on success — API errors preserve typed inputs.
     onSuccess: () => {
       setName(""); setPhone(""); setRole("member"); setTouched(false);
-      setPlanError(null); invalidate(); showToast("সদস্য যোগ হয়েছে");
+      setPlanError(null); void invalidate(); showToast("সদস্য যোগ হয়েছে");
     },
     onError: (e: Error & { code?: string }) => {
       if (e.code === "PLAN_LIMIT_REACHED") {
@@ -142,7 +148,7 @@ export default function MembersPage() {
       api(`/api/messes/${activeMessId}/members/${vars.id}`, {
         method: "PATCH", body: JSON.stringify(vars.body),
       }),
-    onSuccess: () => { invalidate(); setConfirm(null); setEditing(null); showToast("সংরক্ষিত হয়েছে"); },
+    onSuccess: () => { void invalidate(); setConfirm(null); setEditing(null); showToast("সংরক্ষিত হয়েছে"); },
     onError: (e: Error) => showToast(e.message, "error"),
   });
 
@@ -154,7 +160,7 @@ export default function MembersPage() {
     onSuccess: () => {
       setRotateConfirm(false);
       setInviteCopied(false);
-      invalidate();
+      void invalidate();
       showToast("নতুন ইনভাইট লিংক তৈরি হয়েছে — পুরোনো লিংক আর কাজ করবে না");
     },
     onError: (e: Error) => showToast(e.message, "error"),
@@ -163,7 +169,7 @@ export default function MembersPage() {
   const removeMember = useMutation({
     mutationFn: (id: string) =>
       api(`/api/messes/${activeMessId}/members/${id}`, { method: "DELETE" }),
-    onSuccess: () => { invalidate(); setConfirm(null); showToast("সদস্য বিদায় নিয়েছেন — আগের হিসাব অক্ষত আছে"); },
+    onSuccess: () => { void invalidate(); setConfirm(null); showToast("সদস্য বিদায় নিয়েছেন — আগের হিসাব অক্ষত আছে"); },
     onError: (e: Error) => showToast(e.message, "error"),
   });
 
@@ -443,9 +449,9 @@ export default function MembersPage() {
                         <td className="px-4 py-3">
                           <span className="flex items-center gap-2.5">
                             <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-emerald-500/10 font-bold text-emerald-700 dark:text-emerald-400">
-                              {m.displayName.slice(0, 1)}
+                              {memberDisplayName(m.displayName).slice(0, 1)}
                             </span>
-                            <span className="font-medium">{m.displayName}</span>
+                            <span className="font-medium">{memberDisplayName(m.displayName)}</span>
                           </span>
                         </td>
                         <td className="px-4 py-3 tabular-nums">{m.phone ?? "—"}</td>
@@ -461,10 +467,10 @@ export default function MembersPage() {
                   <article key={m.id} className="min-w-0 rounded-2xl border bg-card p-4 shadow-xs">
                     <div className="flex items-center gap-3">
                       <span className="flex size-11 shrink-0 items-center justify-center rounded-full bg-emerald-500/10 font-bold text-emerald-700 dark:text-emerald-400">
-                        {m.displayName.slice(0, 1)}
+                        {memberDisplayName(m.displayName).slice(0, 1)}
                       </span>
                       <div className="min-w-0 flex-1">
-                        <p className="truncate font-semibold">{m.displayName}</p>
+                        <p className="truncate font-semibold">{memberDisplayName(m.displayName)}</p>
                         {m.phone && <p className="text-xs tabular-nums text-muted-foreground">{m.phone}</p>}
                         <div className="mt-1.5">{badges(m)}</div>
                       </div>

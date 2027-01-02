@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { connectDB } from "@/lib/db";
 import { AppError, handleApiError } from "@/lib/errors";
+import { getCurrentUser } from "@/lib/auth";
 import { rateLimitResponse } from "@/lib/rate-limit";
 import { Mess } from "@/models/Mess";
 import { MessMembership } from "@/models/MessMembership";
@@ -43,11 +44,22 @@ export async function GET(req: Request) {
       if (!mess) {
         throw new AppError(404, "INVALID_CODE", INVALID_CODE_MESSAGE);
       }
+      const user = await getCurrentUser(req).catch(() => null);
+      const alreadyMember = user
+        ? !!(await MessMembership.findOne({
+            messId: claim.messId,
+            userId: user._id,
+            status: "active",
+          })
+            .select("_id")
+            .lean())
+        : false;
       return NextResponse.json({
         kind: "claim",
         messName: mess.name,
         memberName: claim.displayName,
         role: claim.role,
+        ...(alreadyMember ? { alreadyMember: true } : {}),
       });
     }
 
@@ -56,7 +68,21 @@ export async function GET(req: Request) {
       .select("name")
       .lean();
     if (mess) {
-      return NextResponse.json({ kind: "invite", messName: mess.name });
+      const user = await getCurrentUser(req).catch(() => null);
+      const alreadyMember = user
+        ? !!(await MessMembership.findOne({
+            messId: mess._id,
+            userId: user._id,
+            status: "active",
+          })
+            .select("_id")
+            .lean())
+        : false;
+      return NextResponse.json({
+        kind: "invite",
+        messName: mess.name,
+        ...(alreadyMember ? { alreadyMember: true } : {}),
+      });
     }
 
     throw new AppError(404, "INVALID_CODE", INVALID_CODE_MESSAGE);

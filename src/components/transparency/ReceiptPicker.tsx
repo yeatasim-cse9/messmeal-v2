@@ -149,7 +149,7 @@ export function ReceiptLightbox({
 
 /** Fetch a receipt on demand (list payloads carry only hasReceipt). */
 export async function fetchReceiptImage(url: string): Promise<string | null> {
-  const res = await fetch(url, { credentials: "same-origin" });
+  const res = await fetch(url, { credentials: "same-origin", cache: "no-store" });
   if (!res.ok) throw new Error("মেমো লোড হয়নি");
   const data = (await res.json()) as { receiptImage: string | null };
   return data.receiptImage;

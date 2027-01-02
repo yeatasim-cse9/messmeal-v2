@@ -49,3 +49,11 @@ export function lastDayOfMonth(monthKey: string): string {
   const day = new Date(Date.UTC(y, m, 0)).getUTCDate();
   return `${monthKey}-${String(day).padStart(2, "0")}`;
 }
+
+/** UTC instants bounding a YYYY-MM month in Asia/Dhaka (UTC+6, no DST). */
+export function dhakaMonthRangeUtc(monthKey: string): { startUtc: Date; nextStartUtc: Date } {
+  const [y = 0, m = 1] = monthKey.split("-").map(Number);
+  const startUtc = new Date(Date.UTC(y, m - 1, 1) - 6 * 60 * 60 * 1000);
+  const nextStartUtc = new Date(Date.UTC(y, m, 1) - 6 * 60 * 60 * 1000);
+  return { startUtc, nextStartUtc };
+}

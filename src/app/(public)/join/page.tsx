@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, type FormEvent } from "react";
 import { useAuth } from "@/components/providers/AppProviders";
@@ -32,7 +33,11 @@ export default function JoinPage() {
         <button type="submit" className="flex min-h-11 w-full items-center justify-center rounded-xl bg-emerald-600 px-4 font-semibold text-white active:scale-[0.98] transition-all duration-150">
           এগিয়ে যান
         </button>
-      </form></div>
+      </form>
+      <div className="mt-4 flex items-center justify-center gap-4 text-sm font-medium text-muted-foreground">
+        <Link href="/" className="hover:underline">হোমে ফিরুন</Link>
+        <Link href="/login?next=/join" className="hover:underline">লগইন করুন</Link>
+      </div></div>
     </main>
   );
 }

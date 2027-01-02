@@ -10,7 +10,7 @@ import {
   type ReactNode,
 } from "react";
 import type { PublicUser } from "@/lib/auth-types";
-import { QUERY_DEFAULTS } from "@/lib/perf";
+import { ACTIVE_MESS_STORAGE_KEY, QUERY_DEFAULTS } from "@/lib/perf";
 import PwaRegister from "@/components/providers/PwaRegister";
 
 interface AuthContextValue {
@@ -36,7 +36,7 @@ function AuthProvider({ children }: { children: ReactNode }) {
   const { data: user = null, isLoading } = useQuery({
     queryKey: ["auth", "me"],
     queryFn: async (): Promise<PublicUser | null> => {
-      const res = await fetch("/api/auth/me", { credentials: "same-origin" });
+      const res = await fetch("/api/auth/me", { credentials: "same-origin", cache: "no-store" });
       // Always consume the body (no-store responses otherwise keep the
       // connection busy). 401 = simply not logged in; null user.
       const data = (await res.json().catch(() => null)) as
@@ -54,7 +54,9 @@ function AuthProvider({ children }: { children: ReactNode }) {
   }, [queryClient]);
 
   const logout = useCallback(async () => {
-    await fetch("/api/auth/session", { method: "DELETE", credentials: "same-origin" });
+    await fetch("/api/auth/session", { method: "DELETE", credentials: "same-origin", cache: "no-store" });
+    try { localStorage.removeItem(ACTIVE_MESS_STORAGE_KEY); } catch { /* ignore */ }
+    queryClient.clear();
     queryClient.setQueryData(["auth", "me"], null);
   }, [queryClient]);
 

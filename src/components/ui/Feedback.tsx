@@ -63,6 +63,7 @@ export function ConfirmDialog({
   body,
   confirmLabel,
   busy = false,
+  tone = "danger",
   onCancel,
   onConfirm,
 }: {
@@ -70,6 +71,7 @@ export function ConfirmDialog({
   body: string;
   confirmLabel: string;
   busy?: boolean;
+  tone?: "primary" | "danger";
   onCancel: () => void;
   onConfirm: () => void;
 }) {
@@ -108,7 +110,7 @@ export function ConfirmDialog({
             type="button"
             onClick={onConfirm}
             disabled={busy}
-            className="min-h-11 rounded-xl bg-destructive font-semibold active:scale-[0.98] transition-all duration-150 text-white disabled:opacity-50"
+            className={`min-h-11 rounded-xl font-semibold active:scale-[0.98] transition-all duration-150 text-white disabled:opacity-50 ${tone === "primary" ? "bg-emerald-600" : "bg-destructive"}`}
           >
             {busy ? "অপেক্ষা করুন…" : confirmLabel}
           </button>

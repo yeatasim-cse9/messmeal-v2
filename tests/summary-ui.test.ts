@@ -61,8 +61,8 @@ describe("buildSettlementShareText", () => {
       ],
     });
     expect(text).toContain("ব্যাচেলর মেস — ডিসেম্বর ২০২৬ মাসের হিসাব");
-    expect(text).toContain("Meal Rate: ৳৫৪.২৫ / মিল");
-    expect(text).toContain("হাতে নগদ (Mess Fund): ৳১,৫০০");
+    expect(text).toContain("মিল রেট: ৳৫৪.২৫ / মিল");
+    expect(text).toContain("হাতে নগদ (মেস ফান্ড): ৳১,৫০০");
     expect(text).toContain("দোকানে বাকি: ৳২৬০");
     expect(text).toContain("সেটেলমেন্ট (মেস ফান্ড ভিত্তিক):");
     expect(text).toContain("1. রাকিব → Mess Fund: ৳৫০০");

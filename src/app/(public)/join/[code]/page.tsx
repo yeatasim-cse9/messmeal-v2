@@ -13,6 +13,7 @@ interface JoinPreview {
   messName: string;
   memberName?: string | null;
   role?: string | null;
+  alreadyMember?: boolean;
 }
 
 const ROLE_LABEL: Record<string, string> = {
@@ -24,7 +25,7 @@ const ROLE_LABEL: Record<string, string> = {
 async function fetchPreview(code: string): Promise<JoinPreview> {
   const res = await fetch(
     `/api/messes/join/preview?code=${encodeURIComponent(code)}`,
-    { credentials: "same-origin" },
+    { credentials: "same-origin", cache: "no-store" },
   );
   const data = (await res.json().catch(() => null)) as
     | (JoinPreview & { preview?: JoinPreview; error?: { message?: string } })
@@ -113,7 +114,7 @@ export default function JoinCodePage() {
     try {
       const res = await fetch("/api/messes/join", {
         method: "POST",
-        credentials: "same-origin",
+        credentials: "same-origin", cache: "no-store",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ code, mode: "auto" }),
       });
@@ -241,7 +242,20 @@ export default function JoinCodePage() {
           </p>
         )}
 
-        {user ? (
+        {preview.alreadyMember ? (
+          <>
+            <p className="mt-4 text-center text-sm font-semibold">
+              আপনি ইতিমধ্যেই এই মেসের সদস্য
+            </p>
+            <Link
+              href="/dashboard"
+              className="mt-4 flex min-h-11 w-full min-w-0 items-center justify-center gap-1.5 rounded-xl bg-emerald-600 px-4 text-sm font-semibold active:scale-[0.98] transition-all duration-150 text-white shadow-xs"
+            >
+              <LayoutDashboard aria-hidden className="size-4 shrink-0" />
+              ড্যাশবোর্ডে যান
+            </Link>
+          </>
+        ) : user ? (
           <>
             <div className="mt-5 flex min-w-0 justify-center">
               <span className="inline-flex min-h-10 max-w-full items-center gap-2 rounded-xl border bg-muted/50 px-3.5 text-sm">

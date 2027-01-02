@@ -14,7 +14,7 @@ const SECTIONS: Array<[string, string]> = [
   ],
   [
     "ম্যানুয়াল bKash/Nagad পেমেন্ট যাচাই",
-    "Pro পেমেন্ট bKash/Nagad-এ Send Money করে TrxID সাবমিট করতে হয়। TrxID যাচাই শেষে অ্যাডমিন Approve করলে Pro চালু হয়। ভুল নম্বরে টাকা পাঠালে বা ভুয়া TrxID দিলে রিকোয়েস্ট বাতিল হতে পারে। একই TrxID একবারই ব্যবহার করা যায়।",
+    "Pro পেমেন্ট bKash/Nagad-এ Send Money করে TrxID সাবমিট করতে হয়। যাচাইয়ের জন্য TrxID ও প্রেরকের মোবাইল নম্বর সংরক্ষণ করা হয়। TrxID যাচাই শেষে অ্যাডমিন অনুমোদন করলে প্রো চালু হয়। ভুল নম্বরে টাকা পাঠালে বা ভুয়া TrxID দিলে রিকোয়েস্ট বাতিল হতে পারে। একই TrxID একবারই ব্যবহার করা যায়।",
   ],
   [
     "হিসাবের দায়িত্ব আপনার",
@@ -48,6 +48,12 @@ export default function TermsPage() {
       <p className="mt-3 leading-relaxed text-muted-foreground">
         Messmeal ব্যবহার করলে নিচের শর্তগুলোতে সম্মতি ধরা হবে। সহজ বাংলায়
         লেখা — পড়ে নিন।
+      </p>
+      <p className="mt-2 text-sm text-muted-foreground">
+        সর্বশেষ হালনাগাদ: ২ জানুয়ারি ২০২৭ · যোগাযোগ:{" "}
+        <a href="mailto:yeatasim.cse9.bu@gmail.com" className="font-medium text-primary hover:underline">
+          yeatasim.cse9.bu@gmail.com
+        </a>
       </p>
       <div className="mt-8 space-y-8">
         {SECTIONS.map(([title, body]) => (

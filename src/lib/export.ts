@@ -26,7 +26,7 @@ export function buildMonthlySummaryCsv(params: {
   const row = (cells: unknown[]) => cells.map(sanitizeCsvCell).join(",");
   const lines: string[] = [
     row([`${messName} — ${monthLabel} (${monthKey}) মাসের হিসাব`]),
-    row(["Meal Rate (টাকা/মিল)", (ledger.mealRatePaisa / 100).toFixed(2)]),
+    row(["মিল রেট (টাকা/মিল)", (ledger.mealRatePaisa / 100).toFixed(2)]),
     row(["মোট মিল", ledger.totalMeals]),
     row(["বাজার খরচ (টাকা)", taka2(ledger.foodCostPaisa)]),
     row(["Utility বিল (টাকা)", taka2(ledger.utilityTotalPaisa)]),
@@ -55,7 +55,7 @@ export function buildMonthlySummaryCsv(params: {
       ]),
     ),
     "",
-    row(["হাতে নগদ (Mess Fund) (টাকা)", taka2(ledger.cashInHandPaisa)]),
+    row(["হাতে নগদ (মেস ফান্ড) (টাকা)", taka2(ledger.cashInHandPaisa)]),
     row(["দোকানে বাকি (টাকা)", taka2(ledger.bakiDuePaisa)]),
     row([
       "Reconciliation Delta (টাকা)",

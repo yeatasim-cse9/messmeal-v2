@@ -3,6 +3,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import {
   AUDIT_CATEGORIES,
+  auditMonthFilter,
   auditActionsForCategory,
   getAuditMeta,
 } from "@/lib/audit-format";
@@ -10,6 +11,7 @@ import { handleApiError } from "@/lib/errors";
 import { requireMessAccess } from "@/lib/rbac";
 import { AuditLog } from "@/models/AuditLog";
 import { Month } from "@/models/Month";
+import "@/models/User";
 import { MONTH_KEY_REGEX } from "@/types/domain";
 
 type Ctx = { params: Promise<{ messId: string }> };
@@ -39,6 +41,7 @@ export async function GET(req: Request, ctx: Ctx) {
     const query = querySchema.parse(params);
 
     const filter: Record<string, unknown> = { messId };
+    const and: Record<string, unknown>[] = [];
     if (query.category !== "all") {
       filter.action = { $in: auditActionsForCategory(query.category) };
     }
@@ -46,27 +49,28 @@ export async function GET(req: Request, ctx: Ctx) {
       const month = await Month.findOne({ messId, monthKey: query.monthKey })
         .select("_id")
         .lean();
-      // Unknown month => empty page, not an error.
-      filter.monthId = month?._id ?? new mongoose.Types.ObjectId();
+      // Include monthId:null events (member added/left, mess created,
+      // invite rotated, pro activated) created inside this Dhaka month.
+      and.push(auditMonthFilter(month?._id ?? null, query.monthKey));
     }
     if (query.q) {
       const rx = new RegExp(escapeRegex(query.q), "i");
-      filter.$or = [{ action: rx }, { entityType: rx }];
+      and.push({ $or: [{ action: rx }, { entityType: rx }] });
     }
+    if (and.length > 0) filter.$and = and;
     if (query.cursor) {
       const [iso, id] = query.cursor.split("|");
       const at = iso ? new Date(iso) : null;
       if (at && !Number.isNaN(at.getTime())) {
-        filter.$and = [
-          {
-            $or: [
-              { createdAt: { $lt: at } },
-              ...(id && mongoose.Types.ObjectId.isValid(id)
-                ? [{ createdAt: at, _id: { $lt: new mongoose.Types.ObjectId(id) } }]
-                : []),
-            ],
-          },
-        ];
+        const cursorClause = {
+          $or: [
+            { createdAt: { $lt: at } },
+            ...(id && mongoose.Types.ObjectId.isValid(id)
+              ? [{ createdAt: at, _id: { $lt: new mongoose.Types.ObjectId(id) } }]
+              : []),
+          ],
+        };
+        filter.$and = [...((filter.$and as unknown[]) ?? []), cursorClause];
       }
     }
 

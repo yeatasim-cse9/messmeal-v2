@@ -1,6 +1,6 @@
 "use client";
 
-import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import {
   AlertCircle,
@@ -15,6 +15,7 @@ import {
   ShieldCheck,
 } from "lucide-react";
 import { useMess } from "@/components/providers/MessProvider";
+import { keepPreviousMonthOnly } from "@/lib/perf";
 import { ToastBanner, useToast } from "@/components/ui/Feedback";
 import { PageHeader } from "@/components/ui/Primitives";
 import { BillingSkeleton } from "@/components/ui/Skeleton";
@@ -32,6 +33,7 @@ interface HistoryRow {
   validFrom: string | null;
   validUntil: string | null;
   createdAt: string | null;
+  note?: string;
 }
 interface BillingConfig {
   freeMaxActiveMembers: number;
@@ -54,7 +56,7 @@ interface BillingResponse {
 
 async function api<T>(url: string, init?: RequestInit): Promise<T> {
   const res = await fetch(url, {
-    credentials: "same-origin",
+    credentials: "same-origin", cache: "no-store",
     headers: { "Content-Type": "application/json" },
     ...init,
   });
@@ -116,7 +118,7 @@ export default function BillingPage() {
     queryKey: ["billing", activeMessId],
     enabled: !!activeMessId,
     queryFn: () => api<BillingResponse>(`/api/messes/${activeMessId}/billing`),
-    placeholderData: keepPreviousData,
+    placeholderData: keepPreviousMonthOnly(activeMessId),
   });
 
   const submit = useMutation({
@@ -126,13 +128,13 @@ export default function BillingPage() {
         body: JSON.stringify({ billingCycle: cycle, method, senderPhone, trxId }),
       }),
     // Reset ONLY on success — API errors preserve all typed inputs.
-    onSuccess: () => {
+    onSuccess: async () => {
       setSenderPhone("");
       setTrxId("");
       setTouched(false);
       setFormResetKey((k) => k + 1);
       showToast("রিকোয়েস্ট পাঠানো হয়েছে — যাচাই শেষে প্রো চালু হবে");
-      void queryClient.invalidateQueries({ queryKey: ["billing"] });
+      await queryClient.invalidateQueries({ queryKey: ["billing"], refetchType: "active" });
     },
     onError: (e: Error) => showToast(e.message, "error"),
   });
@@ -489,6 +491,11 @@ export default function BillingPage() {
             </span>
             <h2 className="min-w-0 font-bold">ম্যানুয়াল পেমেন্টে আপগ্রেড করুন</h2>
           </div>
+          {isPro && data.planExpiresAt && (
+            <p className="mt-3 rounded-xl border border-emerald-500/40 bg-emerald-500/10 px-3.5 py-2.5 text-sm">
+              আপনার প্রো প্ল্যান {formatDateBn(data.planExpiresAt)} পর্যন্ত চালু আছে — নতুন পেমেন্ট অনুমোদিত হলে বর্তমান মেয়াদের সাথে আরও মেয়াদ যুক্ত হবে।
+            </p>
+          )}
 
           <ol className="mt-4 space-y-2.5 text-sm text-muted-foreground">
             {[
@@ -529,8 +536,8 @@ export default function BillingPage() {
             ))}
           </div>
 
-          <div className="mt-3 grid min-w-0 gap-3 sm:grid-cols-2">
-            {methodRows.map((m) => (
+          <div className="mt-3 grid min-w-0 gap-3">
+            {methodRows.filter((m) => m.key === method).map((m) => (
               <div
                 key={m.key}
                 className={cn(
@@ -736,6 +743,11 @@ export default function BillingPage() {
                     <span>যাচাই শেষ হলেই প্রো চালু হবে</span>
                   )}
                 </p>
+                {h.note?.trim() && (
+                  <p className={`mt-2 break-words rounded-xl px-3 py-2 text-sm ${h.status === "failed" ? "bg-rose-500/10 text-rose-700 dark:text-rose-400" : "bg-muted/60 text-muted-foreground"}`}>
+                    {h.status === "failed" ? "বাতিলের কারণ: " : "অ্যাডমিনের নোট: "}{h.note}
+                  </p>
+                )}
               </li>
             ))}
           </ul>

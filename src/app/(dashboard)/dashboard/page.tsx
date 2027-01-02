@@ -1,6 +1,6 @@
 "use client";
 
-import { keepPreviousData, useQuery } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -10,6 +10,7 @@ import {
   ExpenseBreakdownBar,
 } from "@/components/charts/MessCharts";
 import { useMess } from "@/components/providers/MessProvider";
+import { keepPreviousMonthOnly } from "@/lib/perf";
 import { formatMonthLabelBn, getDhakaTodayISO, getPrevMonthKey, toBnDigits } from "@/lib/date";
 import { calculateMemberMonthProjection } from "@/lib/projection";
 import { DashboardSkeleton } from "@/components/ui/Skeleton";
@@ -26,7 +27,7 @@ async function fetchSummary(
 ): Promise<MonthSummary> {
   const res = await fetch(
     `/api/messes/${messId}/months/${monthKey}/summary`,
-    { credentials: "same-origin" },
+    { credentials: "same-origin", cache: "no-store" },
   );
   const data = (await res.json().catch(() => ({}))) as MonthSummary & {
     error?: { message?: string };
@@ -54,13 +55,13 @@ export default function DashboardPage() {
     queryKey: ["summary", activeMessId, selectedMonth],
     enabled: !!activeMessId,
     queryFn: () => fetchSummary(activeMessId!, selectedMonth),
-    placeholderData: keepPreviousData,
+    placeholderData: keepPreviousMonthOnly(activeMessId),
   });
   const prevQuery = useQuery({
     queryKey: ["summary", activeMessId, prevMonth],
     enabled: !!activeMessId,
     queryFn: () => fetchSummary(activeMessId!, prevMonth),
-    placeholderData: keepPreviousData,
+    placeholderData: keepPreviousMonthOnly(activeMessId),
   });
 
   if (isLoading) return <DashboardSkeleton />;
@@ -136,7 +137,7 @@ export default function DashboardPage() {
               )}
             </div>
           </div>
-          <p className="mt-4 text-sm font-medium text-emerald-100/80">Meal Rate · বাজার ÷ মোট মিল</p>
+          <p className="mt-4 text-sm font-medium text-emerald-100/80">মিল রেট · বাজার ÷ মোট মিল</p>
           <p className="mt-1 text-4xl font-bold tracking-tight">
             {formatBDT(Math.round(ledger.mealRatePaisa), { decimals: 2 })}
             <span className="text-base font-medium text-emerald-100/80"> / মিল</span>
@@ -292,7 +293,7 @@ export default function DashboardPage() {
                   </span>
                   <span className="min-w-0 flex-1">
                     <span className="block truncate font-medium">{m.displayName ?? "সদস্য"}</span>
-                    <span className="block truncate text-xs text-muted-foreground">মিল {m.meals} · জমা {formatBDT(m.depositPaisa)}</span>
+                    <span className="block truncate text-xs text-muted-foreground">মিল {toBnDigits(m.meals)} · জমা {formatBDT(m.depositPaisa)}</span>
                   </span>
                   <span className="shrink-0 text-right">
                     <span className={`block font-bold ${m.balancePaisa > 0 ? "text-emerald-600 dark:text-emerald-400" : m.balancePaisa < 0 ? "text-rose-600 dark:text-rose-400" : "text-muted-foreground"}`}>

@@ -36,7 +36,7 @@ interface PaymentItem {
 
 async function api<T>(url: string, init?: RequestInit): Promise<T> {
   const res = await fetch(url, {
-    credentials: "same-origin",
+    credentials: "same-origin", cache: "no-store",
     headers: { "Content-Type": "application/json" },
     ...init,
   });
@@ -455,7 +455,13 @@ export default function AdminPaymentsPage() {
         method: "POST",
         body: JSON.stringify({ decision, note: notes[id] ?? "" }),
       }),
-    onSuccess: (_d, vars) => {
+    onSuccess: async (_d, vars) => {
+      // Immediately drop the decided item from the pending queue so stale
+      // approve/reject buttons can never double-approve, then refetch.
+      queryClient.setQueryData<{ items: PaymentItem[] }>(
+        ["admin-payments", "pending"],
+        (old) => (old ? { items: old.items.filter((i) => i.id !== vars.id) } : old),
+      );
       showToast(
         vars.decision === "approve" ? "প্রো চালু হয়েছে" : "রিকোয়েস্ট বাতিল হয়েছে",
       );
@@ -465,9 +471,9 @@ export default function AdminPaymentsPage() {
         delete next[vars.id];
         return next;
       });
-      void queryClient.invalidateQueries({ queryKey: ["admin-payments"] });
-      void queryClient.invalidateQueries({ queryKey: ["billing"] });
-      void queryClient.invalidateQueries({ queryKey: ["messes"] });
+      await queryClient.refetchQueries({ queryKey: ["admin-payments"] });
+      await queryClient.invalidateQueries({ queryKey: ["billing"], refetchType: "active" });
+      await queryClient.invalidateQueries({ queryKey: ["messes"], refetchType: "active" });
     },
     onError: (e: Error) => showToast(e.message, "error"),
   });
@@ -747,7 +753,7 @@ export default function AdminPaymentsPage() {
                     <dd className="inline font-medium">{created}</dd>
                   </div>
                 )}
-                {validUntil && (
+                {item.status === "active" && validUntil && (
                   <div className="min-w-0">
                     <dt className="inline text-muted-foreground">প্রো মেয়াদ শেষ: </dt>
                     <dd className="inline font-medium">{validUntil}</dd>
@@ -823,6 +829,7 @@ export default function AdminPaymentsPage() {
             confirm.decision === "approve" ? "হ্যাঁ, অনুমোদন করুন" : "হ্যাঁ, বাতিল করুন"
           }
           busy={decide.isPending}
+          tone={confirm.decision === "approve" ? "primary" : "danger"}
           onCancel={() => setConfirm(null)}
           onConfirm={() =>
             decide.mutate({ id: confirm.item.id, decision: confirm.decision })

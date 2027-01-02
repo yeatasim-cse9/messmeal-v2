@@ -5,10 +5,11 @@ import { SummarySkeleton } from "@/components/ui/Skeleton";
 import { ToastBanner, useToast } from "@/components/ui/Feedback";
 import { AlertTriangle, CheckCircle2, Copy, Lock, Printer, Store, UtensilsCrossed, Wallet } from "lucide-react";
 
-import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useMess } from "@/components/providers/MessProvider";
+import { keepPreviousMonthOnly } from "@/lib/perf";
 import { formatMonthLabelBn, getNextMonthKey, toBnDigits } from "@/lib/date";
 import { formatBDT } from "@/lib/money";
 import { buildSettlementShareText } from "@/lib/summary-format";
@@ -23,7 +24,7 @@ async function fetchSummary(
   monthKey: string,
 ): Promise<MonthSummary> {
   const res = await fetch(`/api/messes/${messId}/months/${monthKey}/summary`, {
-    credentials: "same-origin",
+    credentials: "same-origin", cache: "no-store",
   });
   const data = (await res.json().catch(() => ({}))) as MonthSummary & {
     error?: { message?: string };
@@ -60,7 +61,7 @@ export default function SummaryPage() {
         `/api/messes/${activeMessId}/months/${selectedMonth}/close`,
         {
           method: "POST",
-          credentials: "same-origin",
+          credentials: "same-origin", cache: "no-store",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ carryForward, acknowledgeBaki: ackBaki }),
         },
@@ -91,7 +92,7 @@ export default function SummaryPage() {
         `/api/messes/${activeMessId}/months/${selectedMonth}/reopen`,
         {
           method: "POST",
-          credentials: "same-origin",
+          credentials: "same-origin", cache: "no-store",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ reason: reopenReason }),
         },
@@ -117,7 +118,7 @@ export default function SummaryPage() {
         `/api/messes/${activeMessId}/months/${selectedMonth}/settlement-checks`,
         {
           method: "PATCH",
-          credentials: "same-origin",
+          credentials: "same-origin", cache: "no-store",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify(vars),
         },
@@ -137,7 +138,7 @@ export default function SummaryPage() {
     queryKey: ["summary", activeMessId, selectedMonth],
     enabled: !!activeMessId,
     queryFn: () => fetchSummary(activeMessId!, selectedMonth),
-    placeholderData: keepPreviousData,
+    placeholderData: keepPreviousMonthOnly(activeMessId),
   });
 
   useEffect(() => {
@@ -584,8 +585,8 @@ export default function SummaryPage() {
         ) : activeMess?.role === "manager" ? (
           <>
             <p className="mt-2 text-sm text-muted-foreground">
-              মাস শেষে হিসাব লক করে সদস্যদের ব্যালেন্স পরবর্তী মাসে Opening
-              Balance হিসেবে নেওয়া যায়।
+              মাস শেষে হিসাব লক করে সদস্যদের ব্যালেন্স পরবর্তী মাসে আগের জের
+              হিসেবে নেওয়া যায়।
             </p>
             <button
               type="button"
@@ -658,8 +659,8 @@ export default function SummaryPage() {
                 className="mt-0.5"
               />
               সদস্যদের বাকি/পাওনা ব্যালেন্স পরবর্তী মাসে (
-              {formatMonthLabelBn(getNextMonthKey(selectedMonth))}) Opening
-              Balance হিসেবে নিন
+              {formatMonthLabelBn(getNextMonthKey(selectedMonth))}) আগের জের
+              হিসেবে নিন
             </label>
 
             {carryForward && (
@@ -785,7 +786,7 @@ export default function SummaryPage() {
             অন্যান্য খরচও সবার মধ্যে সমান।
           </li>
           <li>
-            <strong className="text-foreground">ওপেনিং ব্যালেন্স</strong> আগের
+            <strong className="text-foreground">আগের জের</strong> আগের
             মাস থেকে আসা জের — ধনাত্মক মানে ফেরত পাওনা, ঋণাত্মক মানে দেনা।
           </li>
           <li>

@@ -90,7 +90,8 @@ export default function DashboardShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
   const { user, logout } = useAuth();
-  const { messes, activeMess, activeMessId, setActiveMessId, selectedMonth, setSelectedMonth } = useMess();
+  const { messes, activeMess, activeMessId, setActiveMessId, selectedMonth, setSelectedMonth, isLoading: messLoading } = useMess();
+  const messNameLabel = activeMess?.name ?? (messLoading ? "মেস লোড হচ্ছে…" : "কোনো মেস নেই");
   const queryClient = useQueryClient();
   const prefetchRoute = (href: string) => {
     if (!activeMessId) return;
@@ -99,7 +100,7 @@ export default function DashboardShell({ children }: { children: ReactNode }) {
     void queryClient.prefetchQuery({
       queryKey: target.queryKey,
       queryFn: async () => {
-        const res = await fetch(target.url, { credentials: "same-origin" });
+        const res = await fetch(target.url, { credentials: "same-origin", cache: "no-store" });
         if (!res.ok) throw new Error("prefetch failed");
         return res.json();
       },
@@ -199,7 +200,7 @@ export default function DashboardShell({ children }: { children: ReactNode }) {
         <button type="button" onClick={() => setSheet("mess")}
           aria-haspopup="dialog" aria-expanded={sheet === "mess"}
           className="mt-3 min-h-11 shrink-0 rounded-2xl border bg-background p-3.5 text-left shadow-xs hover:bg-accent">
-          <p className="truncate text-sm font-semibold">{activeMess?.name ?? "কোনো মেস নেই"}</p>
+          <p className="truncate text-sm font-semibold">{messNameLabel}</p>
           <p className="mt-0.5 text-xs text-muted-foreground">
             {formatMonthLabelBn(selectedMonth)}
             {activeMess?.role ? ` · ${ROLE_LABEL[activeMess.role]}` : ""}
@@ -225,7 +226,7 @@ export default function DashboardShell({ children }: { children: ReactNode }) {
           <button type="button" onClick={() => setSheet("mess")} aria-label="মেস বেছে নিন" aria-haspopup="dialog" aria-expanded={sheet === "mess"}
             className="flex min-h-10 min-w-0 items-center gap-2 rounded-xl px-2 text-left hover:bg-accent">
             <span aria-hidden className={cn("size-2 shrink-0 rounded-xl", roleDot)} />
-            <span className="truncate text-base font-bold text-foreground">{activeMess?.name ?? "কোনো মেস নেই"}</span>
+            <span className="truncate text-base font-bold text-foreground">{messNameLabel}</span>
             <ChevronDown className="size-4 shrink-0 text-muted-foreground" />
           </button>
 
@@ -321,7 +322,7 @@ export default function DashboardShell({ children }: { children: ReactNode }) {
             <button type="button" onClick={() => { setDrawerOpen(false); setSheet("mess"); }}
               aria-haspopup="dialog" aria-expanded={sheet === "mess"}
               className="mt-3 min-h-11 shrink-0 rounded-2xl border bg-background p-3.5 text-left shadow-xs hover:bg-accent">
-              <p className="truncate text-sm font-semibold">{activeMess?.name ?? "কোনো মেস নেই"}</p>
+              <p className="truncate text-sm font-semibold">{messNameLabel}</p>
               <p className="mt-0.5 text-xs text-muted-foreground">
                 {formatMonthLabelBn(selectedMonth)}
                 {activeMess?.role ? ` · ${ROLE_LABEL[activeMess.role]}` : ""}

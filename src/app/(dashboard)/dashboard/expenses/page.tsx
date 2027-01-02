@@ -1,11 +1,12 @@
 "use client";
 
-import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import {
   Lock, Pencil, Plus, Search, ShoppingBasket, Trash2, X,
 } from "lucide-react";
 import { useMess } from "@/components/providers/MessProvider";
+import { keepPreviousMonthOnly } from "@/lib/perf";
 import { ConfirmDialog, ToastBanner, useToast } from "@/components/ui/Feedback";
 import { PageHeader, StatStrip } from "@/components/ui/Primitives";
 import { ExpensesSkeleton } from "@/components/ui/Skeleton";
@@ -44,7 +45,7 @@ interface ExpensesResponse {
 
 async function api<T>(url: string, init?: RequestInit): Promise<T> {
   const res = await fetch(url, {
-    credentials: "same-origin",
+    credentials: "same-origin", cache: "no-store",
     headers: { "Content-Type": "application/json" },
     ...init,
   });
@@ -89,12 +90,12 @@ export default function ExpensesPage() {
     queryKey: ["expenses", activeMessId, selectedMonth],
     enabled: !!activeMessId,
     queryFn: () => api<ExpensesResponse>(`${base}/expenses`),
-    placeholderData: keepPreviousData,
+    placeholderData: keepPreviousMonthOnly(activeMessId),
   });
 
-  const invalidate = () => {
-    void queryClient.invalidateQueries({ queryKey: ["expenses"] });
-    void queryClient.invalidateQueries({ queryKey: ["summary"] });
+  const invalidate = async () => {
+    await queryClient.invalidateQueries({ queryKey: ["expenses"], refetchType: "active" });
+    await queryClient.invalidateQueries({ queryKey: ["summary"], refetchType: "active" });
   };
   const onErr = (e: Error) => showToast(e.message, "error");
   const scrollToForm = () =>
@@ -108,7 +109,7 @@ export default function ExpensesPage() {
         body: JSON.stringify(vars.body),
       }),
     onSuccess: (_d, vars) => {
-      invalidate(); setEditing(null);
+      void invalidate(); setEditing(null);
       if (!vars.id) setFormResetKey((k) => k + 1);
       showToast(vars.id ? "খরচ হালনাগাদ হয়েছে" : "খরচ জমা হয়েছে");
     },
@@ -116,7 +117,7 @@ export default function ExpensesPage() {
   });
   const deleteExpense = useMutation({
     mutationFn: (id: string) => api(`${base}/expenses/${id}`, { method: "DELETE" }),
-    onSuccess: () => { invalidate(); setConfirm(null); showToast("খরচ মুছে ফেলা হয়েছে"); },
+    onSuccess: () => { void invalidate(); setConfirm(null); showToast("খরচ মুছে ফেলা হয়েছে"); },
     onError: onErr,
   });
   const reviewExpense = useMutation({
@@ -125,9 +126,9 @@ export default function ExpensesPage() {
         method: "POST",
         body: JSON.stringify({ action: vars.action }),
       }),
-    onSuccess: (_d, vars) => {
-      invalidate();
-      void queryClient.invalidateQueries({ queryKey: ["bazaar-duties"] });
+    onSuccess: async (_d, vars) => {
+      await invalidate();
+      await queryClient.invalidateQueries({ queryKey: ["bazaar-duties"], refetchType: "active" });
       showToast(vars.action === "approve" ? "বাজার খরচ অনুমোদন হয়েছে" : "বাজার খরচ বাতিল হয়েছে");
     },
     onError: onErr,
@@ -135,12 +136,12 @@ export default function ExpensesPage() {
   const payBaki = useMutation({
     mutationFn: (body: Record<string, unknown>) =>
       api(`${base}/baki-payments`, { method: "POST", body: JSON.stringify(body) }),
-    onSuccess: () => { invalidate(); setPaying(null); showToast("বাকি পরিশোধ সংরক্ষণ হয়েছে"); },
+    onSuccess: () => { void invalidate(); setPaying(null); showToast("বাকি পরিশোধ সংরক্ষণ হয়েছে"); },
     onError: onErr,
   });
   const deletePayment = useMutation({
     mutationFn: (id: string) => api(`${base}/baki-payments/${id}`, { method: "DELETE" }),
-    onSuccess: () => { invalidate(); setConfirm(null); showToast("পরিশোধ এন্ট্রি মুছে ফেলা হয়েছে"); },
+    onSuccess: () => { void invalidate(); setConfirm(null); showToast("পরিশোধ এন্ট্রি মুছে ফেলা হয়েছে"); },
     onError: onErr,
   });
 

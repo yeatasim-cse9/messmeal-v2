@@ -180,7 +180,7 @@ export default async function HomePage() {
                 এই মাসের মিল রেট
               </p>
               <p className="mt-1 text-4xl font-bold tabular-nums">
-                ৳54.50 <span className="text-base font-medium text-muted-foreground">/ মিল</span>
+                ৳৫৪.৫০ <span className="text-base font-medium text-muted-foreground">/ মিল</span>
               </p>
             </div>
             <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-accent px-2.5 py-1 text-xs font-semibold text-accent-foreground">

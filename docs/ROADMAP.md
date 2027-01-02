@@ -56,6 +56,9 @@
 - Task 38: performance & 60fps mobile smoothness — local read-only
   session verify, warm React Query cache + nav prefetch, persisted
   active mess, receipt lazy-load, solid mobile header.
+- Task 39: critical QA bug-fix suite — mess-switch cross-tenant leak,
+  admin approved-tab populate 500, stale cache after mutations, audit
+  month filter incl. monthId:null events, payment/join/legal polish.
 - Backlog: rename product before selling (name taken), custom domain,
   hostel-owner B2B motion, first paying customers, owner login/first-mess
   real-world test, monitoring/backups review, Playwright logged-in flows.

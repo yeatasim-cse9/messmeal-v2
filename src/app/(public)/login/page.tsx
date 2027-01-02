@@ -47,7 +47,7 @@ function LoginForm() {
     const res = await fetch("/api/auth/session", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      credentials: "same-origin",
+      credentials: "same-origin", cache: "no-store",
       body: JSON.stringify({ idToken }),
     });
     if (!res.ok) {

@@ -52,7 +52,7 @@ interface AuditPage {
 }
 
 async function api<T>(url: string): Promise<T> {
-  const res = await fetch(url, { credentials: "same-origin" });
+  const res = await fetch(url, { credentials: "same-origin", cache: "no-store" });
   const data = (await res.json().catch(() => ({}))) as T & {
     error?: { message?: string };
   };

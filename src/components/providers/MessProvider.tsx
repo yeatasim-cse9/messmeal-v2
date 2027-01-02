@@ -2,7 +2,7 @@
 
 import { useQuery } from "@tanstack/react-query";
 import {
-  createContext, useCallback, useContext, useMemo, useState,
+  createContext, useCallback, useContext, useEffect, useMemo, useState,
   type ReactNode,
 } from "react";
 import { getDhakaMonthKey } from "@/lib/date";
@@ -51,7 +51,7 @@ export default function MessProvider({ children }: { children: ReactNode }) {
   const { data: messes = [], isLoading } = useQuery({
     queryKey: ["messes"],
     queryFn: async (): Promise<PublicMess[]> => {
-      const res = await fetch("/api/messes", { credentials: "same-origin" });
+      const res = await fetch("/api/messes", { credentials: "same-origin", cache: "no-store" });
       if (!res.ok) return [];
       const data = (await res.json()) as { messes: PublicMess[] };
       return data.messes;
@@ -67,6 +67,15 @@ export default function MessProvider({ children }: { children: ReactNode }) {
     () => messes.find((m) => m.id === activeMessId) ?? messes[0] ?? null,
     [messes, activeMessId],
   );
+
+  // Once messes load, overwrite a stale/archived stored id with the
+  // validated active mess so the next reload never restores a dead id.
+  useEffect(() => {
+    if (isLoading || !activeMess) return;
+    if (storedMessId() !== activeMess.id) {
+      try { localStorage.setItem(ACTIVE_MESS_STORAGE_KEY, activeMess.id); } catch { /* ignore */ }
+    }
+  }, [isLoading, activeMess]);
 
   const value: MessContextValue = {
     messes,
